@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using KryptoSteuer.Application.Banking;
 using KryptoSteuer.Application.Exchanges;
+using KryptoSteuer.Application.Secrets;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.Importers.Banking;
 using KryptoSteuer.Importers.Tests.Bitget;
@@ -65,6 +66,18 @@ public class BankSyncServiceTests
                 .ToDictionary(g => g.Key, IReadOnlyList<DateTimeOffset> (g) => [.. g.Select(f => f.At)]));
     }
 
+    private sealed class MemoryKeys : IServiceKeyStore
+    {
+        public Dictionary<string, string> All { get; } = [];
+        public Task<IReadOnlySet<string>> NamesAsync(CancellationToken cancellationToken) => Task.FromResult<IReadOnlySet<string>>(All.Keys.ToHashSet());
+        public Task<string?> EncryptedAsync(string name, CancellationToken cancellationToken) => Task.FromResult(All.GetValueOrDefault(name));
+        public Task SaveAsync(string name, string? encrypted, DateTimeOffset at, CancellationToken cancellationToken)
+        {
+            if (encrypted is null) All.Remove(name); else All[name] = encrypted;
+            return Task.CompletedTask;
+        }
+    }
+
     private sealed class FakeBank : IBankClient, IBankClientFactory
     {
         public List<string> Calls { get; } = [];
@@ -117,6 +130,7 @@ public class BankSyncServiceTests
     private readonly FakeBank _bank = new();
     private readonly MemoryMoves _moves = new();
     private readonly MemoryFetches _fetches = new();
+    private readonly MemoryKeys _keys = new();
     private readonly InMemoryImportStore _imports = new();
     private readonly InMemoryExchangeSyncStore _store;
     private readonly BankSyncService _service;
@@ -128,7 +142,7 @@ public class BankSyncServiceTests
     }
 
     /// <summary>Wie nach einem Neustart der App.</summary>
-    private BankSyncService Service() => new(_store, _imports, new FakeSecretProtector(), _bank, _moves, _fetches, _clock);
+    private BankSyncService Service(bool ownReturn = false) => new(_store, _imports, new FakeSecretProtector(), _keys, _bank, _moves, _fetches, new BankReturnPage(ownReturn), _clock);
 
     private async Task<bool> Sync()
     {
@@ -165,7 +179,65 @@ public class BankSyncServiceTests
         _bank.Answers["/sessions"] = $"{{\"session_id\":\"s-1\",\"accounts\":{accounts}}}";
         (await _service.Invoking(s => s.ConfirmAsync(_imports.AccountId, $"{Landing}?state={state}&code=c", default)).Should().ThrowAsync<ExchangeSyncException>())
             .Which.Message.Should().Contain(expected).And.Contain("Trade Republic");
-        (await _service.StatusAsync(_imports.AccountId, default)).Should().Match<BankStatus>(s => !s.Configured && s.Waiting, "die Anmeldung lässt sich danach neu starten");
+        (await _service.StatusAsync(_imports.AccountId, default)).Should().Match<BankStatus>(s => !s.Configured && !s.Waiting && s.KeyKnown && s.Unlinked == (accounts == "[]"), "verbraucht ist nur diese Anmeldung, der Schlüssel bleibt");
+        await Start(null);
+        (await _service.StatusAsync(_imports.AccountId, default)).Should().Match<BankStatus>(s => s.Waiting && !s.Unlinked);
+    }
+
+    [Fact]
+    public async Task Nach_der_Bank_findet_die_App_das_Konto_selbst_auch_wenn_mehrere_warten()
+    {
+        await Start(new BankKey(App, Pem));
+        var first = _bank.Auth.GetProperty("state").GetString();
+        var other = Guid.NewGuid();
+        _imports.OtherAccounts.Add(other);
+        (await _service.StartAsync(other, null, "ING", default)).Url.Should().NotBeNull();
+        var second = _bank.Auth.GetProperty("state").GetString();
+        second.Should().NotBe(first, "jede Anmeldung hat ihre eigene Kennung");
+
+        (await _service.ReturnAsync($"{Landing}?state={second}&code=b", default)).Should().Be(new BankReturn(other, "ING", BankOutcome.Connected, null));
+        (await _service.ReturnAsync($"{Landing}?state={first}&code=a", default)).Should().Be(new BankReturn(_imports.AccountId, "Trade Republic", BankOutcome.Connected, null));
+        (await _service.StatusAsync(other, default)).Should().Match<BankStatus>(s => s.Configured && s.Bank == "ING");
+        (await _service.StatusAsync(_imports.AccountId, default)).Should().Match<BankStatus>(s => s.Configured && s.Bank == "Trade Republic");
+        (await Fails(() => _service.ReturnAsync($"{Landing}?state={first}&code=a", default))).Should().Contain("neu");
+    }
+
+    [Fact]
+    public async Task Klappt_die_Anmeldung_nicht_nennt_die_Rueckkehr_Konto_und_Grund()
+    {
+        await Start(new BankKey(App, Pem));
+        var state = _bank.Auth.GetProperty("state").GetString();
+        (await _service.ReturnAsync($"{Landing}?state={state}&error=access_denied", default)).Should().Match<BankReturn>(r => r.AccountId == _imports.AccountId && r.Outcome == BankOutcome.Cancelled);
+        await Start(null);
+        _bank.Answers["/sessions"] = "{\"session_id\":\"s-1\",\"accounts\":[]}";
+        (await _service.ReturnAsync($"{Landing}?state={_bank.Auth.GetProperty("state").GetString()}&code=c", default)).Should().Match<BankReturn>(r => r.AccountId == _imports.AccountId && r.Outcome == BankOutcome.Unlinked && r.Bank == "Trade Republic");
+    }
+
+    [Theory]
+    [InlineData(false, false, Landing)]
+    [InlineData(true, true, Landing)]
+    // Eine Weiterleitung auf eigener Adresse geht vor: Dort warnt kein Browser.
+    [InlineData(true, true, "https://beispiel.example/zurueck/", "https://beispiel.example/", Landing)]
+    [InlineData(false, true, "https://beispiel.example/zurueck.html", Landing)]
+    [InlineData(true, false, "https://beispiel.example/")]
+    [InlineData(true, true, Landing, "https://beispiel.example/")]
+    public async Task Die_App_waehlt_die_Adresse_die_zu_ihr_zurueckfuehrt(bool ownReturn, bool returns, string expected, params string[] more)
+    {
+        _bank.Answers["/application"] = $"{{\"environment\":\"PRODUCTION\",\"active\":true,\"redirect_urls\":{JsonSerializer.Serialize(more.Append(expected))}}}";
+        var start = await Service(ownReturn).StartAsync(_imports.AccountId, new BankKey(App, Pem), "ING", default);
+        start.Returns.Should().Be(returns);
+        _bank.Auth.GetProperty("redirect_url").GetString().Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task Der_Schluessel_bleibt_nach_Abbruch_und_Trennen_hinterlegt()
+    {
+        await Start(new BankKey(App, Pem));
+        await _service.RemoveAsync(_imports.AccountId, default);
+        (await _service.StatusAsync(_imports.AccountId, default)).Should().Match<BankStatus>(s => !s.Waiting && s.KeyKnown);
+        (await Start(null)).Should().StartWith("https://");
+        _bank.Keys[^1].Should().Be(new BankKey(App, Pem));
+        _keys.All.Values.Should().NotContain(v => v.Contains(App) || v.Contains(Pem));
     }
 
     [Fact]
@@ -332,6 +404,8 @@ public class BankSyncServiceTests
         await Start(null);
         _bank.Keys[^1].Should().Be(new BankKey(App, Pem));
         (await _service.StatusAsync(_imports.AccountId, default)).Should().BeEquivalentTo(new { Configured = true, Waiting = true });
+        await _service.CancelAsync(_imports.AccountId, default);
+        (await _service.StatusAsync(_imports.AccountId, default)).Should().BeEquivalentTo(new { Configured = true, Waiting = false }, "abgebrochen ist nur die neue Anmeldung");
     }
 
     [Fact]
@@ -486,7 +560,7 @@ public class BankSyncServiceTests
     public async Task Eine_unlesbare_Schluesseldatei_wird_erklaert()
     {
         using var http = new HttpClient(new Reply(HttpStatusCode.OK, "{}")) { BaseAddress = new Uri("https://bank.test") };
-        var real = new BankSyncService(_store, _imports, new FakeSecretProtector(), new RealClients(http, _clock), _moves, _fetches, _clock);
+        var real = new BankSyncService(_store, _imports, new FakeSecretProtector(), _keys, new RealClients(http, _clock), _moves, _fetches, new BankReturnPage(false), _clock);
         (await Fails(() => real.StartAsync(_imports.AccountId, new BankKey(App, "kein Schlüssel"), "Trade Republic", default))).Should().Contain(".pem");
     }
 

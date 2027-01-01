@@ -54,33 +54,28 @@
       <ks-value-pick label="Bank suchen" i18n-label="@@bank.search" [values]="choices()" value="" (picked)="start(undefined, $event)" />
     </div>
   } @else if (confirming()) {
-    <ol class="steps" data-testid="bank-confirm">
-      <li>
-        @if (loginUrl(); as url) {
-          <a matButton="filled" [href]="url" target="_blank" rel="noopener noreferrer" data-testid="bank-login"><mat-icon>login</mat-icon> Bei {{ bank() }} anmelden</a>
-        } @else {
-          <button matButton="outlined" type="button" [disabled]="busy()" (click)="start()" data-testid="bank-restart" i18n="@@bank.restart">Anmeldung neu starten</button>
-        }
-      </li>
-      <li i18n="@@bank.back">Danach zeigt der Browser eine Fehlerseite („localhost“ nicht erreichbar). Das ist richtig so: Kopiere die ganze Adresse aus der Adresszeile.</li>
-      <li>
-        <form class="address" (ngSubmit)="confirm()" autocomplete="off">
-          <mat-form-field subscriptSizing="dynamic">
-            <mat-label i18n="@@bank.address">Adresse einfügen</mat-label>
-            <input matInput name="address" [placeholder]="returnUrl + '?code=…'" [ngModel]="address()" (ngModelChange)="address.set($event)" data-testid="bank-address" />
-          </mat-form-field>
-          <button matButton="filled" type="submit" [disabled]="busy() || !address().trim()" data-testid="bank-finish" i18n="@@bank.finish">Verbinden</button>
-        </form>
-      </li>
-    </ol>
-    <p class="muted" data-testid="bank-link-first"><ng-container i18n="@@bank.linkFirst">Voraussetzung: Dein Konto ist bei Enable Banking mit deiner Anwendung verknüpft (dort „API applications“, dann „Link accounts“). Das gilt für jede Bank einzeln.</ng-container>&ngsp;<a href="https://enablebanking.com/sign-in/" target="_blank" rel="noopener noreferrer" i18n="@@bank.s1link">Enable Banking öffnen</a></p>
-    <button matButton type="button" [disabled]="busy()" (click)="remove()" data-testid="bank-cancel" i18n="@@bank.cancel">Abbrechen und Schlüssel löschen</button>
-  } @else if (s && !s.configured && s.keyKnown) {
-    <ol class="steps" data-testid="bank-known">
-      <li i18n="@@bank.known2">Dein Schlüssel für Enable Banking ist schon hinterlegt. Verknüpfe dort auch dieses Konto: unter „API applications“ deine Anwendung öffnen, „Link accounts“ anklicken und deine Bank wählen. Ohne diesen Schritt kommt kein Konto an.
-        <a href="https://enablebanking.com/sign-in/" target="_blank" rel="noopener noreferrer">Enable Banking öffnen <mat-icon class="inline">open_in_new</mat-icon></a></li>
-      <li><button matButton="filled" type="button" [disabled]="busy()" (click)="start()" data-testid="bank-start"><mat-icon>login</mat-icon> <ng-container i18n="@@bank.go">Weiter zur Anmeldung</ng-container></button></li>
-    </ol>
+    @if (loginUrl(); as url) {
+      <ol class="steps" data-testid="bank-confirm">
+        <li><a matButton="filled" [href]="url" target="_blank" rel="noopener noreferrer" data-testid="bank-login">Bei {{ bank() }} anmelden</a></li>
+        <li i18n="@@bank.back2">Danach zeigt der Browser eine Fehlerseite, weil die App hier nicht selbst antworten kann. Kopiere die Adresse aus der Adresszeile und füge sie hier ein.</li>
+        <li><ng-container [ngTemplateOutlet]="paste" /></li>
+      </ol>
+    } @else {
+      @if (s?.configured) {
+        <p i18n="@@bank.openLogin">Die neue Anmeldung bei {{ bank() }} ist noch offen. Bis dahin gilt die bisherige.</p>
+        <button matButton="filled" type="button" [disabled]="busy()" (click)="start()" data-testid="bank-restart" i18n="@@bank.restart">Anmeldung neu starten</button>
+      } @else {
+        <ks-bank-steps [bank]="bank()" [warns]="!!s?.ownReturn" [busy]="busy()" (login)="start()" />
+      }
+      <details class="more">
+        <summary i18n="@@bank.notBack">Der Browser zeigte danach eine Fehlerseite?</summary>
+        <p class="muted" i18n="@@bank.pasteHow">Dann füge die Adresse aus der Adresszeile hier ein. Sie gilt nur einmal und nur kurz.</p>
+        <ng-container [ngTemplateOutlet]="paste" />
+      </details>
+    }
+    <button matButton type="button" [disabled]="busy()" (click)="cancel()" data-testid="bank-cancel" i18n="@@bank.cancel2">Abbrechen</button>
+  } @else if (s && ((!s.configured && s.keyKnown) || s.unlinked)) {
+    <ks-bank-steps [bank]="bank()" [unlinked]="!!s.unlinked" [warns]="!!s.ownReturn" [busy]="busy()" (login)="start()" />
   } @else if (s && !s.configured) {
     <ol class="steps" data-testid="bank-setup">
       <li>
@@ -104,3 +99,13 @@
     </details>
   }
 </details>
+
+<ng-template #paste>
+  <form class="address" (ngSubmit)="confirm()" autocomplete="off">
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label i18n="@@bank.address">Adresse einfügen</mat-label>
+      <input matInput name="address" [placeholder]="returnUrl + '?code=…'" [ngModel]="address()" (ngModelChange)="address.set($event)" data-testid="bank-address" />
+    </mat-form-field>
+    <button matButton="outlined" type="submit" [disabled]="busy() || !address().trim()" data-testid="bank-finish" i18n="@@bank.finish">Verbinden</button>
+  </form>
+</ng-template>

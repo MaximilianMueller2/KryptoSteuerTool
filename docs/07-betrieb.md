@@ -83,6 +83,11 @@ Der Server beantwortet nur Anfragen an `localhost`, `127.0.0.1` und `[::1]` und 
 - Neue Datei von einem fremden Server (Bild, Schrift, Skript) blockiert der Browser. Dateien immer mitliefern statt verlinken. Die Regeln stehen in `src/frontend/security-headers.conf`; nginx vererbt sie nicht an Blöcke mit eigenem `add_header`, dort wieder einbinden. `ng serve` setzt sie nicht, geprüft wird also mit dem Container.
 - Kritische Stile stehen nicht mehr in `index.html` (`inlineCritical: false`), weil Angular dafür ein Skript in die Seite schreibt, das die Regeln verbieten.
 
+### Rückweg von der Bank (Port 443)
+
+Der Dienst `zurueck` braucht Port 443 auf `127.0.0.1`. Meldet `docker compose up` „port is already allocated“ oder „bind“, nutzt ein anderes Programm den Port (unter Windows oft IIS oder ein VPN). Die App läuft trotzdem, nur die Anmeldung bei einer Bank braucht dann das Einfügen der Adresse.
+Der Pfad des Zertifikats steht in `Banking__ReturnCertificatePath`; ist er leer, erwartet die App keinen Rückweg. Zum Erneuern von Hand das Volume `returncert` löschen und die API neu starten.
+
 ### Vorwärmen nach dem Start
 
 Nach dem Start rechnet `WarmUp` im Hintergrund vor, was sonst der erste Besuch einer Seite abwarten müsste. Die Bitcoin-Prognose beginnt allein, danach laufen zwei Aufträge zugleich, jeder mit eigenem Datenbankkontext. Bei den übrigen Coins liegt danach nur die Rückrechnung bereit, und sie gilt den ganzen Tag, auch nach einem Neustart (Abschnitt „Neustart, Finanzplan und Speicher“). Das lastet den Rechner kurz stark aus; abschaltbar mit `WarmUp__Enabled=false`. nginx liefert Skripte und Daten gepackt aus (`gzip`); Dateien mit Prüfsumme im Namen behält der Browser.

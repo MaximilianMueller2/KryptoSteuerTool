@@ -19,7 +19,7 @@
           @default {
             @for (c of charts().get(p.id); track c.id) {
               <ks-chart-card [heading]="c.heading" [reading]="c.reading" [help]="c.help" [source]="c.source" [attr.data-testid]="'chart-' + c.id">
-                <ks-time-chart [price]="!!c.price" [coin]="kind() === 'crypto' ? id() : null" [label]="c.heading + ' ' + v.name" [lines]="c.lines" [areas]="c.areas ?? []" [guides]="c.guides ?? []" [start]="c.start ?? v.start" [days]="c.days" [log]="c.log ?? false" [domain]="c.domain ?? null" [height]="300" [format]="c.format" />
+                <ks-time-chart [price]="c.price ? 'value-' + c.id : null" [coin]="kind() === 'crypto' ? id() : null" [label]="c.heading + ' ' + v.name" [lines]="c.lines" [areas]="c.areas ?? []" [guides]="c.guides ?? []" [start]="c.start ?? v.start" [days]="c.days" [log]="c.log ?? false" [domain]="c.domain ?? null" [height]="300" [format]="c.format" />
                 @if (c.note) { <p class="muted small">{{ c.note }}</p> }
                 @if (c.later) { <ks-later-years [later]="c.later" /> }
                 @if (c.records.length) {

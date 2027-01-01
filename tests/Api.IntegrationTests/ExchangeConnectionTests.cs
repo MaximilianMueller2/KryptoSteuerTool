@@ -404,7 +404,9 @@ public sealed class ExchangeConnectionTests : IAsyncLifetime
         (await client.GetFromJsonAsync<JsonElement>("/api/connections")).GetProperty("accounts").GetArrayLength().Should().Be(0, "ohne Bestätigung gibt es nichts abzurufen");
         (await client.PostAsJsonAsync($"{url}/confirm", new { address = "https://localhost/zurueck" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
 
-        (await client.PostAsJsonAsync($"{url}/confirm", new { address = $"https://localhost/zurueck?code=c&state={_bank.State}" })).EnsureSuccessStatusCode();
+        (await client.PostAsJsonAsync("/api/bank/return", new { address = "?code=c&state=fremd" })).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        var back = await (await client.PostAsJsonAsync("/api/bank/return", new { address = $"?code=c&state={_bank.State}" })).Content.ReadFromJsonAsync<JsonElement>();
+        (back.GetProperty("outcome").GetString(), url.Contains(back.GetProperty("accountId").GetString()!)).Should().Be(("Connected", true));
         (await client.PostAsync($"{url}/sync", null)).EnsureSuccessStatusCode();
 
         for (var i = 0; i < 5; i++)

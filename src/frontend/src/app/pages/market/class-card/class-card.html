@@ -3,8 +3,8 @@
   @if (verdict(); as v) { <ks-tone-scale [position]="v.position" [average]="true" [label]="kind().label + ': ' + v.word" /> } @else { <p class="muted small" i18n="@@class.missing">Dazu fehlen gerade Daten.</p> }
   @if (lead(); as l) {
     <div class="lead">
-      <span class="name">{{ l.name }}</span>
-      <ks-sparkline [price]="true" [values]="l.spark" [label]="l.name + ', letztes Jahr'" />
+      <div class="name"><span>{{ l.name }}</span><ks-chart-style [card]="card()" /></div>
+      <ks-sparkline [price]="card()" [values]="l.spark" [label]="l.name + ', letztes Jahr'" />
       @for (c of l.changes; track c.name) { <span class="change"><span class="muted small">{{ c.name }}</span><strong [class]="c.css">{{ c.value }}</strong></span> }
     </div>
   }

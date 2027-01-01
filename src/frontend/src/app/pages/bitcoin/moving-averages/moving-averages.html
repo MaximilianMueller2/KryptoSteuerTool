@@ -1,5 +1,5 @@
 <ks-chart-card heading="Moving Averages" i18n-heading="@@btc.trend" [reading]="reading()" [overlay]="overlay()" i18n-help="@@btc.trendHelp"
   help="Ein Moving Average (MA) glättet den Kurs über die letzten Tage oder Wochen. Liegt der Kurs darüber, zeigt der Trend nach oben. Kurze Linien reagieren schnell, lange zeigen die große Richtung. Der EMA gewichtet neuere Kurse stärker als der einfache SMA. Der 200-Day MA trennt grob Bull und Bear Market; am 200-Week MA endeten mehrere Bear Markets, 2022 fiel der Kurs aber auch darunter.">
   <ks-ma-picker />
-  <ks-time-chart [price]="true" coin="BTC" label="Bitcoin-Kurs mit den gewählten Moving Averages" [lines]="lines()" [start]="view().start" [days]="days" [log]="true" [height]="360" [axisFormat]="axis" />
+  <ks-time-chart price="moving-averages" coin="BTC" label="Bitcoin-Kurs mit den gewählten Moving Averages" [lines]="lines()" [start]="view().start" [days]="days" [log]="true" [height]="360" [axisFormat]="axis" />
 </ks-chart-card>

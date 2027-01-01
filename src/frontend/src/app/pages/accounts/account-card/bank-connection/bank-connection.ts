@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
@@ -10,9 +10,11 @@ import { KsApi, errorMessage } from '../../../../core/api/ks-api';
 import { Account, BankMove, BankStatus } from '../../../../core/api/models';
 import { ValuePick } from '../../../../core/navigation/value-pick/value-pick';
 import { ConnectionStore } from '../../../../core/stores/connection-store';
+import { BankSteps } from '../../bank-steps/bank-steps';
+import { Leave } from '../../bank-steps/leave';
 import { SyncRuns } from '../sync-runs/sync-runs';
 
-/** Adresse, auf die der Browser nach der Anmeldung springt. Dort muss nichts laufen: Gebraucht wird nur die Adresse selbst. */
+/** Adresse, auf die der Browser nach der Anmeldung springt. Im Betrieb mit Docker führt sie in die App zurück, sonst wird sie eingefügt. */
 export const RETURN_URL = 'https://localhost/zurueck';
 /** So lange vor Ablauf erinnert die App ans Erneuern. */
 const REMIND_DAYS = 14;
@@ -22,13 +24,14 @@ interface Key { applicationId: string; privateKey: string }
 /** Bankkonto oder Trade Republic verbinden: Anmeldung auf der Seite der Bank statt API-Key, vermittelt von Enable Banking. */
 @Component({
   selector: 'ks-bank-connection',
-  imports: [DatePipe, DecimalPipe, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, SyncRuns, ValuePick],
+  imports: [DatePipe, DecimalPipe, NgTemplateOutlet, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, BankSteps, SyncRuns, ValuePick],
   templateUrl: './bank-connection.html',
   styleUrl: './bank-connection.scss',
 })
 export class BankConnection {
   private readonly api = inject(KsApi);
   private readonly connections = inject(ConnectionStore);
+  private readonly leave = inject(Leave);
 
   readonly account = input.required<Account>();
   /** Name der Bank für die Texte. */
@@ -42,7 +45,7 @@ export class BankConnection {
   protected readonly opened = signal(false);
   protected readonly busy = signal(false);
   protected readonly copied = signal(false);
-  /** Anmeldeseite der Bank; steht erst fest, wenn der Schlüssel geprüft ist. */
+  /** Anmeldeseite der Bank, nur wenn der Browser danach nicht von selbst zurückfindet. */
   protected readonly loginUrl = signal<string | null>(null);
   protected readonly address = signal('');
   /** Banken zur Auswahl, wenn der Name nicht eindeutig ist („Sparkasse“). */
@@ -121,9 +124,13 @@ export class BankConnection {
   protected start(key?: Key, bank?: string): void {
     this.key = key ?? this.key;
     this.run(this.api.startBank(this.account().id, this.key, bank), (r) => {
-      this.loginUrl.set(r.url);
       this.banks.set(r.banks ?? []);
+      this.loginUrl.set(r.returns ? null : r.url);
       if (!r.url) return;
+      if (r.returns) {
+        this.leave.to(r.url);
+        return;
+      }
       this.key = undefined;
       // Eine Adresse von einem früheren Versuch passt nicht zur neuen Anmeldung.
       this.address.set('');
@@ -144,8 +151,17 @@ export class BankConnection {
       else this.run(this.api.syncAccount(this.account().id, 'bank'), () => this.refresh());
     }, () => {
       // Jede Anmeldung gilt nur einmal. Der alte Link führte immer wieder zum selben Fehler, deshalb steht dort jetzt „Anmeldung neu starten“.
+      // Fehlte nur die Freigabe, nennt der Stand jetzt genau diesen Schritt.
       this.loginUrl.set(null);
-      this.status.update((s) => s && { ...s, waiting: true });
+      this.load();
+    });
+  }
+
+  /** Bricht nur die offene Anmeldung ab; eine bestehende Verbindung bleibt. */
+  protected cancel(): void {
+    this.run(this.api.cancelBank(this.account().id), () => {
+      this.loginUrl.set(null);
+      this.load();
     });
   }
 

@@ -16,8 +16,8 @@ export class Sparkline {
   /** Zum Vergleich gestrichelt dahinter, im selben Maßstab; gleich viele Werte wie `values`. */
   readonly base = input<readonly number[] | null>(null);
   readonly label = input('');
-  /** Ein Kurs; er folgt der Wahl zwischen Linie und Kerzen. */
-  readonly price = input(false);
+  /** Nur bei Kursen: Name der Karte, deren Wahl zwischen Linie und Kerzen gilt. */
+  readonly price = input<string | null>(null);
   private readonly styles = inject(PriceStyles);
 
   private readonly bounds = computed(() => [this.values(), this.base() ?? []].flat().reduce(([min, max], v) => [Math.min(min, v), Math.max(max, v)], [Infinity, -Infinity]));
@@ -28,8 +28,8 @@ export class Sparkline {
 
   /** Kerzen aus den Werten der Reihe; bei vielen fasst eine zwei Werte zusammen. */
   protected readonly candles = computed(() => {
-    const v = this.values();
-    if (!this.price() || v.length < 2 || this.styles.of('line') !== 'candles') return null;
+    const [v, card] = [this.values(), this.price()];
+    if (!card || v.length < 2 || this.styles.of(card) !== 'candles') return null;
     const size = v.length > DENSE ? 2 : 1;
     const [min, max] = this.bounds();
     const step = (WIDTH - 2 * PAD) / v.length;

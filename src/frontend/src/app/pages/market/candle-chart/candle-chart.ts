@@ -57,7 +57,7 @@ export class CandleChart implements AfterViewInit {
   private readonly box = viewChild.required<ElementRef<HTMLElement>>('box');
   private readonly destroyRef = inject(DestroyRef);
   private readonly styles = inject(PriceStyles);
-  protected readonly asLine = computed(() => this.styles.of('candles') === 'line');
+  protected readonly asLine = computed(() => this.styles.of('patterns', 'candles') === 'line');
   protected readonly width = signal(720);
   protected readonly tableOpen = signal(false);
   protected readonly pad = PAD;

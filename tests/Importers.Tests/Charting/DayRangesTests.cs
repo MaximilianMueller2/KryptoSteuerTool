@@ -42,6 +42,17 @@ public class DayRangesTests
         view.Low.Should().Equal(0.8, null, 0.95);
     }
 
+    /// <summary>Auf Neues wartet der Dienst nur kurz und zeigt sonst den bisherigen Stand. Auf einem ausgelasteten Rechner braucht es deshalb einen zweiten Blick.</summary>
+    private async Task<DayRangeView> SettledAsync(int days)
+    {
+        for (var i = 0; ; i++)
+        {
+            var view = (await Service.GetAsync("BTC", default))!;
+            if (view.High.Count == days || i == 100) return view;
+            await Task.Delay(50);
+        }
+    }
+
     [Fact]
     public async Task Laedt_die_Geschichte_einmal_und_danach_nur_Neues()
     {
@@ -53,7 +64,7 @@ public class DayRangesTests
         _source.Known[1] = Of(25, 12, 9, 10);
         _source.Known.Add(Of(26, 13, 9, 10));
         _clock.Value = Now.AddMinutes(11);
-        (await Service.GetAsync("BTC", default))!.High.Should().Equal(1.1, 1.2, 1.3);
+        (await SettledAsync(3)).High.Should().Equal(1.1, 1.2, 1.3);
         _source.Asked[^1].Should().Be(new DateTimeOffset(2026, 12, 25, 0, 0, 0, TimeSpan.Zero));
     }
 

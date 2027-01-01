@@ -87,6 +87,12 @@ export const routes: Routes = [
     title: 'Konten',
   },
   {
+    // Hierher schickt die Bank den Browser nach der Anmeldung zurück.
+    path: 'zurueck',
+    loadComponent: () => import('./pages/accounts/bank-return/bank-return').then((m) => m.BankReturnPage),
+    title: 'Konto verbinden',
+  },
+  {
     path: 'konten/finden',
     loadComponent: () => import('./pages/accounts/venue-finder/venue-finder').then((m) => m.VenueFinder),
     title: 'Passende Börse finden',
