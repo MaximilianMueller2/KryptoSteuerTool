@@ -390,6 +390,18 @@ internal sealed class StoredFundReportConfiguration : IEntityTypeConfiguration<S
     }
 }
 
+internal sealed class SourceCheckpointConfiguration : IEntityTypeConfiguration<SourceCheckpoint>
+{
+    public void Configure(EntityTypeBuilder<SourceCheckpoint> b)
+    {
+        b.ToTable("SourceCheckpoints");
+        b.HasKey(x => x.Source);
+        b.Property(x => x.Source).HasMaxLength(60);
+        b.Property(x => x.Series).HasMaxLength(16);
+        b.Property(x => x.Error).HasMaxLength(100);
+    }
+}
+
 internal sealed class EquityDocumentConfiguration : IEntityTypeConfiguration<EquityDocument>
 {
     public void Configure(EntityTypeBuilder<EquityDocument> b)

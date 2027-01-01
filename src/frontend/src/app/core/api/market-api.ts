@@ -17,7 +17,8 @@ export interface SignalScale { position: number; bad: string | null; good: strin
 export interface MarketSignal { id: string; area: MarketArea | WorldId; name: string; value: string | null; reading: string; tone: -1 | 0 | 1 | null; scale: SignalScale | null; why: string; evidence: Evidence | null }
 export interface NewsItem { title: string; url: string; source: string; atUtc: string }
 export interface TreasuryList { total: number; holders: { name: string; country: string; bitcoin: number }[] }
-export interface MarketSource { id: string; provider: string; website: string; checkedAtUtc: string | null; error: string | null }
+/** `outdated`: Die Störung dauert so lange, dass Werte fehlen oder zurückliegen. `checking`: wird gerade gefragt. */
+export interface MarketSource { id: string; provider: string; website: string; checkedAtUtc: string | null; error: string | null; workedAtUtc?: string | null; nextAtUtc?: string | null; outdated?: boolean; checking?: boolean }
 
 /** Adressen einer Größenklasse heute und vor 30 Tagen; `to` ist `null` nach oben offen, `bitcoin` `null` ohne bekannten Bestand. */
 export interface HolderClass { from: number; to: number | null; addresses: number; addressesBefore: number; bitcoin: number | null; bitcoinBefore: number | null }
@@ -145,8 +146,8 @@ export class MarketApi {
     return this.http.get<CalendarView>('/api/market/calendar');
   }
 
-  /** Stößt fällige Abrufe an und liefert sofort den bisherigen Stand. */
-  refresh(): Observable<MarketView> {
-    return this.http.post<MarketView>('/api/market/refresh', {});
+  /** Stößt fällige Abrufe an und liefert sofort den bisherigen Stand. `again`: auch gestörte Quellen, ohne ihre Pause abzuwarten. */
+  refresh(again = false): Observable<MarketView> {
+    return this.http.post<MarketView>('/api/market/refresh', {}, again ? { params: { again } } : {});
   }
 }

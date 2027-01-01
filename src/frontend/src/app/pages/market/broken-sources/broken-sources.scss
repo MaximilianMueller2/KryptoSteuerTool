@@ -1,3 +1,17 @@
-:host { display: block; }
-summary { width: fit-content; padding-block: 6px; font: var(--mat-sys-body-medium); cursor: pointer; }
-p { margin: 0 0 6px; }
+:host { display: block; margin-bottom: 16px; }
+.note { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 12px; }
+mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
+.grow { flex: 1 1 15rem; min-width: 0; }
+.result { padding-bottom: 6px; font: var(--mat-sys-body-small); }
+p { margin: 0; }
+.what { font: var(--mat-sys-body-medium); }
+.why { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
+summary { width: fit-content; padding-block: 10px; font: var(--mat-sys-body-small); cursor: pointer; }
+ul { margin: 0 0 6px; padding: 0; list-style: none; }
+li { display: grid; padding-block: 6px; border-top: 1px solid var(--mat-sys-outline-variant); font: var(--mat-sys-body-medium); }
+button { flex: none; }
+@media (max-width: 600px) {
+  .note { flex-wrap: wrap; align-items: flex-start; }
+  .grow { flex-basis: calc(100% - 36px); }
+  button { margin-left: 24px; }
+}

@@ -3,7 +3,7 @@
   <p>{{ def.what }} <ng-container i18n="@@world.noAdvice">Keine Anlageempfehlung.</ng-container></p>
 </header>
 
-<ks-market-status [view]="view()" [failed]="failed()" (retry)="refresh()" />
+<ks-market-status [kind]="stocks ? 'stocks' : 'commodities'" [view]="view()" [failed]="failed()" (retry)="refresh()" />
 @if (world(); as w) {
   <ks-view-tabs [views]="views" [current]="current()" />
   @switch (current()) {
