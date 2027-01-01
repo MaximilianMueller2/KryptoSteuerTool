@@ -30,10 +30,11 @@
     <ks-couple-switch [couple]="c" [name]="firstName()" [busy]="busy() || saving()" (start)="startPartner()" />
   }
 
-  <mat-stepper #stepper class="panel stepper" [orientation]="vertical() ? 'vertical' : 'horizontal'" labelPosition="bottom">
-    <ng-template matStepperIcon="edit"><mat-icon>check</mat-icon></ng-template>
+  <section class="panel flow">
+    <ks-choice class="parts" prefix="part" label="Teil der Steuererklärung" i18n-label="@@return.parts" [options]="parts" [chosen]="[part()]" (picked)="goTo($event)" />
 
-    <mat-step i18n-label="@@return.questions" label="Fragen">
+    <!-- Die Fragen bleiben bestehen: Wer vom Ergebnis zurückkommt, steht bei derselben Frage. -->
+    <div [hidden]="part() !== 0">
       @if (allFields()) {
         <div class="nav top"><button matButton type="button" (click)="allFields.set(false)" data-testid="to-questions"><mat-icon>arrow_back</mat-icon> <ng-container i18n="@@return.toQuestions">Zurück zu den Fragen</ng-container></button></div>
         <ks-return-areas [areas]="areas()" (toggled)="toggle($event)" />
@@ -41,32 +42,39 @@
           <ks-wage-documents [returnId]="v.id" [year]="v.year" [wages]="v.wages" [without]="inputs().monthsWithoutJob ?? []" (withoutChange)="change({ monthsWithoutJob: $event })" (updated)="view.set($event)" />
         }
         <ks-return-inputs [groups]="groups()" [values]="inputs()" [wages]="v.wages" [year]="v.year" [married]="married()" (changed)="change($event)" />
-        <div class="nav"><button matButton="filled" matStepperNext data-testid="next-1" i18n="@@return.next2">Weiter</button></div>
+        <div class="nav"><button matButton="filled" type="button" (click)="goTo(1)" data-testid="next-1" i18n="@@return.next2">Weiter</button></div>
       } @else if (person(); as p) {
         <ks-interview [view]="v" [inputs]="inputs()" [areas]="chosen()" [person]="p" [receipts]="receipts()" (receiptsChange)="receipts.set($event)" (changed)="answered($event)" (toggled)="toggle($event)" (updated)="view.set($event)"
           (personSaved)="savedPerson($event)" (finished)="goTo(1)" (allFields)="allFields.set(true)" />
       } @else if (!error()) {
         <mat-progress-bar mode="indeterminate" />
       }
-    </mat-step>
+    </div>
 
-    <mat-step i18n-label="@@return.s3" label="Ergebnis">
-      @if (v.couple; as c) {
-        <ks-couple-choice [couple]="c" [name]="firstName()" [busy]="busy() || saving()" (separate)="assess($event)" />
+    @switch (part()) {
+      @case (1) {
+        <ks-step-frame [heading]="v.estimate && v.estimate.refund < 0 ? 'So entsteht deine Nachzahlung' : 'So entsteht deine Erstattung'" key="result" [follows]="true">
+          @if (v.couple; as c) {
+            <ks-couple-choice [couple]="c" [name]="firstName()" [busy]="busy() || saving()" (separate)="assess($event)" />
+          }
+          <ks-return-result [view]="v" (ask)="ask($event)" (partner)="startPartner()" />
+          <ng-container ngProjectAs="[stepNav]">
+            <button matButton type="button" (click)="goTo(0)" data-testid="back" i18n="@@ways.back">Zurück</button>
+            <span class="grow"></span>
+            <button matButton="filled" type="button" class="next" (click)="goTo(2)" data-testid="next-2" i18n="@@return.next3">Weiter zur Abgabe</button>
+          </ng-container>
+        </ks-step-frame>
       }
-      <ks-return-result [view]="v" (ask)="ask($event)" (partner)="startPartner()" />
-      <div class="nav">
-        <button matButton matStepperPrevious i18n="@@return.prev2">Zurück</button>
-        <button matButton="filled" matStepperNext data-testid="next-2" i18n="@@return.next3">Weiter zur Abgabe</button>
-      </div>
-    </mat-step>
-
-    <mat-step i18n-label="@@return.s4" label="Abgabe">
-      <ks-return-handover [view]="v" [person]="person()" [receipts]="receipts()" [unproven]="unproven()" [hasCrypto]="hasCrypto()" [busy]="busy() || saving()"
-        (documents)="documents()" (submitted)="submitted($event)" (removed)="remove()" (restarted)="reset()" (ask)="ask($event)" (transferred)="transferred($event.form, $event.done)"
-        (updated)="view.set($event)" (receiptsChange)="receipts.set($event)" />
-    </mat-step>
-  </mat-stepper>
+      @case (2) {
+        <ks-step-frame heading="So gibst du die Erklärung ab" i18n-heading="@@return.handoverTitle" key="handover" [follows]="true">
+          <ks-return-handover [view]="v" [person]="person()" [receipts]="receipts()" [unproven]="unproven()" [hasCrypto]="hasCrypto()" [busy]="busy() || saving()"
+            (documents)="documents()" (submitted)="submitted($event)" (removed)="remove()" (restarted)="reset()" (ask)="ask($event)" (transferred)="transferred($event.form, $event.done)"
+            (updated)="view.set($event)" (receiptsChange)="receipts.set($event)" />
+          <ng-container ngProjectAs="[stepNav]"><button matButton type="button" (click)="goTo(1)" data-testid="back" i18n="@@ways.back">Zurück</button></ng-container>
+        </ks-step-frame>
+      }
+    }
+  </section>
 } @else if (!error()) {
   <mat-progress-bar mode="indeterminate" />
 }

@@ -1,0 +1,25 @@
+<header>
+  <h1 mat-dialog-title>{{ guide.name }}</h1>
+  <button matIconButton type="button" (click)="close()" aria-label="Schließen" i18n-aria-label="@@connect.close" data-testid="ai-setup-close"><mat-icon>close</mat-icon></button>
+</header>
+<mat-dialog-content data-testid="ai-setup">
+  @if (error(); as e) { <ks-alert data-testid="ai-setup-error" (closed)="error.set(null)">{{ e }}</ks-alert> }
+  @switch (view()) {
+    @case ('key') { <ks-access-steps [guide]="guide" [more]="1" (saved)="view.set('finance')" (left)="close()" /> }
+    @case ('finance') {
+      <ks-step-frame heading="Auch bei deinen eigenen Finanzen?" i18n-heading="@@aiSetup.finance" lead="Für Märkte und Kurse ist die KI jetzt an, dabei erfährt sie nichts über dich. Auf Wunsch beantwortet sie auch Fragen zu deinem Finanzplan und ordnet unbekannte Läden zu." i18n-lead="@@aiSetup.financeLead" key="finance" [follows]="true" [step]="3" [steps]="3">
+        <ks-ai-consent [(agreed)]="agreed" />
+        <ng-container ngProjectAs="[stepNav]">
+          <button matButton type="button" [disabled]="busy()" (click)="view.set('done')" data-testid="ai-markets-only" i18n="@@aiSetup.markets">Nein, nur für die Märkte</button>
+          <span class="grow"></span>
+          <button matButton="filled" type="button" class="next" [disabled]="!agreed() || busy()" (click)="agree()" data-testid="ai-agree" i18n="@@aiSheet.agree">Erlauben</button>
+        </ng-container>
+      </ks-step-frame>
+    }
+    @default {
+      <ks-step-frame [heading]="guide.done.heading" [lead]="doneLead()" key="done" [follows]="true" data-testid="ai-done">
+        <ng-container ngProjectAs="[stepNav]"><span class="grow"></span><button matButton="filled" type="button" class="next" (click)="close()" data-testid="done" i18n="@@ways.done">Fertig</button></ng-container>
+      </ks-step-frame>
+    }
+  }
+</mat-dialog-content>

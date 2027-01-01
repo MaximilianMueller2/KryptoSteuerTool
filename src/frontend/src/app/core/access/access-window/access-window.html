@@ -1,0 +1,13 @@
+<header>
+  <h1 mat-dialog-title>{{ guide.name }}</h1>
+  <button matIconButton type="button" (click)="close()" aria-label="Schließen" i18n-aria-label="@@connect.close" data-testid="access-close"><mat-icon>close</mat-icon></button>
+</header>
+<mat-dialog-content>
+  @if (done()) {
+    <ks-step-frame [heading]="guide.done.heading" [lead]="guide.done.lead" key="done" [follows]="true" data-testid="access-done">
+      <ng-container ngProjectAs="[stepNav]"><span class="grow"></span><button matButton="filled" type="button" class="next" (click)="close()" data-testid="done" i18n="@@ways.done">Fertig</button></ng-container>
+    </ks-step-frame>
+  } @else {
+    <ks-access-steps [guide]="guide" (saved)="done.set(true)" (left)="close()" />
+  }
+</mat-dialog-content>

@@ -5,60 +5,55 @@
   <h1><ng-container i18n="@@wizard.title">Krypto prüfen</ng-container> {{ draft.year() }}</h1>
 </div>
 
-<mat-stepper #stepper class="panel stepper" [orientation]="vertical() ? 'vertical' : 'horizontal'" labelPosition="bottom" [selectedIndex]="start" (selectionChange)="onStep($event)">
-  <ng-template matStepperIcon="edit"><mat-icon>check</mat-icon></ng-template>
-  <ng-template matStepperIcon="done"><mat-icon>check</mat-icon></ng-template>
-  <mat-step i18n-label="@@wizard.s1" label="Jahr und Daten">
-    <ks-data-step #data [uploading]="uploading()" />
-    <div class="nav">
-      @if (data.waiting()) { <span class="muted" data-testid="waiting" i18n="@@wizard.waiting">Übernimm erst die hochgeladenen Dateien oder brich ab.</span> }
-      <button matButton="filled" matStepperNext [disabled]="data.waiting()" data-testid="next-1" i18n="@@wizard.next">Weiter</button>
-    </div>
-  </mat-step>
-  <mat-step i18n-label="@@wizard.s2" label="Prüfen">
-    <ks-review-step [active]="step() === steps.review" [coin]="coin" (toData)="uploading.set(true); goTo(steps.data)" />
-    <div class="nav">
-      <button matButton matStepperPrevious i18n="@@wizard.prev">Zurück</button>
-      @if (returnTo) {
-        <a matButton="filled" [routerLink]="['/steuererklaerung', returnTo]" data-testid="done-to-return" i18n="@@wizard.doneReturn">Fertig, zur Steuererklärung</a>
-      } @else {
-        <button matButton="filled" matStepperNext data-testid="next-2" i18n="@@wizard.next2">Weiter</button>
+<section class="panel flow">
+  <!-- Jeder Schritt bleibt bestehen: Wer zurückgeht, findet alles so vor, wie er es verlassen hat. -->
+  <ks-step-frame [heading]="headings()[step()]" [key]="'' + step()" chapter="Krypto prüfen" i18n-chapter="@@wizard.title" [step]="step() + 1" [steps]="headings().length">
+    <div [hidden]="step() !== steps.data"><ks-data-step #data [uploading]="uploading()" /></div>
+    <div [hidden]="step() !== steps.review"><ks-review-step [active]="step() === steps.review" [coin]="coin" (toData)="toUpload()" /></div>
+    <div [hidden]="step() !== steps.extras"><ks-extras-step /></div>
+    <div [hidden]="step() !== steps.result">
+      @if (busy()) { <mat-progress-bar mode="indeterminate" /> }
+      @if (error(); as e) {
+        <ks-alert data-testid="error" (closed)="error.set(null)">{{ e }}</ks-alert>
+      }
+      @if (summary(); as s) {
+        @if (draft.lossCarryDiffers() && draft.lossCarryAuto()?.years?.length) {
+          <div class="banner warn" data-testid="loss-differs"><mat-icon>info</mat-icon>
+            <span class="grow" i18n="@@wizard.lossDiffers">Bei den Verlusten aus Vorjahren stehen {{ draft.lossCarry() | number: '1.2-2' }} €, aus deinen Daten ergeben sich jetzt {{ draft.lossCarryAuto()!.carryInEur | number: '1.2-2' }} €. Hast du einen Bescheid, gilt der Betrag aus dem Bescheid.</span>
+            <button matButton type="button" (click)="useCalculatedLoss()" data-testid="loss-use" i18n="@@wizard.lossUse">Berechneten Wert übernehmen</button>
+          </div>
+        }
+        <ks-tax-summary [data]="s" (toReview)="goTo(steps.review)" />
       }
     </div>
-  </mat-step>
-  <mat-step i18n-label="@@wizard.s3" label="Zusatzangaben">
-    <ks-extras-step />
-    <div class="nav">
-      <button matButton matStepperPrevious i18n="@@wizard.prev2">Zurück</button>
-      <button matButton="filled" matStepperNext data-testid="next-3" i18n="@@wizard.toSummary">Ergebnis ansehen</button>
-    </div>
-  </mat-step>
-  <mat-step i18n-label="@@wizard.s4" label="Ergebnis">
-    @if (busy()) { <mat-progress-bar mode="indeterminate" /> }
-    @if (error(); as e) {
-      <ks-alert data-testid="error" (closed)="error.set(null)">{{ e }}</ks-alert>
-    }
-    @if (summary(); as s) {
-      @if (draft.lossCarryDiffers() && draft.lossCarryAuto()?.years?.length) {
-        <div class="banner warn" data-testid="loss-differs"><mat-icon>info</mat-icon>
-          <span class="grow" i18n="@@wizard.lossDiffers">Bei den Verlusten aus Vorjahren stehen {{ draft.lossCarry() | number: '1.2-2' }} €, aus deinen Daten ergeben sich jetzt {{ draft.lossCarryAuto()!.carryInEur | number: '1.2-2' }} €. Hast du einen Bescheid, gilt der Betrag aus dem Bescheid.</span>
-          <button matButton type="button" (click)="useCalculatedLoss()" data-testid="loss-use" i18n="@@wizard.lossUse">Berechneten Wert übernehmen</button>
-        </div>
-      }
-      <ks-tax-summary [data]="s" (toReview)="goTo(steps.review)" />
-      <div class="nav save">
-        <button matButton matStepperPrevious i18n="@@wizard.prev3">Zurück</button>
-        <button matButton="filled" type="button" [disabled]="saving()" (click)="save()" data-testid="save">
-          <mat-icon>save</mat-icon>
-          @if (s.isDraft) {
-            <ng-container i18n="@@wizard.saveDraft">Als Entwurf speichern</ng-container>
-          } @else if (replaces()) {
-            <ng-container i18n="@@wizard.saveReplace">Änderungen speichern</ng-container>
-          } @else {
-            <ng-container i18n="@@wizard.save">Krypto-Report speichern</ng-container>
+    <ng-container ngProjectAs="[stepNav]">
+      @if (step() > steps.data) { <button matButton type="button" (click)="goTo(step() - 1)" data-testid="back" i18n="@@ways.back">Zurück</button> }
+      <span class="grow"></span>
+      @switch (step()) {
+        @case (steps.data) {
+          @if (data.waiting()) { <span class="muted" data-testid="waiting" i18n="@@wizard.waiting">Übernimm erst die hochgeladenen Dateien oder brich ab.</span> }
+          <button matButton="filled" type="button" class="next" [disabled]="data.waiting()" (click)="goTo(steps.review)" data-testid="next-1" i18n="@@ways.next">Weiter</button>
+        }
+        @case (steps.review) {
+          @if (returnTo) { <a matButton="filled" class="next" [routerLink]="['/steuererklaerung', returnTo]" data-testid="done-to-return" i18n="@@wizard.doneReturn">Fertig, zur Steuererklärung</a> }
+          @else { <button matButton="filled" type="button" class="next" (click)="goTo(steps.extras)" data-testid="next-2" i18n="@@ways.next">Weiter</button> }
+        }
+        @case (steps.extras) { <button matButton="filled" type="button" class="next" (click)="goTo(steps.result)" data-testid="next-3" i18n="@@wizard.toSummary">Ergebnis ansehen</button> }
+        @default {
+          @if (summary(); as s) {
+            <button matButton="filled" type="button" class="next" [disabled]="saving()" (click)="save()" data-testid="save">
+              <mat-icon>save</mat-icon>
+              @if (s.isDraft) {
+                <ng-container i18n="@@wizard.saveDraft">Als Entwurf speichern</ng-container>
+              } @else if (replaces()) {
+                <ng-container i18n="@@wizard.saveReplace">Änderungen speichern</ng-container>
+              } @else {
+                <ng-container i18n="@@wizard.save">Krypto-Report speichern</ng-container>
+              }
+            </button>
           }
-        </button>
-      </div>
-    }
-  </mat-step>
-</mat-stepper>
+        }
+      }
+    </ng-container>
+  </ks-step-frame>
+</section>

@@ -8,12 +8,19 @@ So sieht ein Eintrag aus: Datum, Aufgabe mit Nummer, Zahl der Tests je Suite, Li
 
 ## Einträge
 
+### 01.01.2027: Alle Schrittstrecken gleich (#189)
+
+- **Anlass:** Ausdrücklicher Wunsch, dass ähnliche Abläufe überall gleich aussehen. Die Zugänge klappten auf der Seite auf, „Krypto prüfen“ und die Steuererklärung hatten eine andere Schrittleiste.
+- **Gebaut:** `AccessGuide` mit `access-steps` und `access-window` für FRED, SEC und X, `ai-setup` für die KI, `ks-step-frame` in `filing-wizard` und `return-page`. Die Einwilligung für eigene Finanzen ist ein eigener Schritt, nie vorbelegt, ihr Wortlaut ist unverändert.
+- **Geprüft:** 994 Frontend-Tests, Lint, Build. Im Browser mit erfundenen Daten die Fenster für KI und SEC, „Krypto prüfen“ und alle drei Teile der Steuererklärung auf 1440, 900, 390 und 320 px, hell, dunkel und mit vergrößerter Schrift.
+- **Grenze:** Kein Zugang wurde mit einem echten Schlüssel eingerichtet. Die Fenster für FRED und X wurden nur in Tests geöffnet, sie sind derselbe Baustein.
+
 ### 01.01.2027: Konten neu, ein Fenster für alle Wege (#188)
 
 - **Anlass:** Auf den Karten war nicht zu erkennen, ob etwas Börse, Broker oder Bank ist. Erklärungen klappten auf der Karte auf, jeder Anbieter verband sich anders, und Scalable verlangte einen Befehl in PowerShell.
 - **Gebaut:** `ks-step-frame` als gemeinsamer Rahmen (auch für die Fragen der Steuererklärung), `connect-window` mit fünf Wegen, Hilfeseite `/konten/hilfe`, Karten ohne Anleitungen, `Benouly-Scalable.cmd` statt Befehl.
 - **Geprüft:** Frontend-Tests, darunter jeder Weg vom ersten bis zum letzten Schritt mit nachgestellten Antworten, Lint, Build. Das Skript für Scalable in PowerShell 7 unter Linux mit nachgestellter App, Veröffentlichung und Aufgabenplanung: falsche Prüfsumme, erster Lauf, erneuter Lauf, stiller Lauf, getrenntes Konto, zwei Konten. Im Browser mit erfundenen Konten Seite, Karte, Menü, Hilfe und Fenster auf 1440, 900, 390 und 320 px, hell, dunkel und mit vergrößerter Schrift.
-- **Grenze:** Die Datei für Scalable lief nie unter Windows und nie mit einem echten Zugang. Keine Bank, Börse oder Wallet wurde wirklich verbunden. Die Zugänge für KI, FRED und X und „Krypto prüfen“ nutzen den gemeinsamen Rahmen noch nicht.
+- **Grenze:** Die Datei für Scalable lief nie unter Windows und nie mit einem echten Zugang. Keine Bank, Börse oder Wallet wurde wirklich verbunden. Die Zugänge für KI, FRED und X und „Krypto prüfen“ folgten mit #189.
 
 ### 01.01.2027: Falsche Lücken bei Futures, Auswahl, Kosten im Finder (#187)
 

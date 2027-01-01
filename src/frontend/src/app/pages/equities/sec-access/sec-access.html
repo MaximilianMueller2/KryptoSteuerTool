@@ -1,23 +1,10 @@
+@if (error(); as e) { <ks-alert data-testid="sec-error" (closed)="error.set(null)">{{ e }}</ks-alert> }
 @if (status().error; as e) { <div class="banner warn" role="status" data-testid="sec-down"><mat-icon>cloud_off</mat-icon><span class="grow">{{ e }}</span></div> }
 @if (status().hasContact) {
   <p class="muted small" data-testid="sec-set"><ng-container i18n="@@sec.set">Zahlen: Pflichtmeldungen bei der US-Börsenaufsicht (SEC), abgefragt mit deiner E-Mail-Adresse.</ng-container>
     <button matButton type="button" [disabled]="busy()" (click)="remove()" data-testid="sec-remove" i18n="@@sec.remove">Adresse löschen</button></p>
 } @else {
-  <details class="panel" [open]="open()" data-testid="sec-setup">
-    <summary>
-      <mat-icon aria-hidden="true">alternate_email</mat-icon>
-      <span class="grow"><strong i18n="@@sec.title">Umsatz, Gewinn, Schulden und Quartalstermine freischalten</strong>&ngsp;<span class="muted" i18n="@@sec.lead">Kostenlos, du brauchst nur eine E-Mail-Adresse.</span></span>
-      <span class="action" i18n="@@sec.setup">Einrichten</span>
-    </summary>
-    <p i18n="@@sec.why">Die Zahlen stehen in den Pflichtmeldungen bei der SEC, der US-Börsenaufsicht. Sie verlangt von jedem Programm eine E-Mail-Adresse, damit sie sich bei zu vielen Anfragen melden kann.</p>
-    <p i18n="@@sec.where"><strong>Die Adresse geht bei jeder Abfrage an die SEC mit, sonst an niemanden.</strong> Auf deinem Rechner liegt sie verschlüsselt. Du kannst auch eine Zweitadresse nehmen.</p>
-    @if (error(); as e) { <ks-alert data-testid="sec-error" (closed)="error.set(null)">{{ e }}</ks-alert> }
-    <form (ngSubmit)="save()">
-      <mat-form-field subscriptSizing="dynamic">
-        <mat-label i18n="@@sec.mail">E-Mail-Adresse</mat-label>
-        <input matInput type="email" name="sec-contact" [ngModel]="contact()" (ngModelChange)="contact.set($event)" autocomplete="email" data-testid="sec-contact" />
-      </mat-form-field>
-      <button matButton="filled" type="submit" [disabled]="busy() || !contact().trim()" data-testid="sec-save">{{ busy() ? 'Wird geprüft …' : 'Prüfen und speichern' }}</button>
-    </form>
-  </details>
+  <div class="banner info" data-testid="sec-setup"><mat-icon>alternate_email</mat-icon>
+    <span class="grow"><strong i18n="@@sec.title">Umsatz, Gewinn, Schulden und Quartalstermine freischalten.</strong>{{ ' ' }}<ng-container i18n="@@sec.lead">Kostenlos, du brauchst nur eine E-Mail-Adresse.</ng-container></span>
+    <button matButton type="button" (click)="setUp()" data-testid="sec-open" i18n="@@sec.setup">Einrichten</button></div>
 }

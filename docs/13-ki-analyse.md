@@ -7,11 +7,11 @@ Denselben Schlüssel nutzen auch die Prüfung der Weltlage im Black-Swan-Baromet
 
 ## Einmal einschalten (#149, #171)
 
-Der Knopf **„KI“** in der Kopfzeile öffnet auf jeder Seite dasselbe Fenster (`core/ai/ai-sheet`). Einmal eingeschaltet, sind alle KI-Funktionen der App bereit (ausdrücklicher Wunsch): Schlüssel einfügen, bei Bedarf das Häkchen für die eigenen Finanzen setzen, **KI einschalten**.
+Der Knopf **„KI“** in der Kopfzeile öffnet auf jeder Seite dasselbe Fenster (`core/ai/ai-sheet`). Einmal eingeschaltet, sind alle KI-Funktionen der App bereit (ausdrücklicher Wunsch): **KI einschalten** führt in drei Schritten hindurch (`ai-setup`, #189): Schlüssel holen, einfügen, entscheiden, ob sie auch bei den eigenen Finanzen helfen darf.
 
-- **Ein Schritt, zwei klar getrennte Erlaubnisse.** Öffentliche Marktdaten gehören immer dazu. Die eigenen Finanzen haben ein eigenes Häkchen (`ai-consent`), das nie vorbelegt ist. Ohne Häkchen läuft alles andere, und es lässt sich später mit einem Klick nachholen oder widerrufen.
+- **Zwei klar getrennte Erlaubnisse.** Öffentliche Marktdaten gehören immer dazu. Die eigenen Finanzen haben ein eigenes Häkchen (`ai-consent`), das nie vorbelegt ist. Ohne Häkchen läuft alles andere, und es lässt sich später mit einem Klick nachholen oder widerrufen.
 - **Eingeschaltet heißt nicht gefragt.** Ein Schlüssel allein schickt nichts hinaus. Jede Anfrage startet der Nutzer an ihrer Stelle, oder er schaltet dort eine regelmäßige Prüfung ein.
-- **Keine Einrichtung auf den Seiten.** Ist die KI aus, zeigen sie nur `ks-ai-enable`, das dasselbe Fenster öffnet (`showAi`). Wo überall sie hilft, listet `AI_USES`.
+- **Keine Einrichtung auf den Seiten.** Ist die KI aus, zeigen sie nur `ks-ai-enable`, das die Schritte öffnet (`setUpAi`). Wo überall sie hilft, listet `AI_USES`.
 - `AiStore` ist die eine Stelle, die sagt, ob die KI an ist (`active`), und offenen Seiten Bescheid gibt (`changed`). Käme der Zugang eines Tages über ein Abo statt über einen eigenen Schlüssel, änderten sich nur dieser Speicher, das Fenster und im Backend `AiService.ActiveAsync`. Gebaut ist davon nichts.
 
 ### Nur Gemini (#171)

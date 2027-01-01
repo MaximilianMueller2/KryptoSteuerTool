@@ -16,20 +16,8 @@
 <h3>X</h3>
 @if (error(); as e) { <ks-alert data-testid="x-error" (closed)="error.set(null)">{{ e }}</ks-alert> }
 @if (!v.hasKey) {
-  <p i18n="@@x.about">X verkauft den Zugang zu Beiträgen einzeln, etwa einen halben Cent je Beitrag. Du brauchst dafür einen eigenen Schlüssel; einen kostenlosen offiziellen Weg gibt es nicht. Die App liest höchstens so viele Beiträge am Tag, wie du erlaubst.</p>
-  <ol>
-    <li><ng-container i18n="@@x.step1">Melde dich mit deinem Konto bei X an auf</ng-container>&ngsp;<a href="https://developer.x.com/" target="_blank" rel="noopener noreferrer">developer.x.com</a>.</li>
-    <li i18n="@@x.step2">Lade ein kleines Guthaben auf und lege eine App an.</li>
-    <li i18n="@@x.step3">Kopiere den „Bearer Token“ der App und füge ihn hier ein.</li>
-  </ol>
-  <form (ngSubmit)="saveKey()" autocomplete="off">
-    <mat-form-field subscriptSizing="dynamic">
-      <mat-label>Bearer Token</mat-label>
-      <input matInput type="password" name="x-key" [ngModel]="key()" (ngModelChange)="key.set($event)" autocomplete="off" data-testid="x-key" />
-    </mat-form-field>
-    <button matButton="filled" type="submit" [disabled]="busy() || !key().trim()" data-testid="x-save">{{ busy() ? 'Wird geprüft …' : 'Prüfen und speichern' }}</button>
-  </form>
-  <p class="muted small" i18n="@@x.safe">Der Schlüssel liegt nur verschlüsselt auf deinem Rechner und geht nur an X. Für die Prüfung schlägt die App die Konten nach, die sie verfolgen soll; das kann einen Cent kosten.</p>
+  <p i18n="@@x.about">X verkauft den Zugang zu Beiträgen einzeln, etwa einen halben Cent je Beitrag. Du brauchst dafür einen eigenen Schlüssel.</p>
+  <button matButton="outlined" type="button" (click)="setUp()" data-testid="x-open" i18n="@@x.connect">X verbinden</button>
 } @else {
   <ks-social-accounts platform="X" [all]="v.accounts" (changed)="changed.emit()" />
   <h4 i18n="@@x.limit">Tagesgrenze</h4>

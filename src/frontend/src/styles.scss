@@ -377,48 +377,13 @@ table.data {
   }
 }
 
-// ---- Schrittleiste (Krypto prüfen, Steuererklärung) ----
+// ---- Schritte auf einer Seite (Krypto prüfen, Steuererklärung); die Überschrift des Schritts selbst trägt `tabindex` ----
 
-.stepper {
-  .mat-horizontal-content-container {
-    padding: 12px 16px 8px;
-  }
-
-  h2 {
-    font: var(--mat-sys-title-large);
-    margin: 24px 0 8px;
-  }
-
-  .mat-step-header .mat-step-icon-selected {
-    background: var(--mat-sys-primary);
-  }
-
-  .mat-step-icon mat-icon {
-    font-size: 16px;
-    width: 16px;
-    height: 16px;
-  }
-
-  .mat-vertical-content {
-    padding-top: 12px;
-  }
-
-  // Auf dem Handy zählt die Breite mehr als die Linie links.
-  @media (max-width: 600px) {
-    .mat-vertical-content-container {
-      margin-left: 0;
-    }
-
-    .mat-stepper-vertical-line::before,
-    .mat-vertical-content-container::before {
-      display: none;
-    }
-
-    .mat-vertical-content {
-      padding: 12px 8px 24px;
-    }
-  }
+.flow h2:not([tabindex]) {
+  font: var(--mat-sys-title-large);
+  margin: 24px 0 8px;
 }
+.flow [hidden] { display: none; }
 
 /* Anbieter-Suche: mehr Treffer auf einen Blick, der Hinweis steht rechts. */
 .mat-mdc-autocomplete-panel.provider-options {
@@ -486,10 +451,14 @@ html:has(.sub.stay) { scroll-padding-top: calc((var(--ks-bar) + 56px) * var(--ks
 .cdk-overlay-pane.step-window.mat-mdc-dialog-panel {
   max-height: calc(88dvh / var(--ks-zoom));
 
-  .mat-mdc-dialog-content { max-height: none; min-height: min(440px, 60dvh); padding: 24px 24px 0; }
+  .mat-mdc-dialog-content { max-height: none; min-height: min(440px, 60dvh); padding: 24px 24px 0; display: flex; flex-direction: column; }
+
+  // Auch bei kurzen Schritten stehen die Knöpfe ganz unten, sonst wandern sie von Schritt zu Schritt.
+  .mat-mdc-dialog-content > :last-child, .mat-mdc-dialog-content > :last-child :is(form, ks-step-frame, ks-step-frame > .body) { flex: 1 0 auto; display: flex; flex-direction: column; }
+  ks-step-frame .body > * { flex: none; }
 
   // „Weiter“ bleibt sichtbar, auch wenn der Schritt länger ist als der Bildschirm.
-  ks-step-frame .nav { position: sticky; bottom: 0; z-index: 1; margin: 12px -24px 0; padding: 12px 24px 16px; background: var(--mat-sys-surface-container-lowest); border-top: 1px solid var(--mat-sys-outline-variant); }
-  ks-step-frame .nav:empty { display: block; position: static; border: 0; }
+  ks-step-frame .nav { position: sticky; bottom: 0; z-index: 1; margin: auto -24px 0; padding: 12px 24px 16px; background: var(--mat-sys-surface); border-top: 1px solid var(--mat-sys-outline-variant); }
+  ks-step-frame .nav:empty { display: block; position: static; border: 0; margin-top: 0; }
   ks-step-frame h2 { color: var(--mat-sys-on-surface); }
 }

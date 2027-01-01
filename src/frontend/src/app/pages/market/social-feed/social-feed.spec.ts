@@ -2,7 +2,7 @@ import { ActivatedRoute } from '@angular/router';
 import { NewsItem } from '../../../core/api/news-api';
 import { SocialView } from '../../../core/api/social-api';
 import { newsItem, newsView } from '../../../core/news/testing';
-import { el, setup, text } from '../../../testing';
+import { el, setup, stepWindow, text } from '../../../testing';
 import { SocialFeed } from './social-feed';
 
 const view = (change: Partial<SocialView> = {}): SocialView => ({
@@ -50,15 +50,15 @@ describe('SocialFeed', () => {
   it('richtet X ein und nennt vorher, dass es Geld kostet', async () => {
     const { http, fixture, answer } = open(view({ hasKey: false, accounts: [] }), 'x');
     expect(text(fixture, 'x')).toContain('etwa einen halben Cent je Beitrag');
-    await fixture.whenStable();
-    const field = el(fixture, 'x-key') as HTMLInputElement;
-    field.value = ' geheim ';
-    field.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-    el(fixture, 'x-save')!.click();
+    el(fixture, 'x-open')!.click();
+    const { press, type } = await stepWindow();
+    await press('next');
+    await type(' geheim ');
+    await press('access-save');
     http.expectOne((r) => r.url === '/api/social/key' && r.body.key === 'geheim').flush(null);
-    answer(view());
-    expect(el(fixture, 'x-key')).toBeNull();
+    await press('done');
+    await vi.waitFor(() => answer(view()));
+    expect(el(fixture, 'x-open')).toBeNull();
   });
 
   it('verwaltet Konten und zeigt Verbrauch und fehlende Konten', () => {

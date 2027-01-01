@@ -60,6 +60,9 @@ Ausdrücklicher Wunsch: Was ähnlich abläuft, sieht überall gleich aus.
 - **Immer `ks-step-frame`** (`core/steps/step-frame`): oben der Fortschritt, dann eine Überschrift, ein Satz, der Inhalt, unten die Knöpfe. „Zurück“ steht links, „Später“ daneben oder in der Mitte, der eine gefüllte Knopf rechts, auf dem Handy über die ganze Breite.
 - **Ein Schritt, eine Aufgabe.** Handgriffe auf einer fremden Seite stehen als kurze nummerierte Liste mit dem Knopf, der dorthin führt.
 - **Als Fenster** (`step-window`): oben verankert, Mindesthöhe, die Knöpfe bleiben unten sichtbar. Ein Klick daneben schließt es nicht, damit nichts verloren geht.
+- **Eigene Zugänge** (KI, US-Notenbank, Börsenaufsicht, X) beschreibt ein `AccessGuide`; das Fenster dazu ist immer dasselbe (`showAccess`). Auf der Seite steht nur ein Hinweis mit dem Knopf „Einrichten“, nie ein Formular zum Aufklappen.
+- **Auf einer ganzen Seite** („Krypto prüfen“, Steuererklärung) gilt derselbe Rahmen in einer Karte (`.flow`). Kein Stepper von Material mehr: Kreise mit Linien sahen anders aus als alle übrigen Strecken. Lässt sich ein Teil jederzeit anspringen, stehen die Teile als `ks-choice` darüber.
+- **Nichts geht verloren:** Wer zurückgeht, findet den Schritt so vor, wie er ihn verlassen hat.
 - Mehrere Antworten zur Wahl nur über `ks-choice`.
 
 ## Vertrauen

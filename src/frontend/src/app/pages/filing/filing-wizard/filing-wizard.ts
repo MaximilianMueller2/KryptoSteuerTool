@@ -1,17 +1,14 @@
-import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { BreakpointObserver } from '@angular/cdk/layout';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { Subscription, map } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatStepper, MatStepperModule } from '@angular/material/stepper';
-import { StepperSelectionEvent } from '@angular/cdk/stepper';
 import { Alert } from '../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../core/api/ks-api';
 import { OverviewStore } from '../../../core/stores/overview-store';
+import { StepFrame } from '../../../core/steps/step-frame/step-frame';
 import { TaxRunResult } from '../../../core/api/models';
 import { FilingDraft } from '../filing-draft';
 import { SummaryData, TaxSummary } from '../tax-summary/tax-summary';
@@ -19,7 +16,7 @@ import { DataStep } from './data-step/data-step';
 import { ReviewStep } from './review-step/review-step';
 import { ExtrasStep } from './extras-step/extras-step';
 
-/** Schritte der Strecke; die Reihenfolge entspricht dem Stepper. */
+/** Schritte der Strecke; in dieser Reihenfolge. */
 export const STEP = { data: 0, review: 1, extras: 2, result: 3 } as const;
 
 /**
@@ -32,7 +29,7 @@ export const STEP = { data: 0, review: 1, extras: 2, result: 3 } as const;
   providers: [FilingDraft],
   imports: [
     Alert,
-    DecimalPipe, RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, MatStepperModule, TaxSummary,
+    DecimalPipe, RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, StepFrame, TaxSummary,
     DataStep, ReviewStep, ExtrasStep,
   ],
   templateUrl: './filing-wizard.html',
@@ -45,12 +42,11 @@ export class FilingWizard {
   protected readonly store = inject(OverviewStore);
   protected readonly draft = inject(FilingDraft);
   private request?: Subscription;
-  private readonly stepper = viewChild.required<MatStepper>('stepper');
 
-  protected readonly vertical = toSignal(inject(BreakpointObserver).observe('(max-width: 800px)').pipe(map((s) => s.matches)), { initialValue: false });
   protected readonly steps = STEP;
   protected readonly start: number = this.route.snapshot.queryParamMap.get('schritt') === 'pruefen' ? STEP.review : STEP.data;
   protected readonly step = signal<number>(this.start);
+  protected readonly headings = computed(() => ['Welches Jahr möchtest du prüfen?', `Ist für ${this.draft.year()} alles geklärt?`, 'Gibt es noch etwas zu ergänzen?', `Dein Ergebnis für ${this.draft.year()}`]);
   /** Steuererklärung, aus der man zum Klären hierher gekommen ist. */
   protected readonly returnTo = this.route.snapshot.queryParamMap.get('zurueck');
   /** Coin, zu dem ein Hinweis geführt hat. */
@@ -93,14 +89,16 @@ export class FilingWizard {
     });
   }
 
-  protected onStep(event: StepperSelectionEvent): void {
-    this.step.set(event.selectedIndex);
-    if (event.selectedIndex !== STEP.data) this.uploading.set(false);
-    if (event.selectedIndex === STEP.result) this.calculate();
+  protected goTo(index: number): void {
+    this.step.set(index);
+    if (index !== STEP.data) this.uploading.set(false);
+    if (index === STEP.result) this.calculate();
   }
 
-  protected goTo(index: number): void {
-    this.stepper().selectedIndex = index;
+  /** Von einem offenen Punkt zurück zum Hochladen. */
+  protected toUpload(): void {
+    this.goTo(STEP.data);
+    this.uploading.set(true);
   }
 
   protected useCalculatedLoss(): void {

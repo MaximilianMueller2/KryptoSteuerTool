@@ -2,9 +2,6 @@ p { max-width: 80ch; }
 .feeds { display: grid; gap: 8px; margin: 0 0 12px -11px; }
 .feeds p { margin: -4px 0 0 40px; }
 .problem { color: var(--ks-low); }
-ol { margin: 0 0 16px; padding-left: 20px; }
-ol li { padding: 4px 0; }
-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .limit { font-size: 0.875rem; }
 mat-form-field { flex: 1 1 260px; max-width: 460px; }
 h3 { margin: 20px 0 8px; font: var(--mat-sys-title-medium); }

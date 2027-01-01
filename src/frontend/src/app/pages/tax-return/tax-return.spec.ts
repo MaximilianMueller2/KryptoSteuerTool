@@ -150,6 +150,12 @@ describe('ReturnPage', () => {
     await fixture.whenStable();
   }
 
+  /** Wechselt zu „Ergebnis“ (1) oder „Abgabe“ (2). */
+  async function part(fixture: { whenStable(): Promise<unknown> } & Parameters<typeof el>[0], index: number): Promise<void> {
+    el(fixture, 'part-' + index)!.click();
+    await fixture.whenStable();
+  }
+
   function type(fixture: Awaited<ReturnType<typeof open>>['fixture'], key: string, value: string): void {
     const input = el(fixture, 'in-' + key) as HTMLInputElement;
     input.value = value;
@@ -182,6 +188,7 @@ describe('ReturnPage', () => {
     const { http, fixture } = await open(view({ estimate: estimate(1500, 2), couple }));
     expect(text(fixture, 'estimate')).toMatch(/Erstattung, gemeinsam\s*1\.500 €/);
     expect(text(fixture, 'other-person')).toContain('2 offen');
+    await part(fixture, 1);
     expect(text(fixture, 'joint')).toContain('+1.500 €');
     expect(text(fixture, 'separate')).toContain('+900 €');
     expect(text(fixture, 'couple-difference')).toContain('600 €');
@@ -201,6 +208,7 @@ describe('ReturnPage', () => {
     http.expectOne('/api/tax-returns/r1').flush(view({ couple: { ...couple, partnerReturnId: null, joint: null, partnerRefund: null } }));
     http.expectOne('/api/tax-profiles/p1').flush(person());
     await fixture.whenStable();
+    await part(fixture, 1);
     expect(text(fixture, 'joint')).toContain('Es fehlen noch Angaben');
     const go = vi.spyOn(fixture.debugElement.injector.get(Router), 'navigate').mockResolvedValue(true);
     (el(fixture, 'start-partner') as HTMLButtonElement).click();
@@ -329,6 +337,7 @@ describe('ReturnPage', () => {
 
   it('führt zum Klären der Krypto-Punkte und merkt sich den Rückweg', async () => {
     const { fixture } = await open(view({ checks: [{ severity: 'Error', text: '2 Punkte in deinen Krypto-Daten noch offen.', target: 'data' }] }));
+    await part(fixture, 1);
     expect(el(fixture, 'to-data')?.getAttribute('href')).toBe('/meldung/neu?jahr=2025&schritt=pruefen&zurueck=r1');
   });
 
@@ -342,7 +351,9 @@ describe('ReturnPage', () => {
 
   it('nennt Frist, fehlende Angaben, Zeilen und die Grenze beim Absenden', async () => {
     const { fixture } = await open();
+    await part(fixture, 1);
     expect(text(fixture, 'check-Error')).toContain('IBAN');
+    await part(fixture, 2);
     expect(text(fixture, 'deadline')).toContain('31.07.2026 abgelaufen');
     expect(text(fixture, 'form-Anlage SO')).toContain('Zeile 58');
     expect(text(fixture, 'no-direct')).toContain('Hersteller-ID');
@@ -488,17 +499,20 @@ describe('ReturnPage', () => {
 
   it('springt von einem Hinweis im Ergebnis zur passenden Frage', async () => {
     const { fixture } = await open(view({ checks: [{ severity: 'Warning', text: 'Für den Arbeitsweg braucht es Kilometer und Tage.', target: 'inputs', question: 'commute' }, { severity: 'Info', text: 'Nur ein Hinweis.', target: null }] }), complete);
+    await part(fixture, 1);
     expect(text(fixture, 'hints')).toContain('Nur ein Hinweis.');
     el(fixture, 'to-question')!.click();
     await vi.waitFor(async () => {
       await fixture.whenStable();
       at(fixture, 'commute');
+      expect(el(fixture, 'part-0')!.classList.contains('on')).toBe(true);
     });
   });
 
   it('sagt bei der Freigrenze, was noch offen ist, und führt zur Frage', async () => {
     const benefit = { title: 'Krypto-Gewinn liegt bisher unter der Freigrenze', text: 'Offen ist, ob du außerhalb der App etwas verkauft hast.', legalBasis: '§ 23 Abs. 3 Satz 5 EStG', effectEur: null, question: 'othersales' };
     const { fixture } = await open(view({ benefits: [benefit], checks: [{ severity: 'Warning', text: 'Von Börse A fehlen Buchungen aus 2025.', target: 'accounts' }] }), complete);
+    await part(fixture, 1);
     expect(text(fixture, 'benefits')).toContain('bisher unter der Freigrenze');
     expect(el(fixture, 'to-accounts')!.getAttribute('href')).toBe('/konten');
     el(fixture, 'benefit-question')!.click();
