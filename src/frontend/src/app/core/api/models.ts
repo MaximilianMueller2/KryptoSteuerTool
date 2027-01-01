@@ -419,10 +419,20 @@ export interface BankStatus {
   keyKnown?: boolean;
   /** Vorher fragt die App die Bank nicht; fehlt, wenn der nächste Abruf schon fällig ist. */
   nextFetchAtUtc?: string | null;
+  /** Die letzte Anmeldung gelang, aber bei Enable Banking fehlt die Freigabe für dieses Konto. */
+  unlinked?: boolean;
+  /** Der Browser kommt über die App selbst zurück und warnt dabei beim ersten Mal. */
+  ownReturn?: boolean;
 }
 
-/** `url`: Anmeldeseite; fehlt sie, passt der Name auf mehrere oder keine Bank und `banks` nennt die Auswahl. */
-export interface BankStart { url: string | null; banks: string[] }
+/**
+ * `url`: Anmeldeseite; fehlt sie, passt der Name auf mehrere oder keine Bank und `banks` nennt die Auswahl.
+ * `returns`: Nach der Anmeldung führt der Browser von selbst in die App zurück.
+ */
+export interface BankStart { url: string | null; banks: string[]; returns?: boolean }
+
+/** Womit die Rückkehr von der Bank endete. */
+export interface BankReturn { accountId: string; bank: string; outcome: 'Connected' | 'Unlinked' | 'Cancelled' | 'Failed'; message: string | null }
 
 export interface BankMove { day: string; amount: number; currency: string; name: string | null; purpose: string | null; kind: string | null }
 

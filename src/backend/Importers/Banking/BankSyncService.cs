@@ -22,22 +22,47 @@ public sealed record BankStatus(bool Configured, bool Waiting, DateTimeOffset? V
     public bool KeyKnown { get; init; }
     /// <summary>Vorher fragt die App die Bank nicht; <c>null</c>, wenn der nächste Abruf schon fällig ist.</summary>
     public DateTimeOffset? NextFetchAtUtc { get; init; }
+    /// <summary>Die letzte Anmeldung gelang, brachte aber kein Konto: Es fehlt die Freigabe bei Enable Banking.</summary>
+    public bool Unlinked { get; init; }
+    /// <summary>Der Browser kommt über die App selbst zurück und warnt beim ersten Mal vor deren Zertifikat.</summary>
+    public bool OwnReturn { get; init; }
 }
 
 /// <param name="Url">Anmeldeseite der Bank; fehlt sie, ist die Bank noch nicht eindeutig.</param>
 /// <param name="Banks">Banken zur Auswahl.</param>
-public sealed record BankStart(string? Url, IReadOnlyList<string> Banks);
+public sealed record BankStart(string? Url, IReadOnlyList<string> Banks)
+{
+    /// <summary>Nach der Anmeldung führt der Browser von selbst in die App zurück; sonst muss der Nutzer die Adresse einfügen.</summary>
+    public bool Returns { get; init; }
+}
+
+/// <param name="Own">Die App bedient <c>https://localhost/zurueck</c> selbst (Dienst „zurueck“ in docker-compose.yml).</param>
+public sealed record BankReturnPage(bool Own);
+
+public enum BankOutcome { Connected, Unlinked, Cancelled, Failed }
+
+/// <summary>Womit die Rückkehr von der Bank endete und zu welchem Konto sie gehört.</summary>
+public sealed record BankReturn(Guid AccountId, string Bank, BankOutcome Outcome, string? Message);
+
+/// <summary>Die Anmeldung gelang, aber das Konto ist bei Enable Banking nicht für die Anwendung freigegeben.</summary>
+public sealed class BankUnlinkedException(string message) : ExchangeSyncException(message);
+
+public sealed class BankCancelledException(string message) : ExchangeSyncException(message);
 
 /// <summary>
 /// Bankkonten und Trade Republic über die gesetzliche Kontoschnittstelle (PSD2). Den Zugang vermittelt Enable Banking, die Anmeldung geschieht auf der Seite der Bank; die App sieht
 /// weder Zugangsdaten noch PIN. Geliefert werden Guthaben und Umsätze, aber kein Depot. Umsätze liegen in einer eigenen Tabelle (<see cref="BankMovement"/>) und werden nie zu Buchungen der Steuer:
 /// Bei Trade Republic kommen diese weiter aus dem Export, und die App sagt, wenn er veraltet ist.
 /// </summary>
-public sealed class BankSyncService(IExchangeSyncStore store, IImportStore importStore, ISecretProtector secrets, IBankClientFactory clients, IBankMoveStore moves, IBankFetchStore fetches, TimeProvider clock) : IExchangeConnector
+public sealed class BankSyncService(IExchangeSyncStore store, IImportStore importStore, ISecretProtector secrets, IServiceKeyStore keys, IBankClientFactory clients, IBankMoveStore moves, IBankFetchStore fetches, BankReturnPage page, TimeProvider clock) : IExchangeConnector
 {
     public const string ProviderKey = "bank";
     /// <summary>Ein noch nicht bestätigter Zugang liegt getrennt, damit eine laufende Verbindung beim Erneuern weiter gilt.</summary>
     private const string SetupKey = "bank-setup";
+    /// <summary>Der Schlüssel gehört zur Anwendung bei Enable Banking und gilt für alle Banken; er überlebt Abbruch und Trennen, damit ihn niemand zweimal heraussuchen muss.</summary>
+    public const string SharedKey = "enable-banking";
+    /// <summary>Steht im gespeicherten Zugang statt der Kennung der Anmeldung, wenn bei Enable Banking die Freigabe fehlte.</summary>
+    private const string UnlinkedMark = "unlinked";
     private const string TradeRepublic = "Trade Republic", Country = "DE";
     /// <param name="OverlapDays">So weit zurück fragt jeder Abruf erneut, weil Banken Umsätze nachtragen.</param>
     private const int MaxPages = 100, HistoryDays = 90, OverlapDays = 14;
@@ -109,8 +134,8 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
                 throw new ExchangeSyncException("Das ist eine Test-Anwendung („Sandbox“) ohne echte Banken. Lege bei Enable Banking eine mit „Production“ an.");
             if (app.TryGetProperty("active", out var active) && active.ValueKind == JsonValueKind.False)
                 throw new ExchangeSyncException("Deine Anwendung ist noch nicht freigeschaltet. Klicke bei Enable Banking auf „Activate by linking accounts“ und wähle deine Bank.");
-            var redirect = BankJson.List(app, "redirect_urls").Select(u => u.GetString()).FirstOrDefault(u => !string.IsNullOrWhiteSpace(u))
-                ?? throw new ExchangeSyncException("Deiner Anwendung fehlt die Rücksprung-Adresse.");
+            var (redirect, returns) = ReturnOf(BankJson.List(app, "redirect_urls").Select(u => u.GetString()).OfType<string>().Where(u => !string.IsNullOrWhiteSpace(u)).ToList());
+            await ShareKeyAsync(key, cancellationToken);
 
             var offered = BankJson.List(await client.GetAsync($"/aspsps?country={Country}&psu_type=personal", cancellationToken), "aspsps").Where(b => BankJson.Text(b, "name") is not null).ToList();
             var found = Matching(offered, bank);
@@ -130,8 +155,50 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
             if (!Uri.TryCreate(url, UriKind.Absolute, out var address) || address.Scheme != Uri.UriSchemeHttps) throw new ExchangeSyncException("Enable Banking hat keine Anmeldeseite genannt.");
 
             await SaveAsync(accountId, SetupKey, key, $"{state}|{name}", cancellationToken);
-            return new BankStart(url, []);
+            return new BankStart(url, []) { Returns = returns };
         });
+    }
+
+    /// <summary>
+    /// Wählt die Adresse, die zur App zurückführt: zuerst eine Weiterleitung auf eigener Adresse („…/zurueck“), dann <c>https://localhost/zurueck</c>.
+    /// Enable Banking nimmt nur https-Adressen an, die App selbst läuft ohne.
+    /// </summary>
+    private (string Url, bool Returns) ReturnOf(List<string> urls)
+    {
+        if (urls.Count == 0) throw new ExchangeSyncException("Deiner Anwendung fehlt die Rücksprung-Adresse.");
+        static Uri? Parse(string url) => Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps ? u : null;
+        static bool IsReturn(Uri u) => u.AbsolutePath.TrimEnd('/').Split('/')[^1] is "zurueck" or "zurueck.html";
+        if (urls.Find(u => Parse(u) is { IsLoopback: false } a && IsReturn(a)) is { } forwarded) return (forwarded, true);
+        var local = urls.Find(u => Parse(u) is { Host: "localhost", IsDefaultPort: true } a && IsReturn(a));
+        return (local ?? urls[0], local is not null && page.Own);
+    }
+
+    /// <summary>Der Browser kommt von der Bank zurück: Die Kennung der Anmeldung sagt, zu welchem Konto sie gehört, auch wenn mehrere warten.</summary>
+    public async Task<BankReturn> ReturnAsync(string address, CancellationToken cancellationToken)
+    {
+        if (ParametersOf(address).GetValueOrDefault("state") is { Length: > 0 } state && state != UnlinkedMark)
+            foreach (var id in await store.AccountsWithCredentialsAsync(SetupKey, cancellationToken))
+            {
+                if (await store.GetCredentialAsync(id, SetupKey, cancellationToken) is not { } setup) continue;
+                var (waiting, bank) = PendingOf(setup);
+                if (waiting != state) continue;
+                try
+                {
+                    await ConfirmAsync(id, address, cancellationToken);
+                    return new(id, bank, BankOutcome.Connected, null);
+                }
+                catch (ExchangeSyncException ex)
+                {
+                    return new(id, bank, ex switch { BankUnlinkedException => BankOutcome.Unlinked, BankCancelledException => BankOutcome.Cancelled, _ => BankOutcome.Failed }, ex.Message);
+                }
+            }
+        throw new ExchangeSyncException("Diese Anmeldung ist schon abgeschlossen oder abgelaufen. Starte sie beim Konto einfach neu.");
+    }
+
+    private (string State, string Bank) PendingOf(ExchangeCredential setup)
+    {
+        var parts = secrets.Unprotect(setup.EncryptedPassphrase).Split('|', 2);
+        return (parts[0], parts.Length > 1 ? parts[1] : TradeRepublic);
     }
 
     /// <summary>Schließt die Anmeldung ab: <paramref name="address"/> ist die Adresse, auf der der Browser nach der Bestätigung gelandet ist.</summary>
@@ -139,12 +206,17 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
     {
         var setup = await store.GetCredentialAsync(accountId, SetupKey, cancellationToken) ?? throw new ExchangeSyncException("Bitte zuerst die Anmeldung starten.");
         var answer = ParametersOf(address);
-        if (answer.ContainsKey("error")) throw new ExchangeSyncException("Die Freigabe wurde abgebrochen. Du kannst die Anmeldung jederzeit neu starten.");
+        var (expected, bank) = PendingOf(setup);
+        if (answer.ContainsKey("error"))
+        {
+            // Die Anmeldung ist damit verbraucht; die nächste bekommt eine neue Kennung.
+            if (answer.GetValueOrDefault("state") == expected) await DropSetupAsync(accountId, setup, cancellationToken);
+            throw new BankCancelledException("Die Freigabe wurde abgebrochen. Du kannst die Anmeldung jederzeit neu starten.");
+        }
+
         if (!answer.TryGetValue("code", out var code) || code.Length == 0)
             throw new ExchangeSyncException("In der Adresse fehlt die Bestätigung. Kopiere die ganze Adresse aus der Adresszeile, sie enthält „code=“.");
-        var expected = secrets.Unprotect(setup.EncryptedPassphrase).Split('|', 2);
-        var bank = expected.Length > 1 ? expected[1] : TradeRepublic;
-        if (answer.GetValueOrDefault("state") != expected[0]) throw new ExchangeSyncException("Diese Adresse gehört zu einer anderen Anmeldung. Bitte noch einmal starten.");
+        if (expected == UnlinkedMark || answer.GetValueOrDefault("state") != expected) throw new ExchangeSyncException("Diese Adresse gehört zu einer anderen Anmeldung. Bitte noch einmal starten.");
 
         var key = KeyOf(setup);
         var session = await FriendlyAsync(() => clients.Create(key).PostAsync("/sessions", new { code }, cancellationToken));
@@ -152,8 +224,17 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
         var uids = accounts.Select(a => BankJson.Text(a, "uid")).OfType<string>().ToArray();
         // Für den privaten Zugang streicht der Dienst jedes Konto, das dort nicht mit der Anwendung verknüpft ist, und meldet das nicht als Fehler. An der Anmeldung bei der Bank liegt es dann nicht.
         if (accounts.Count == 0)
-            throw new ExchangeSyncException($"Die Anmeldung hat geklappt, aber dein Konto bei {bank} ist bei Enable Banking noch nicht verknüpft. Öffne dort unter „API applications“ deine Anwendung, klicke auf „Link accounts“ und wähle {bank}. Starte danach hier die Anmeldung neu.");
-        if (uids.Length == 0) throw new ExchangeSyncException($"{bank} gibt für dieses Konto weder Guthaben noch Umsätze heraus. Verbinden lässt es sich deshalb nicht.");
+        {
+            await SaveAsync(accountId, SetupKey, key, $"{UnlinkedMark}|{bank}", cancellationToken);
+            throw new BankUnlinkedException($"Deine Anmeldung hat geklappt. Es fehlt noch die einmalige Freigabe für {bank} bei Enable Banking: Dort auf „Link accounts“ klicken und {bank} wählen. Die Anmeldung aus der App heraus ersetzt das nicht.");
+        }
+
+        if (uids.Length == 0)
+        {
+            await DropSetupAsync(accountId, setup, cancellationToken);
+            throw new ExchangeSyncException($"{bank} gibt für dieses Konto weder Guthaben noch Umsätze heraus. Verbinden lässt es sich deshalb nicht.");
+        }
+
         var until = session.TryGetProperty("access", out var access) && DateTimeOffset.TryParse(BankJson.Text(access, "valid_until"), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at)
             ? at.ToUniversalTime() : clock.GetUtcNow().AddDays(HistoryDays);
 
@@ -164,31 +245,33 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
             && before.FetchKeys(accountId).Order().SequenceEqual(saved.FetchKeys(accountId).Order()))
             saved = saved with { Balances = before.Balances, BalancesAtUtc = before.BalancesAtUtc };
         await SaveAsync(accountId, ProviderKey, key, JsonSerializer.Serialize(saved), cancellationToken);
-        await store.DeleteCredentialAsync(accountId, SetupKey, cancellationToken);
+        await DropSetupAsync(accountId, setup, cancellationToken);
         if (accounts.Select(IbanOf).FirstOrDefault(i => i is not null) is { } iban)
             await store.SetAccountIdentifierIfEmptyAsync(accountId, $"IBAN {iban}", cancellationToken);
     }
 
     public async Task<BankStatus> StatusAsync(Guid accountId, CancellationToken cancellationToken)
     {
-        var waiting = await store.GetCredentialAsync(accountId, SetupKey, cancellationToken) is not null;
+        var pending = await store.GetCredentialAsync(accountId, SetupKey, cancellationToken) is { } setup ? PendingOf(setup) : default;
+        var (waiting, unlinked) = (pending.State is not null and not UnlinkedMark, pending.State == UnlinkedMark);
         if (await store.GetCredentialAsync(accountId, ProviderKey, cancellationToken) is not { } credential)
-            return new(false, waiting, null, null, null, 0, null) { KeyKnown = await KnownKeyAsync(accountId, cancellationToken) is not null };
+            return new(false, waiting, null, null, null, 0, null) { KeyKnown = await KnownKeyAsync(accountId, cancellationToken) is not null, Unlinked = unlinked, OwnReturn = page.Own, Bank = pending.Bank };
         var access = AccessOf(credential);
         // Ohne eine einzige Buchung fehlt der ganze Export; das sagt schon das Konto selbst.
         var last = await store.LastBookingAsync(accountId, cancellationToken);
         var newer = last is { } l ? (await moves.AmountsAsync(accountId, NewSince(l), cancellationToken)).Select(m => m.Day).ToArray() : [];
-        return new(true, waiting, access.ValidUntil, credential.LastSyncAtUtc, SyncSummary.ErrorOf(credential.LastSyncSummary), newer.Length, newer.Length == 0 ? null : newer.Max()) { Bank = access.BankName, KeyKnown = true, NextFetchAtUtc = await NextAsync(accountId, access, cancellationToken) };
+        return new(true, waiting, access.ValidUntil, credential.LastSyncAtUtc, SyncSummary.ErrorOf(credential.LastSyncSummary), newer.Length, newer.Length == 0 ? null : newer.Max()) { Bank = access.BankName, KeyKnown = true, Unlinked = unlinked, OwnReturn = page.Own, NextFetchAtUtc = await NextAsync(accountId, access, cancellationToken) };
     }
 
     /// <summary>Ab diesem Tag gilt eine Bewegung als neuer als die letzte Buchung der App.</summary>
     public static DateOnly NewSince(DateTimeOffset lastBooking) => DateOnly.FromDateTime(lastBooking.UtcDateTime).AddDays(BookingDelayDays + 1);
 
-    /// <summary>Entfernt Schlüssel und Freigabe; die Freigabe wird auch bei der Bank beendet, soweit sie erreichbar ist.</summary>
+    /// <summary>Entfernt die Freigabe; der gemeinsame Schlüssel bleibt, bis der Nutzer unter „Deine Daten“ alle Zugänge widerruft. Die Freigabe wird auch bei der Bank beendet, soweit sie erreichbar ist.</summary>
     public async Task<bool> RemoveAsync(Guid accountId, CancellationToken cancellationToken)
     {
         if (await store.GetCredentialAsync(accountId, ProviderKey, cancellationToken) is { } credential)
         {
+            await KeepKeyAsync(credential, cancellationToken);
             try
             {
                 await clients.Create(KeyOf(credential)).DeleteAsync($"/sessions/{Uri.EscapeDataString(AccessOf(credential).Session)}", cancellationToken);
@@ -199,9 +282,39 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
             }
         }
 
-        var setup = await store.DeleteCredentialAsync(accountId, SetupKey, cancellationToken);
-        return await store.DeleteCredentialAsync(accountId, ProviderKey, cancellationToken) || setup;
+        var setup = await store.GetCredentialAsync(accountId, SetupKey, cancellationToken);
+        if (setup is not null) await DropSetupAsync(accountId, setup, cancellationToken);
+        return await store.DeleteCredentialAsync(accountId, ProviderKey, cancellationToken) || setup is not null;
     }
+
+    /// <summary>Bricht nur die offene Anmeldung ab; eine bestehende Verbindung bleibt.</summary>
+    public async Task CancelAsync(Guid accountId, CancellationToken cancellationToken)
+    {
+        if (await store.GetCredentialAsync(accountId, SetupKey, cancellationToken) is { } setup) await DropSetupAsync(accountId, setup, cancellationToken);
+    }
+
+    private async Task DropSetupAsync(Guid accountId, ExchangeCredential setup, CancellationToken cancellationToken)
+    {
+        await KeepKeyAsync(setup, cancellationToken);
+        await store.DeleteCredentialAsync(accountId, SetupKey, cancellationToken);
+    }
+
+    /// <summary>Bei Verbindungen von früher lag der Schlüssel nur beim Konto.</summary>
+    private async Task KeepKeyAsync(ExchangeCredential credential, CancellationToken cancellationToken)
+    {
+        if (await keys.EncryptedAsync(SharedKey, cancellationToken) is not null) return;
+        try
+        {
+            await ShareKeyAsync(KeyOf(credential), cancellationToken);
+        }
+        catch (CryptographicException)
+        {
+            // Nicht mehr lesbar, dann hülfe er auch später nicht.
+        }
+    }
+
+    private Task ShareKeyAsync(BankKey key, CancellationToken cancellationToken) =>
+        keys.SaveAsync(SharedKey, secrets.Protect(JsonSerializer.Serialize(key)), clock.GetUtcNow(), cancellationToken);
 
     public async Task<ExchangeSyncResult> SyncAsync(Guid accountId, CancellationToken cancellationToken)
     {
@@ -345,9 +458,11 @@ public sealed class BankSyncService(IExchangeSyncStore store, IImportStore impor
     {
         foreach (var provider in (string[])[SetupKey, ProviderKey])
             if (await store.GetCredentialAsync(accountId, provider, cancellationToken) is { } own) return KeyOf(own);
-        // Der Schlüssel gehört zur Anwendung bei Enable Banking, nicht zu einer Bank.
-        foreach (var other in await store.AccountsWithCredentialsAsync(ProviderKey, cancellationToken))
-            if (await store.GetCredentialAsync(other, ProviderKey, cancellationToken) is { } shared) return KeyOf(shared);
+        if (await keys.EncryptedAsync(SharedKey, cancellationToken) is { } stored) return JsonSerializer.Deserialize<BankKey>(secrets.Unprotect(stored));
+        // Verbindungen von früher, als der Schlüssel nur beim Konto lag.
+        foreach (var provider in (string[])[ProviderKey, SetupKey])
+            foreach (var other in await store.AccountsWithCredentialsAsync(provider, cancellationToken))
+                if (await store.GetCredentialAsync(other, provider, cancellationToken) is { } shared) return KeyOf(shared);
         return null;
     }
 

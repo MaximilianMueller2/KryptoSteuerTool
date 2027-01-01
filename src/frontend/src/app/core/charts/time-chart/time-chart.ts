@@ -84,8 +84,8 @@ export class TimeChart implements AfterViewInit {
   readonly bands = input<ChartBand[]>([]);
   /** Fertige Kerzen; ohne eigene Wahl zeigt das Schaubild sie statt der Linie. */
   readonly candles = input<ChartCandles | null>(null);
-  /** Die erste Linie ist ein Kurs und lässt sich auch als Kerzen zeigen. */
-  readonly price = input(false);
+  /** Nur bei Kursen: Name der Karte. Die erste Linie lässt sich dann auch als Kerzen zeigen, und die Wahl gilt nur für diese Karte. */
+  readonly price = input<string | null>(null);
   /** Kürzel, zu dem es Hoch und Tief je Tag gibt. */
   readonly coin = input<string | null>(null);
   readonly boxes = input<ChartBox[]>([]);
@@ -128,9 +128,11 @@ export class TimeChart implements AfterViewInit {
 
   private readonly styles = inject(PriceStyles);
   private readonly priceRanges = inject(PriceRanges);
-  protected readonly switchable = computed(() => this.price() || !!this.candles());
   /** Kerzen statt der ersten Linie. */
-  protected readonly asCandles = computed(() => this.switchable() && this.styles.of(this.candles() ? 'candles' : 'line') === 'candles');
+  protected readonly asCandles = computed(() => {
+    const [card, usual] = [this.price(), this.candles() ? 'candles' as const : 'line' as const];
+    return (card ? this.styles.of(card, usual) : usual) === 'candles';
+  });
   /** Kürzel, dessen Hoch und Tief je Tag gerade gebraucht werden. */
   private readonly ranged = computed(() => (this.asCandles() && !this.candles() ? this.coin() : null));
   private readonly range = computed(() => { const coin = this.ranged(); return coin ? this.priceRanges.of(coin)() : null; });

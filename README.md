@@ -48,7 +48,7 @@ docker compose up --build
 | PostgreSQL | `127.0.0.1:5432` |
 | pgAdmin (optional) | http://localhost:5050, Start mit `docker compose --profile tools up` |
 
-Alle Ports sind nur an `127.0.0.1` gebunden.
+Der Rückweg von der Bank nutzt zusätzlich `https://localhost` (Port 443). Alle Ports sind nur an `127.0.0.1` gebunden.
 
 ## Entwicklung ohne Docker für API und Frontend
 

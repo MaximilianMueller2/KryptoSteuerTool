@@ -8,6 +8,21 @@ So sieht ein Eintrag aus: Datum, Aufgabe mit Nummer, Zahl der Tests je Suite, Li
 
 ## Einträge
 
+### 01.01.2027: Bank verbinden ohne Technik (#185)
+
+- **Anlass:** Das Verbinden war zu technisch und scheiterte. Nach der Anmeldung musste man die Adresse einer Fehlerseite kopieren, und danach hieß es, das Konto sei nicht verknüpft, obwohl die Anmeldung geklappt hatte.
+- **Ursache:** Enable Banking kennt zwei gleich aussehende Anmeldungen, die Freigabe im Portal und die Anmeldung aus der App. Fehlt die erste, liefert der Dienst eine leere Liste ohne Fehler. Die Texte der App ließen beides verwechseln. Das ist aus der Doku des Dienstes geschlossen, am echten Zugang nicht nachgesehen.
+- **Gebaut:** eigener Rückweg über `https://localhost/zurueck` (Dienst `zurueck`, Zertifikat von der API), Abschluss über `state` statt je Konto, der Schlüssel bleibt gespeichert, zwei Schritte statt fünf, eine eigene Seite für das Ergebnis.
+- **Geprüft:** neue Tests für Rückkehr mit mehreren offenen Anmeldungen, fehlende Freigabe, Abbruch bei der Bank, Wahl der Adresse, Erhalt des Schlüssels und das Zertifikat; alle Backend-Suites, Frontend-Tests, Lint, Build. Im Browser der ganze Weg vom Knopf über das echte Zertifikat zurück in die App auf 1440, 900, 390 und 320 px, hell, dunkel und „Sehr groß“. Port 443 belegt: Die übrigen Container laufen weiter.
+- **Grenze:** Bank und Enable Banking waren nachgestellt, die Warnung des Browsers im Test ausgeschaltet. Mit Docker Desktop unter Windows und mit einem echten Konto nie ausgeführt.
+
+### 01.01.2027: Linie oder Kerzen je Karte, Bitcoin-Zeile im Überblick (#184)
+
+- **Anlass:** Der Schalter aus #180 galt für alle Schaubilder zugleich und stand als Text über den Karten. Gewünscht war er je Karte, als kleine Zeichen oben rechts. Dazu die Meldung, dass im Überblick nur die Zeile „Bitcoin“ bei den Kursen nicht auf die Maus reagiert.
+- **Gebaut:** `PriceStyles` merkt sich die Wahl je Karte, `ks-chart-style` zeigt zwei Zeichen. Die Bitcoin-Zeile war als einzige kein Verweis und führt jetzt zu den Indikatoren.
+- **Geprüft:** Tests, dass eine Karte umschaltet und die andere bleibt, dass die Wahl gespeichert wird und dass jede Zeile der Marktkachel irgendwohin führt (schlug vorher fehl). Alle Frontend-Tests, Lint, Build. Im Browser Markt-Übersicht, Prognose und Liste auf 1440 und 900 px und Handy, hell und dunkel; alle acht Zeilen der Kachel reagieren auf die Maus; elf Seiten auf Listen abgesucht, in denen nur ein Teil der Zeilen anklickbar ist.
+- **Grenze:** Der laufende Bitcoin-Kurs war im Browser nachgestellt, weil die Quellen hier gesperrt sind. Eine vor #184 getroffene Wahl für alle Karten verfällt.
+
 ### 01.01.2027: Tempo, Rechenzeit und Arbeitsspeicher der ganzen App (#183)
 
 - **Anlass:** Wunsch, die ganze App schneller und sparsamer zu machen, ohne eine Funktion zu verlieren.

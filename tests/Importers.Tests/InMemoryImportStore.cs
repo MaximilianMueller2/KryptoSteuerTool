@@ -7,13 +7,14 @@ namespace KryptoSteuer.Importers.Tests;
 internal sealed class InMemoryImportStore : IImportStore
 {
     public Guid AccountId { get; } = Guid.NewGuid();
+    public HashSet<Guid> OtherAccounts { get; } = [];
     public List<Asset> Assets { get; } = [];
     public Dictionary<Guid, ImportRun> Runs { get; } = [];
     public List<RawRecord> RawRecords { get; } = [];
     public List<Transaction> Transactions { get; } = [];
 
     public Task<bool> AccountExistsAsync(Guid accountId, CancellationToken cancellationToken) =>
-        Task.FromResult(accountId == AccountId);
+        Task.FromResult(accountId == AccountId || OtherAccounts.Contains(accountId));
 
     public Task<IReadOnlyList<Asset>> GetAssetsAsync(CancellationToken cancellationToken) =>
         Task.FromResult<IReadOnlyList<Asset>>([.. Assets]);

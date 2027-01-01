@@ -129,6 +129,27 @@ public static class ExchangeEndpoints
             .Produces<BankStatus>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
+        group.MapDelete("/login", async (Guid accountId, BankSyncService bank, CancellationToken cancellationToken) =>
+            {
+                await bank.CancelAsync(accountId, cancellationToken);
+                return Results.NoContent();
+            })
+            .WithName("CancelBankLogin")
+            .WithSummary("Offene Anmeldung abbrechen; eine bestehende Verbindung bleibt")
+            .Produces(StatusCodes.Status204NoContent);
+
+        app.MapPost("/api/bank/return", (BankConfirmRequest request, BankSyncService bank, ExchangeHub hub, CancellationToken cancellationToken) => ProblemAsync(async () =>
+            {
+                var result = await bank.ReturnAsync(request.Address, cancellationToken);
+                if (result.Outcome == BankOutcome.Connected) await hub.ForgetAsync(result.AccountId, CancellationToken.None);
+                return Results.Ok(result);
+            }))
+            .WithTags("Bank")
+            .WithName("ReturnFromBank")
+            .WithSummary("Rückkehr von der Bank: Konto an der Kennung der Anmeldung finden und die Verbindung abschließen")
+            .Produces<BankReturn>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
         group.MapDelete("/", async (Guid accountId, BankSyncService bank, ExchangeHub hub, CancellationToken cancellationToken) =>
             {
                 if (!await bank.RemoveAsync(accountId, cancellationToken)) return Results.NotFound();

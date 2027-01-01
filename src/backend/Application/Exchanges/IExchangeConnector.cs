@@ -80,7 +80,7 @@ public sealed record ExchangeSyncResult(
     string? BalanceCheckSkipped);
 
 /// <summary>Verständliche Meldung für die Oberfläche; enthält nie Zugangsdaten.</summary>
-public sealed class ExchangeSyncException(string message) : Exception(message);
+public class ExchangeSyncException(string message) : Exception(message);
 
 /// <summary>Zusammenfassung eines Abrufs in <c>ExchangeCredential.LastSyncSummary</c>.</summary>
 public static class SyncSummary

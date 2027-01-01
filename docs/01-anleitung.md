@@ -130,9 +130,20 @@ Lücke nur mit einem CSV-Export, der den Zeitraum enthält. Bei Trade Republic u
 
 **Scalable verbinden:** Am Konto auf „Verbinden“ klicken und den drei Schritten folgen: das offizielle Programm von Scalable laden, das Skript der App dazulegen, einen Befehl einfügen. Danach kommen Depot, Guthaben und Kurse jede Stunde von selbst, auch die Kurse deiner Wertpapiere bei Trade Republic. Etwa einmal in der Woche meldest du dich neu an. Die App sieht dein Passwort nie, und das Skript arbeitet nur mit Schreibsperre. Für die Steuer brauchst du weiter den Export; die App sagt dir, wenn Käufe fehlen.
 
-**Bankkonto verbinden:** „Konto hinzufügen“, deine Bank unter „Bankkonten“ wählen und dann „Verbinden“. Beim ersten Mal richtest du dafür einen kostenlosen Zugang beim Dienst Enable Banking ein (etwa zehn Minuten), bei weiteren Banken genügt es, dort in deiner Anwendung mit „Link accounts“ auch diese Bank zu verknüpfen. Fehlt dieser Schritt, kommt nach der Anmeldung kein Konto an. Du meldest dich auf der Seite deiner Bank an, die App sieht weder Zugangsdaten noch PIN. Danach kommen Guthaben und Umsätze alle acht Stunden von selbst. Öfter geht es nicht, weil Banken nur vier Abrufe am Tag erlauben; am Konto steht, wann der nächste ansteht. Nach höchstens 90 Tagen bestätigst du die Freigabe neu, manche Banken erlauben länger. Für die Steuer zählt nichts davon.
+**Bank oder Trade Republic verbinden:** Das Konto anlegen oder öffnen und auf „Verbinden“ klicken. Danach sind es zwei Schritte:
 
-**Trade Republic verbinden:** Am Konto auf „Verbinden“ klicken und den Schritten folgen (einmalig etwa zehn Minuten, dann alle 90 Tage kurz erneuern). Danach kommt dein Guthaben von selbst, und die App sagt dir, wenn es Bewegungen gibt, die im letzten Export noch fehlen.
+1. **Konto einmalig freigeben.** „Enable Banking öffnen“, dort bei deiner Anwendung auf „Link accounts“ klicken, die Bank wählen und bestätigen. Das ist bei jeder Bank einmal nötig, fertig ist es, wenn sie dort in der Liste steht.
+2. **Bei deiner Bank anmelden.** Der Knopf führt direkt zur Bank, bei Trade Republic zum QR-Code. Danach landest du von selbst wieder in der App, und der erste Kontostand wird geholt. Kopieren musst du nichts.
+
+Beide Anmeldungen sehen gleich aus, ersetzen sich aber nicht: Die erste gibt das Konto bei Enable Banking frei, die zweite verbindet es mit der App. Fehlt die erste, sagt die App „Es fehlt nur noch die Freigabe“. Beliebig viele Banken und Konten gehen so, auch mehrere Anmeldungen nebeneinander.
+
+- **Nur beim allerersten Mal** richtest du einen kostenlosen Zugang bei Enable Banking ein (etwa zehn Minuten); die App führt dich durch. Der Schlüssel bleibt danach gespeichert und gilt für alle Banken.
+- **Der Browser warnt beim ersten Rückweg vor „localhost“.** Das ist dein eigener Rechner: „Erweitert“, dann „Weiter zu localhost“.
+- **Kommt stattdessen eine Fehlerseite**, ist Port 443 auf deinem Rechner belegt oder die App läuft ohne Docker. Dann am Konto „Der Browser zeigte danach eine Fehlerseite?“ aufklappen und die Adresse aus der Adresszeile einfügen.
+
+Die App sieht weder Zugangsdaten noch PIN. Guthaben und Umsätze kommen alle acht Stunden von selbst. Öfter geht es nicht, weil Banken nur vier Abrufe am Tag erlauben; am Konto steht, wann der nächste ansteht. Nach höchstens 90 Tagen meldest du dich neu an, manche Banken erlauben länger; die Freigabe aus Schritt 1 bleibt. Für die Steuer zählt nichts davon.
+
+**Trade Republic:** Nach dem Verbinden kommt dein Guthaben von selbst, und die App sagt dir, wenn es Bewegungen gibt, die im letzten Export noch fehlen.
 Was in deinem Depot liegt, gibt Trade Republic auf diesem Weg nicht heraus; das kommt aus dem Export. Läuft ein Sparplan, zählt die App ihn bis dahin geschätzt mit und kennzeichnet das. Alle anderen Bewegungen stehen unter „Vermögen“ als noch nicht zugeordnet.
 
 **Von selbst aktuell:** Ist bei Bitget, Bitvavo, Bybit, Kraken, Kraken Futures oder Coinbase ein API-Key hinterlegt, holt die App neue Buchungen beim Start und beim Öffnen. Danach prüft sie alle zehn Sekunden den

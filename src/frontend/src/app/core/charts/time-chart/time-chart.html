@@ -11,7 +11,7 @@
     @if (!follows() && presets() && long() && start(); as s) {
       <ks-span-picker [start]="s" [bounds]="bounds()" [now]="today()" [span]="span()" [preset]="preset()" (presetChange)="pickPreset($event)" (spanChange)="pickSpan($event)" />
     }
-    @if (switchable()) { <ks-chart-style [usual]="candles() ? 'candles' : 'line'" /> }
+    @if (price(); as card) { <ks-chart-style [card]="card" [usual]="candles() ? 'candles' : 'line'" /> }
     <button matIconButton type="button" (click)="tableOpen.set(!tableOpen())" [attr.aria-expanded]="tableOpen()" aria-label="Als Tabelle" i18n-aria-label="@@chart.table" title="Als Tabelle" i18n-title="@@chart.table" data-testid="table-toggle"><mat-icon>{{ tableOpen() ? 'close' : 'table_rows' }}</mat-icon></button>
   </div>
 </div>

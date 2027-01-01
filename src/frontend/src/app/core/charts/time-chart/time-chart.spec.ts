@@ -31,7 +31,7 @@ describe('withoutClash', () => {
 
 @Component({
   imports: [TimeChart],
-  template: `<ks-time-chart label="Kurs" [price]="true" [coin]="coin()" [lines]="lines()" start="2024-01-01" [days]="60" /><ks-time-chart label="Index" [lines]="lines()" start="2024-01-01" [days]="60" />`,
+  template: `<ks-time-chart label="Kurs" price="eins" [coin]="coin()" [lines]="lines()" start="2024-01-01" [days]="60" /><ks-time-chart label="Anderer Kurs" price="zwei" [lines]="lines()" start="2024-01-01" [days]="60" /><ks-time-chart label="Index" [lines]="lines()" start="2024-01-01" [days]="60" />`,
 })
 class PriceHost {
   readonly coin = signal<string | null>(null);
@@ -46,7 +46,7 @@ describe('Linie und Kerzen', () => {
     const fixture = create();
     await fixture.whenStable();
     const choose = async (id: string) => {
-      el(fixture, id)!.querySelector('button')!.click();
+      el(fixture, id)!.click();
       await fixture.whenStable();
     };
     return { fixture, http, choose };
@@ -54,7 +54,7 @@ describe('Linie und Kerzen', () => {
 
   it('bietet Kerzen nur bei Kursen an und schaltet hin und zurück', async () => {
     const { fixture, choose } = await open();
-    expect(fixture.nativeElement.querySelectorAll('[data-testid="chart-style"]')).toHaveLength(1);
+    expect(fixture.nativeElement.querySelectorAll('[data-testid="chart-style"]')).toHaveLength(2);
     expect(el(fixture, 'candles')).toBeNull();
     await choose('style-candles');
     expect(el(fixture, 'candles')!.getAttribute('d')).toContain('M');
@@ -63,9 +63,12 @@ describe('Linie und Kerzen', () => {
     expect(el(fixture, 'candles')).toBeNull();
   });
 
-  it('merkt sich die Wahl für alle Schaubilder', async () => {
-    await (await open()).choose('style-candles');
-    expect(localStorage.getItem('ks-price-style')).toBe('candles');
+  it('schaltet jede Karte einzeln um und merkt sich das', async () => {
+    const { fixture, choose } = await open();
+    await choose('style-candles');
+    expect(fixture.nativeElement.querySelectorAll('[data-testid="candles"]')).toHaveLength(1);
+    expect([...fixture.nativeElement.querySelectorAll('[data-testid="style-candles"]')].map((b) => (b as Element).getAttribute('aria-pressed'))).toEqual(['true', 'false']);
+    expect(JSON.parse(localStorage.getItem('ks-price-styles')!)).toEqual({ eins: 'candles' });
   });
 
   it('holt bei Coins Hoch und Tief erst, wenn Kerzen zu sehen sind', async () => {

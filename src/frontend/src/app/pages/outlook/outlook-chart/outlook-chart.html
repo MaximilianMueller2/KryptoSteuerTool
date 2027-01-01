@@ -4,5 +4,5 @@
   <ul class="keys">
     @for (k of keys; track k.name) { <li><span [style.background]="k.color"></span>{{ k.name }}</li> }
   </ul>
-  <ks-time-chart [price]="true" [label]="view().name + ', mögliche Spannen'" [lines]="lines()" [areas]="areas()" [events]="events()" [start]="view().start" [last]="last()" [choice]="choice()" (choiceChange)="own.set($event)" [log]="true" [height]="360" [format]="format()" [note]="note()" />
+  <ks-time-chart price="outlook" [label]="view().name + ', mögliche Spannen'" [lines]="lines()" [areas]="areas()" [events]="events()" [start]="view().start" [last]="last()" [choice]="choice()" (choiceChange)="own.set($event)" [log]="true" [height]="360" [format]="format()" [note]="note()" />
 </ks-chart-card>

@@ -10,7 +10,6 @@ import { marketFeed } from '../market-feed';
 import { MarketStatus } from '../market-status/market-status';
 import { NewsList } from '../news-list/news-list';
 import { SocialFeed } from '../social-feed/social-feed';
-import { ChartStyle } from '../../../core/charts/chart-style/chart-style';
 import { PageInfo } from '../../../core/navigation/page-info/page-info';
 
 const VIEWS: PageView[] = [{ id: 'maerkte', label: 'Vergleich' }, { id: 'meldungen', label: 'Meldungen', question: 'Was ist gerade passiert? Beiträge und Schlagzeilen gehen nicht in die Lage ein.' }];
@@ -18,7 +17,7 @@ const VIEWS: PageView[] = [{ id: 'maerkte', label: 'Vergleich' }, { id: 'meldung
 /** Einstieg in den Markt: Krypto, Aktien und Rohstoffe nebeneinander, dazu die Meldungen. */
 @Component({
   selector: 'ks-market-overview',
-  imports: [PageInfo, ChartStyle, ClassCard, MarketBars, MarketStatus, MarketWords, NewsList, NextPage, SocialFeed, ViewTabs],
+  imports: [PageInfo, ClassCard, MarketBars, MarketStatus, MarketWords, NewsList, NextPage, SocialFeed, ViewTabs],
   templateUrl: './market-overview.html',
   styleUrl: './market-overview.scss',
 })

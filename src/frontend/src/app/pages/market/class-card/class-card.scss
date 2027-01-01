@@ -11,7 +11,9 @@ h2 a mat-icon { color: var(--mat-sys-on-surface-variant); }
 .up { color: var(--ks-high); }
 .lead { display: grid; grid-template-columns: auto auto 1fr; gap: 6px 28px; }
 .lead .name, .lead ks-sparkline { grid-column: 1 / -1; }
-.name { font: var(--mat-sys-title-small); }
+.name { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: var(--mat-sys-title-small); }
+/* Die Zeile bleibt so hoch wie ihr Name, und das Zeichen schließt mit dem Rand ab. */
+.name ks-chart-style { margin-block: -10px; margin-inline-end: -5px; }
 .change { display: grid; }
 .change strong { font: var(--mat-sys-title-large); font-variant-numeric: tabular-nums; }
 ul { list-style: none; margin: 0; padding: 0; }
