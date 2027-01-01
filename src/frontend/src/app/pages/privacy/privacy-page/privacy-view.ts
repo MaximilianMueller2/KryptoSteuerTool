@@ -7,10 +7,10 @@ export const GROUPS: { id: DataGroup; icon: string; label: string; about: string
   { id: 'Files', icon: 'description', label: 'Originaldateien', about: 'Exporte und Abrufe, unverändert als Beleg' },
   { id: 'Bank', icon: 'account_balance', label: 'Bankumsätze', about: 'Tag und Betrag; Empfänger und Zweck verschlüsselt' },
   { id: 'Tax', icon: 'receipt_long', label: 'Steuerangaben und Belege', about: 'Name, Steuer-ID, Einkommen' },
-  { id: 'Finance', icon: 'savings', label: 'Angaben zum Finanzplan', about: 'Regeln, Ziele, Versicherungen, Fragen an die KI' },
+  { id: 'Finance', icon: 'payments', label: 'Angaben zum Finanzplan', about: 'Regeln, Ziele, Versicherungen, Fragen an die KI' },
   { id: 'Wealth', icon: 'home', label: 'Besitz und Kredite', about: 'Was du selbst eingetragen hast' },
   { id: 'Access', icon: 'key', label: 'Zugänge', about: 'Schlüssel zum Lesen und öffentliche Adressen' },
-  { id: 'Ai', icon: 'auto_awesome', label: 'KI-Analysen zum Markt', about: 'Ohne deine Finanzdaten entstanden' },
+  { id: 'Ai', icon: 'manage_search', label: 'KI-Analysen zum Markt', about: 'Ohne deine Finanzdaten entstanden' },
 ];
 
 interface Provider { name: string; sees: string }

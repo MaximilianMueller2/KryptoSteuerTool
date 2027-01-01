@@ -19,7 +19,7 @@
 .ways a { border: 1px solid var(--mat-sys-outline-variant); height: 100%; box-sizing: border-box; }
 .links { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; margin: 0; padding: 0; }
 .links a { display: flex; align-items: center; gap: 14px; padding: 14px 18px; border-radius: 12px; background: var(--mat-sys-surface-container); box-shadow: var(--ks-card); color: inherit; text-decoration: none; }
-.links a:hover { background: var(--mat-sys-surface-container-high); }
+.links a:hover { background: var(--ks-hover-card); }
 .links mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
 .links a > span { display: grid; min-width: 0; }
 .links strong { font: var(--mat-sys-title-small); }

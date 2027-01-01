@@ -4,7 +4,7 @@ a {
   /* Alle Punkte müssen in eine Zeile passen, deshalb wächst die Schrift hier nur bis 16 Pixel. */
   font: 500 min(0.9375rem, 16px)/22px Roboto;
 }
-a:hover { background: var(--mat-sys-surface-container-high); }
+a:hover { background: var(--ks-hover); }
 a:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
 /* Hier bist du: eine dezente blaue Fläche, sonst nichts. */
 .active, .active:hover { background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent); color: var(--mat-sys-primary); }

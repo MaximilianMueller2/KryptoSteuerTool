@@ -6,7 +6,7 @@ figcaption strong { display: block; font: var(--mat-sys-title-large); color: var
 .plot { position: relative; display: flex; gap: 2px; height: 120px; margin-top: 12px; }
 .zero { position: absolute; inset-inline: 0; height: 1px; background: var(--mat-sys-outline-variant); }
 .slot { position: relative; flex: 1; border-radius: 4px; }
-.slot:hover, .slot:focus-visible { background: var(--mat-sys-surface-container-high); outline: none; }
+.slot:hover, .slot:focus-visible { background: var(--ks-hover); outline: none; }
 .bar { position: absolute; left: 50%; width: min(100% - 4px, 24px); min-height: 2px; transform: translateX(-50%); border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--mat-sys-primary) 55%, var(--mat-sys-surface-container)); }
 .bar.negative { border-radius: 0 0 4px 4px; background: var(--ks-low); }
 .bar.latest:not(.negative) { background: var(--mat-sys-primary); }

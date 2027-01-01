@@ -10,9 +10,9 @@ h3 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items
 .signs { display: grid; grid-template-columns: 48px 1fr 28px; align-items: center; gap: 8px; padding: 3px 0; font: var(--mat-sys-body-medium); }
 .count { text-align: end; font-variant-numeric: tabular-nums; }
 .count.reached { font-weight: 700; }
-.range, .line { position: relative; display: block; height: 6px; border-radius: 3px; background: var(--mat-sys-surface-container-highest); }
+.range, .line { position: relative; display: block; height: 6px; border-radius: 4px; background: var(--mat-sys-surface-container-highest); }
 .range { margin: 14px 0 6px; background: linear-gradient(90deg, color-mix(in srgb, var(--ks-high) 55%, transparent), var(--mat-sys-surface-container-highest) 35% 65%, color-mix(in srgb, var(--ks-low) 55%, transparent)); }
-.now { position: absolute; top: -4px; width: 3px; height: 14px; margin-left: -1.5px; border-radius: 1px; background: var(--ks-price); }
+.now { position: absolute; top: -4px; width: 3px; height: 14px; margin-left: -1.5px; border-radius: 2px; background: var(--ks-price); }
 .ends { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
 .frames .ends > span { display: grid; }
 .frames .ends > span:last-child { text-align: end; }
@@ -23,7 +23,7 @@ h3 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items
 .patterns li { border-radius: 12px; background: var(--mat-sys-surface-container-low); }
 .patterns summary { display: grid; grid-template-columns: 24px minmax(150px, 1fr) minmax(160px, 2fr) 130px; align-items: center; gap: 12px 16px; padding: 10px 14px; border-radius: 12px; cursor: pointer; list-style: none; }
 .patterns summary::-webkit-details-marker { display: none; }
-.patterns summary:hover { background: var(--mat-sys-surface-container-high); }
+.patterns summary:hover { background: var(--ks-hover); }
 .patterns details p { margin: 0; padding: 0 14px 10px 54px; }
 .title { display: grid; }
 .line { margin: 4px 0 6px; background: linear-gradient(90deg, color-mix(in srgb, var(--ks-low) 60%, transparent), var(--mat-sys-surface-container-highest) 40%, color-mix(in srgb, var(--ks-high) 60%, transparent)); }

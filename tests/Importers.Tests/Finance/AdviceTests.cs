@@ -101,6 +101,9 @@ public class AdviceTests
     {
         State(Look(budget: Budget(-50m)), CheckTopic.Surplus).Should().Be((CheckState.Urgent, CheckReason.NothingLeft));
         State(Look(saving: Saves with { Percent = 30m }), CheckTopic.Surplus).Should().Be((CheckState.Watch, CheckReason.BelowAgreement));
+        // Aus Gewohnheit 900 € zurückgelegt, im Schnitt bleiben 600 € übrig: kein verfehltes Ziel, aber das Ersparte schrumpft anderswo.
+        Look(saving: Saves with { Eur = 900m, Automatic = true }).Checks.Single(x => x.Topic == CheckTopic.Surplus).Should().BeEquivalentTo(new { State = CheckState.Watch, Reason = CheckReason.FromSavings, Value = 600m, Target = 900m });
+        State(Look(saving: Saves with { Eur = 620m, Automatic = true }), CheckTopic.Surplus).Should().Be((CheckState.Good, CheckReason.Fine));
         // Kein fester Prozentsatz: 5 % reichen, solange die Reserve steht; fehlt sie, zählt, wie lange es noch dauert.
         State(Look(saving: Saves with { Usual = 0.05m }), CheckTopic.Surplus).Should().Be((CheckState.Good, CheckReason.Fine));
         Look(Fine, Budget(100m, Reserve(2_500m)), Saves with { Usual = 0.05m }).Checks.Single(x => x.Topic == CheckTopic.Surplus).Should().BeEquivalentTo(new { State = CheckState.Watch, Reason = CheckReason.LowRate, Value = 0.05m, Target = 47m });

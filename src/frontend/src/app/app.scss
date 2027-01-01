@@ -8,11 +8,11 @@
 .stay { position: sticky; top: var(--ks-bar); z-index: 9; }
 .tabs { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
 .tabs a, .switch a { padding: 8px 12px; border-radius: 8px; white-space: nowrap; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-title-small); text-decoration: none; }
-.tabs a:hover, .switch a:hover { background: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface); }
+.tabs a:hover, .switch a:hover { background: var(--ks-hover); color: var(--mat-sys-on-surface); }
 /* Wie im Hauptmenü: eine dezente blaue Fläche, kein Unterstrich. */
 .tabs .active, .switch .active { background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent); color: var(--mat-sys-primary); }
 /* Schalter zwischen den Anlageklassen: ein Rahmen um alle drei, damit er nicht wie weitere Seiten aussieht. */
-.switch { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 10px; }
+.switch { display: flex; gap: 2px; padding: 2px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; }
 .switch a { text-align: center; }
 /* Knapp über der Handyansicht ist in „Sehr groß“ sonst kein Platz für alle Knöpfe. */
 @media (max-width: 1000px) { .bar { gap: 4px; } }

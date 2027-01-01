@@ -1,5 +1,5 @@
 @let v = view();
-<ks-tile name="Finanzplan" icon="savings" link="/finanzplan" testId="finance">
+<ks-tile name="Finanzplan" link="/finanzplan" testId="finance">
   @if (v.free !== null) {
     <div class="head" [class.short]="v.free < 0" data-testid="finance-free"><strong>{{ euros(v.free < 0 ? -v.free : v.free) }}</strong><span class="muted">{{ v.free < 0 ? 'fehlen im üblichen Monat' : 'sind im üblichen Monat frei' }}</span></div>
   } @else if (v.readyFrom) {

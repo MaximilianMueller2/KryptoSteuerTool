@@ -1,6 +1,6 @@
 :host { display: block; }
 h3 { font: var(--mat-sys-title-small); margin: 20px 0 0; }
 .table-wrap { max-height: 320px; margin-top: 12px; overflow: auto; }
-.key { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 3px; }
+.key { display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 4px; }
 strong { color: var(--ks-high); font-weight: 500; }
 strong.down { color: var(--ks-low); }

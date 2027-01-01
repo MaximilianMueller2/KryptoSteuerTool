@@ -1,19 +1,19 @@
 @let r = rows();
 <section class="panel" data-testid="checkup">
-  <div class="head"><h2 i18n="@@checkup.title">Dein Fahrplan</h2><span class="count" data-testid="checkup-count"><ks-segments [on]="r.good" [all]="r.all.length" color="var(--ks-ok)" /><span class="small">{{ r.good }} von {{ r.all.length }} in Ordnung</span></span></div>
+  <div class="head"><h2 i18n="@@checkup.title">Dein Fahrplan</h2><span class="muted" data-testid="checkup-count">{{ r.good }} von {{ r.all.length }} in Ordnung</span></div>
   @if (r.next[0]; as n) {
     <div class="next" data-testid="checkup-next">
-      <mat-icon aria-hidden="true" [class]="n.tone">{{ n.icon }}</mat-icon>
-      <span class="grow"><span class="small muted" i18n="@@checkup.next">Als Nächstes</span><strong>{{ n.question }}</strong><span>{{ n.text }}</span></span>
-      <a matButton="tonal" routerLink="/finanzplan" [queryParams]="{ ansicht: n.view }" [attr.aria-label]="n.question + ' ansehen'" i18n="@@checkup.go">Ansehen</a>
+      <div><p class="small muted" i18n="@@checkup.next">Als Nächstes</p><h3>{{ n.question }}</h3><p>{{ n.text }}</p></div>
+      <a matButton="filled" routerLink="/finanzplan" [queryParams]="{ ansicht: n.view }" [attr.aria-label]="n.question + ' ansehen'" i18n="@@checkup.go">Ansehen</a>
     </div>
   } @else { <p data-testid="checkup-done" i18n="@@checkup.done">Gerade gibt es nichts zu tun. Alles, was die App prüfen kann, ist in Ordnung.</p> }
   <ol data-testid="checkup-all">
     @for (c of r.all; track c.topic) { @if (c.topic !== r.next[0]?.topic) {
       <li [attr.data-testid]="'check-' + c.topic"><a routerLink="/finanzplan" [queryParams]="{ ansicht: c.view }">
-        <mat-icon aria-hidden="true" [class]="c.tone">{{ c.icon }}</mat-icon>
-        <span class="grow"><strong>{{ c.question }}</strong><span class="muted">{{ c.text }}</span></span>
-        <span class="small word" [class]="c.tone">{{ c.word }}</span>
+        <strong>{{ c.question }}</strong>
+        <span class="text">{{ c.text }}</span>
+        <span class="word" [class]="c.tone">{{ c.word }}</span>
+        <mat-icon class="go" aria-hidden="true">chevron_right</mat-icon>
       </a></li>
     } }
   </ol>

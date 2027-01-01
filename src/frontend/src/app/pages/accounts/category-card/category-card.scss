@@ -1,8 +1,8 @@
 :host { display: block; min-width: 0; }
-.category { border: 1px solid var(--mat-sys-outline-variant); border-radius: 12px; }
+.category { border-radius: 12px; background: var(--mat-sys-surface-container); box-shadow: var(--ks-card); }
 summary { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 12px; padding: 16px 20px; border-radius: 12px; cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
-summary:hover { background: var(--mat-sys-surface-container-low); }
+summary:hover { background: var(--ks-hover-card); }
 summary .grow { flex: 1 1 0; display: grid; gap: 2px; }
 .kind { color: var(--mat-sys-on-surface-variant); }
 .head { display: block; }
@@ -14,7 +14,7 @@ h2 { display: inline; margin: 0; font: var(--mat-sys-title-medium); overflow-wra
 .inside, .problem { flex-basis: 100%; padding-left: 36px; box-sizing: border-box; }
 .inside { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 8px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font: var(--mat-sys-body-medium); overflow-wrap: anywhere; }
-.chip ks-provider-logo { width: 22px; height: 22px; border-radius: 6px; }
+.chip ks-provider-logo { width: 22px; height: 22px; border-radius: 4px; }
 .problem { display: flex; align-items: center; gap: 6px; color: var(--ks-warn); }
 .problem mat-icon { flex: none; font-size: 16px; }
 .content { display: grid; gap: 12px; padding: 4px 16px 16px; }

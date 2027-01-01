@@ -1,7 +1,7 @@
 :host { display: block; container-type: inline-size; --axis: 48px; }
 .legend { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; font: var(--mat-sys-body-small); }
 .legend li { display: flex; align-items: center; gap: 6px; }
-.key { width: 12px; height: 12px; border-radius: 3px; }
+.key { width: 12px; height: 12px; border-radius: 4px; }
 .plot { position: relative; height: 240px; margin-top: 16px; }
 .grid, .groups { position: absolute; inset: 0; }
 .tick { position: absolute; left: var(--axis); right: 0; border-top: 1px solid color-mix(in srgb, var(--mat-sys-outline-variant) 60%, transparent); }
@@ -9,7 +9,7 @@
 .tick i { position: absolute; right: 100%; top: -9px; margin-right: 6px; white-space: nowrap; font: var(--mat-sys-label-small); line-height: 18px; color: var(--mat-sys-on-surface-variant); font-variant-numeric: tabular-nums; }
 .groups, .labels { display: flex; padding-left: var(--axis); }
 .limit { position: absolute; left: var(--axis); right: 0; border-top: 2px dashed var(--mat-sys-on-surface); pointer-events: none; z-index: 1; }
-.groups button { position: relative; flex: 1; min-width: 0; display: flex; justify-content: center; gap: 2px; padding: 0; border: 0; border-radius: 6px; background: none; cursor: pointer; }
+.groups button { position: relative; flex: 1; min-width: 0; display: flex; justify-content: center; gap: 2px; padding: 0; border: 0; border-radius: 4px; background: none; cursor: pointer; }
 .groups button.on { background: color-mix(in srgb, var(--mat-sys-on-surface) 8%, transparent); }
 .groups button:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
 .groups .divide::before { content: ''; position: absolute; left: -1px; top: -8px; bottom: 0; border-left: 1px solid var(--mat-sys-outline); }

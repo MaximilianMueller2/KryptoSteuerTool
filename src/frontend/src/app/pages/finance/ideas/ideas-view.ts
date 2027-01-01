@@ -68,7 +68,7 @@ export function textOf(i: Idea, exchange = false): IdeaText {
     case 'Funding':
       return { ...base, icon: 'schedule', value: eur(i.amount), unit: 'in zwölf Monaten', link: exchange ? FINDER : null, fact: 'Unterm Strich bezahlt; was du an Funding erhalten hast, ist abgezogen.', advice: 'Funding fällt an, solange ein Future offen ist, und richtet sich nach der ganzen Position samt Hebel.' };
     case 'TaxAllowance':
-      return { ...base, icon: 'savings', value: `bis ${eur(i.gain)}`, unit: 'zurück', link: { label: 'Zur Steuererklärung', path: '/steuererklaerung' }, fact: `${i.year} wurden ${eur(i.amount)} Steuern einbehalten${i.name ? ` (${i.name})` : ''}.`, advice: 'Bis 1.000 € Kapitalerträge im Jahr sind steuerfrei (Sparer-Pauschbetrag, § 20 Abs. 9 EStG), wenn ein Freistellungsauftrag vorliegt. Schon Einbehaltenes lässt sich mit der Anlage KAP zurückholen, soweit der Betrag nicht woanders verbraucht ist. Ob das bei dir so ist, klärt im Zweifel eine Steuerberatung oder ein Lohnsteuerhilfeverein.' };
+      return { ...base, icon: 'receipt_long', value: `bis ${eur(i.gain)}`, unit: 'zurück', link: { label: 'Zur Steuererklärung', path: '/steuererklaerung' }, fact: `${i.year} wurden ${eur(i.amount)} Steuern einbehalten${i.name ? ` (${i.name})` : ''}.`, advice: 'Bis 1.000 € Kapitalerträge im Jahr sind steuerfrei (Sparer-Pauschbetrag, § 20 Abs. 9 EStG), wenn ein Freistellungsauftrag vorliegt. Schon Einbehaltenes lässt sich mit der Anlage KAP zurückholen, soweit der Betrag nicht woanders verbraucht ist. Ob das bei dir so ist, klärt im Zweifel eine Steuerberatung oder ein Lohnsteuerhilfeverein.' };
   }
 }
 

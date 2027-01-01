@@ -6,9 +6,11 @@ h3 { margin: 20px 0 4px; font: var(--mat-sys-title-medium); }
 .row + .row { border-top: 1px solid var(--mat-sys-outline-variant); }
 .tick { flex: none; width: 44px; padding-top: 8px; }
 .item { flex: 1; min-width: 0; }
-.item > summary { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 24px; gap: 2px 12px; align-items: center; padding: 12px 4px; cursor: pointer; list-style: none; border-radius: 8px; }
+.item > summary { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 24px; gap: 2px 12px; align-items: center; padding: 12px 0; cursor: pointer; list-style: none; }
 .item > summary::-webkit-details-marker { display: none; }
-.item > summary:hover { background: var(--mat-sys-surface-container-high); }
+.item > summary:hover { background: var(--ks-hover); box-shadow: var(--ks-row); }
+/* Mit dem Haken davor reicht die Tönung auch unter ihn. */
+.tick + .item { --ks-row: -68px 0 0 var(--ks-hover), 24px 0 0 var(--ks-hover); }
 .item mat-icon:first-child { color: var(--mat-sys-on-surface-variant); }
 .name { font: var(--mat-sys-title-medium); overflow-wrap: anywhere; hyphens: auto; }
 .value { display: grid; justify-items: end; text-align: right; }
@@ -18,10 +20,10 @@ h3 { margin: 20px 0 4px; font: var(--mat-sys-title-medium); }
 .fact, .caution { grid-column: 2 / 4; }
 .caution { display: flex; gap: 6px; align-items: flex-start; }
 .caution mat-icon, .item .caution mat-icon:first-child { flex: none; width: 18px; height: 18px; font-size: 18px; color: var(--ks-warn); }
-.inside { padding: 0 4px 12px 40px; }
+.inside { padding: 0 0 12px 36px; }
 .inside p { margin: 0 0 8px; }
 .buttons { display: flex; flex-wrap: wrap; gap: 4px 8px; }
-.done { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 4px; }
+.done { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 0; }
 .done + .done { border-top: 1px solid var(--mat-sys-outline-variant); }
 .done > mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
 .done > .good { color: var(--ks-ok); }

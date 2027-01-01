@@ -1,12 +1,12 @@
 :host { display: block; text-align: center; }
 svg { width: 100%; max-width: 280px; }
-path { fill: none; stroke-width: 20; }
+path { fill: none; stroke-width: 12; }
 .z0 { stroke: var(--ks-low); }
 .z1 { stroke: color-mix(in srgb, var(--ks-low) 50%, var(--mat-sys-surface-container)); }
 .z2 { stroke: var(--mat-sys-outline-variant); }
 .z3 { stroke: color-mix(in srgb, var(--ks-ok) 50%, var(--mat-sys-surface-container)); }
 .z4 { stroke: var(--ks-ok); }
-.needle { stroke: var(--mat-sys-on-surface); stroke-width: 5; stroke-linecap: round; }
+.needle { stroke: var(--mat-sys-on-surface); stroke-width: 3; stroke-linecap: round; }
 circle { fill: var(--mat-sys-on-surface); }
 text { font: var(--mat-sys-label-medium); fill: var(--mat-sys-on-surface-variant); text-anchor: middle; }
 .word { margin: 4px 0 0; font: var(--mat-sys-headline-small); }

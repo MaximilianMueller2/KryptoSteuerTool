@@ -17,7 +17,7 @@ p { margin: 0; }
 .month.Missing { border: 1px dashed var(--ks-warn); background: transparent; color: var(--mat-sys-on-surface); }
 .month.Missing mat-icon { color: var(--ks-warn); }
 button.month { cursor: pointer; }
-button.month:hover { background: var(--mat-sys-surface-container-highest); }
+button.month:hover { background: var(--ks-hover); }
 button.month:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
 
 .drop {

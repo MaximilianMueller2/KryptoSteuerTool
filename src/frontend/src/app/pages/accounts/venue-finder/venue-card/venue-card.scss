@@ -27,7 +27,7 @@ dt { font: var(--mat-sys-label-large); }
 dd { margin: 0; font: var(--mat-sys-body-medium); }
 .meter { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .bar { display: flex; gap: 3px; }
-.bar i { width: 14px; height: 8px; border-radius: 3px; background: var(--mat-sys-surface-container-highest); }
+.bar i { width: 14px; height: 8px; border-radius: 4px; background: var(--mat-sys-surface-container-highest); }
 .bar .on { background: var(--level); }
 .why { color: var(--mat-sys-on-surface-variant); }
 .note { display: flex; gap: 8px; margin: 14px 0 0; font: var(--mat-sys-body-medium); }

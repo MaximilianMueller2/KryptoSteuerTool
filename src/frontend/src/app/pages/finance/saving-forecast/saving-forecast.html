@@ -7,7 +7,7 @@
       @if (better()) {
         <mat-icon class="to" aria-hidden="true">arrow_forward</mat-icon>
         <p class="after" data-testid="rate-after"><span class="tag" i18n="@@savingForecast.after">Nach Optimierungen</span><strong>{{ percentOf(t.after) }}</strong><span class="muted">{{ euros(t.leftAfter) }} im Jahr übrig</span></p>
-        <p class="gain" data-testid="rate-gain"><mat-icon aria-hidden="true">savings</mat-icon><span><strong>+{{ euros(t.leftAfter - t.left) }}</strong>&ngsp;<span i18n="@@savingForecast.year">mehr im Jahr</span></span></p>
+        <p class="gain" data-testid="rate-gain"><span><strong>+{{ euros(t.leftAfter - t.left) }}</strong>&ngsp;<span i18n="@@savingForecast.year">mehr im Jahr</span></span></p>
       }
     </div>
     <p class="lead" i18n="@@savingForecast.lead">So viel deines Einkommens bleibt voraussichtlich übrig, geschätzt aus deinen bisherigen Einnahmen und Ausgaben.</p>

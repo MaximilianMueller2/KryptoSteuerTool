@@ -1,6 +1,6 @@
 ul { margin: 0; padding: 0; list-style: none; }
 .keys { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 8px 0; font: var(--mat-sys-body-small); }
-.keys span { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; }
+.keys span { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 4px; vertical-align: -1px; }
 .keys .now { width: 3px; }
 .app { background: color-mix(in srgb, var(--ks-c1) 40%, transparent); }
 .ai { background: var(--ks-c1); }

@@ -15,7 +15,7 @@
 } @else {
 @if (api(); as access) {
   <section data-testid="guide-api">
-    <h4><mat-icon>bolt</mat-icon> <ng-container i18n="@@guide.auto">Automatisch per API</ng-container> <span class="chip ok" i18n="@@guide.best">am einfachsten</span></h4>
+    <h4><mat-icon>sync</mat-icon> <ng-container i18n="@@guide.auto">Automatisch per API</ng-container> <span class="chip ok" i18n="@@guide.best">am einfachsten</span></h4>
     <ol>@for (step of access.steps; track step) { <li>{{ step }}</li> }</ol>
     <p class="muted small" i18n="@@guide.after">Die Felder für den Zugang erscheinen, sobald du das Konto angelegt hast.</p>
   </section>
@@ -56,7 +56,7 @@
   </section>
 } @else if (p.type === 'Wallet') {
   <section data-testid="guide-wallet">
-    <h4><mat-icon>bolt</mat-icon> <ng-container i18n="@@guide.walletHead">Bestand über die Adresse</ng-container></h4>
+    <h4><mat-icon>sync</mat-icon> <ng-container i18n="@@guide.walletHead">Bestand über die Adresse</ng-container></h4>
     <p i18n="@@guide.walletAuto">Liegen hier Bitcoin, Ethereum oder Solana, holt die App den Bestand auf Wunsch selbst aus der Blockchain; dafür genügt die öffentliche Adresse. Beim fertigen Konto klickst du auf „Verbinden“.</p>
     <p i18n="@@guide.wallet">Für die Buchungen brauchst du oft gar keine Datei: Überweisungen von deiner Börse an diese Wallet ordnest du später im Schritt „Prüfen“ mit einem Klick zu.</p>
   </section>

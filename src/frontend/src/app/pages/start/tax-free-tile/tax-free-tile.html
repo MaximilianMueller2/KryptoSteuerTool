@@ -1,4 +1,4 @@
-<ks-tile name="Krypto: Haltefrist" icon="event_available" link="/cockpit" [query]="{ ansicht: 'bestand' }" testId="free">
+<ks-tile name="Krypto: Haltefrist" link="/cockpit" [query]="{ ansicht: 'bestand' }" testId="free">
   @if (free(); as f) {
     @if (f.percent !== null) {
       <div class="head"><strong data-testid="free-percent">{{ round(f.percent) }} %</strong><span class="muted">{{ f.open.length ? 'des geprüften Bestands länger als ein Jahr gehalten' : 'länger als ein Jahr gehalten' }}</span></div>

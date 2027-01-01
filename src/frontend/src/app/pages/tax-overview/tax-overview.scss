@@ -7,14 +7,14 @@
 .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .step {
   display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding: 20px 24px; border-radius: 12px;
-  background: var(--mat-sys-surface-container); border: 2px solid transparent;
+  background: var(--mat-sys-surface-container); border: 1px solid var(--mat-sys-outline-variant);
 }
 .step.next { border-color: var(--mat-sys-primary); }
 .step .grow { flex: 1 1 240px; }
 .step h2 { font: var(--mat-sys-title-large); margin: 0; }
 .step p { margin: 2px 0 6px; }
 .no {
-  display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; flex: none; font: var(--mat-sys-title-medium);
+  display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; flex: none; font: var(--mat-sys-title-medium);
   background: var(--mat-sys-surface-container-highest);
 }
 .next .no { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
