@@ -8,6 +8,14 @@ So sieht ein Eintrag aus: Datum, Aufgabe mit Nummer, Zahl der Tests je Suite, Li
 
 ## Einträge
 
+### 01.01.2027: Gestörte Quellen im Markt, schnelleres Laden (#179)
+
+- **Anlass:** Bei jedem Besuch des Markts erschien nach langem Laden ein gelber Kasten, weil das US-Landwirtschaftsministerium nicht antwortete, und „Erneut versuchen“ tat nichts.
+- **Ursachen:** Nach einem Fehler fragte die App fünf Minuten lang nicht neu, auch nicht auf Knopfdruck, und sagte das nicht. War die Zeit um, hing der Ladebalken bis zu zwei Minuten an genau dieser Quelle. Und weil der Abrufstand nur im Arbeitsspeicher lag, holte jeder Neustart alle 81 Quellen von vorn.
+- **Gemessen:** mit echten Quellen nach einem Neustart 49 Sekunden vorher, 14 Sekunden nachher, den Start der App eingerechnet.
+- **Geprüft:** neue Tests für sofortiges Nachfragen, für eine Quelle, die nicht antwortet, und für den Neustart; alle Backend- und Frontend-Tests, Lint, Build. Im Browser mit einer absichtlich falschen Adresse für das Ministerium, hell und dunkel, Rechner und Handy.
+- **Nicht geklärt:** warum das Ministerium beim Nutzer nicht antwortet. Aus der Testumgebung kamen alle vier Dateien in unter einer Sekunde. Der Grund steht jetzt im Hinweis.
+
 ### 01.01.2027: Karten ohne leere Flächen, Monat direkt wählbar (#178)
 
 - **Anlass:** Im Überblick blieben in Karten große Flächen leer, unter „Sparen“ endeten Karten nebeneinander verschieden hoch. Und wer bei den Ausgaben alle Monate zusammen ansah, fand nicht zu einem einzelnen zurück, weil nur die Säulen darüber das konnten.

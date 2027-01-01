@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Markt lädt viel schneller:** Die App merkt sich jetzt, was sie schon geholt hat. Nach einem Neustart lädt sie nur noch, was wirklich fällig ist, statt alles von vorn.
+- **„Jetzt versuchen“ wirkt:** Antwortet eine Quelle nicht, fragt der Knopf sie sofort noch einmal und sagt, was dabei herauskam. Statt des gelben Kastens steht dort eine ruhige Zeile: was gerade fehlt, warum und wann die App es von selbst wieder versucht. Sie erscheint nur auf Seiten, die es betrifft, und hält das Laden nicht mehr auf.
 - **Keine leeren Flächen mehr:** Karten nebeneinander enden überall auf derselben Höhe, und große Lücken darin sind weg. Im Überblick füllt jetzt der Verlauf deines Vermögens den Platz und zeigt gestrichelt, wie viel du eingezahlt hast. „Zu erledigen“ nennt zu jedem Punkt den Grund. Unter „Sparen und Ziele“ und „Dein Stand“ nimmt jede Karte die ganze Breite.
 - **Monat direkt in der Karte wählen:** Unter „Ausgaben“ blätterst du jetzt in der Karte selbst von Monat zu Monat und schaltest zwischen „Ein Monat“ und allen Monaten um. Zurück kommst du zu dem Monat, den du vorher angesehen hast.
 - **Finanzplan aufgeräumt:** vier Seiten statt sieben, in klarer Reihenfolge: Dein Stand, Ausgaben, Sparen und Ziele, Rückblick. Jede Auswertung steht nur noch an einer Stelle, und es gibt deutlich weniger zu lesen. Alte Lesezeichen führen weiter ans Ziel.

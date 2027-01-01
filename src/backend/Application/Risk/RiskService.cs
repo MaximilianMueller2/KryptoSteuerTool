@@ -39,7 +39,7 @@ public sealed class RiskService(IRiskStore store, IMarketSeriesStore series, Mar
     public async Task<RiskView> GetAsync(CancellationToken cancellationToken)
     {
         market.StartDue();
-        var refreshing = refresher.Running;
+        var refreshing = refresher.Loading;
         // Erst der Zustand, dann die Liste: So fehlt eine gerade fertige Prüfung höchstens in einer Antwort, die noch „läuft“ sagt.
         var (running, error, _) = runner.State;
         var known = await KnownAsync(cancellationToken);
@@ -52,7 +52,7 @@ public sealed class RiskService(IRiskStore store, IMarketSeriesStore series, Mar
             new(
                 await ai.ProvidersAsync(cancellationToken), running, error, (await store.SettingsAsync(cancellationToken))?.Weekly ?? false, judged?.State, judged?.Weight ?? 0, latest?.CreatedAtUtc.AddDays(RiskBlend.EndsAfterDays),
                 [.. reviews.Select(r => View(r, known.Series))]),
-            refreshing || refresher.Running);
+            refreshing || refresher.Loading);
     }
 
     /// <summary>Text, der an die KI ginge; <c>null</c> ohne genügend Daten.</summary>

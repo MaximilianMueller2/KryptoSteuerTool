@@ -73,6 +73,7 @@ public static class DependencyInjection
         services.AddSingleton<FundReportCache>();
         services.AddScoped<KryptoSteuer.Application.Bitcoin.IMarketSeriesStore, EfMarketSeriesStore>();
         services.AddScoped<KryptoSteuer.Application.Assets.IFundReportStore, EfFundReportStore>();
+        services.AddScoped<KryptoSteuer.Application.Market.ISourceCheckStore, EfSourceCheckStore>();
         services.AddScoped<KryptoSteuer.Application.Equities.IEquityStore, EfEquityStore>();
         services.AddScoped<KryptoSteuer.Application.Wealth.IWealthStore, EfWealthStore>();
         services.AddScoped<KryptoSteuer.Application.Finance.IFinanceStore, EfFinanceStore>();

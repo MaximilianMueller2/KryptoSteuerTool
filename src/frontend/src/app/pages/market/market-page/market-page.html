@@ -4,7 +4,7 @@
   <p i18n="@@market.intro">Was hilft Bitcoin gerade, was bremst? Die übliche Lesart, keine Anlageempfehlung.</p>
 </header>
 
-<ks-market-status [view]="view()" [failed]="failed()" (retry)="refresh()" />
+<ks-market-status kind="crypto" [view]="view()" [failed]="failed()" (retry)="refresh()" />
 @if (view(); as v) {
   @if (ready()) {
     <section class="panel" data-testid="market-summary">

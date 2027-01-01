@@ -1,5 +1,5 @@
-@if (ready() && broken().length > 0) {
-  <ks-broken-sources [names]="broken()" [busy]="loading()" (retry)="refresh()" />
+@if (ready() && gaps().length > 0) {
+  <ks-broken-sources [gaps]="gaps()" [busy]="loading()" (retry)="refresh(true)" />
 }
 
 @if (view(); as v) {
@@ -44,11 +44,11 @@
     <div class="banner error" role="alert" data-testid="btc-empty">
       <mat-icon>cloud_off</mat-icon>
       <span class="grow" i18n="@@btc.empty">Es gibt noch keine Kursdaten, und die Quellen sind gerade nicht erreichbar. Besteht eine Internetverbindung?</span>
-      <button matButton (click)="refresh()" [disabled]="loading()" i18n="@@app.retry">Erneut versuchen</button>
+      <button matButton (click)="refresh(true)" [disabled]="loading()" i18n="@@app.retry">Erneut versuchen</button>
     </div>
   }
 } @else if (failed()) {
-  <div class="banner error" role="alert"><mat-icon>cloud_off</mat-icon><span class="grow" i18n="@@btc.failed">Die Daten konnten nicht geladen werden.</span><button matButton (click)="refresh()" i18n="@@app.retry">Erneut versuchen</button></div>
+  <div class="banner error" role="alert"><mat-icon>cloud_off</mat-icon><span class="grow" i18n="@@btc.failed">Die Daten konnten nicht geladen werden.</span><button matButton (click)="refresh(true)" i18n="@@app.retry">Erneut versuchen</button></div>
 } @else {
   <p class="muted" role="status" i18n="@@btc.first">Marktdaten werden geladen. Beim ersten Mal dauert das einen Moment.</p>
 }

@@ -101,8 +101,10 @@ public sealed class BitcoinService(
     private static readonly TimeSpan RetryAfter = TimeSpan.FromMinutes(1);
 
     /// <summary>Stößt fällige Abrufe an und liefert den Stand. Antworten alle Quellen schnell, ist es schon der neue, sonst läuft der Abruf weiter (<see cref="BitcoinView.Refreshing"/>).</summary>
-    public async Task<BitcoinView> RefreshAsync(CancellationToken cancellationToken)
+    /// <param name="again">Gestörte Quellen sofort neu fragen, statt ihre Pause abzuwarten.</param>
+    public async Task<BitcoinView> RefreshAsync(CancellationToken cancellationToken, bool again = false)
     {
+        if (again) foreach (var s in sources.Where(s => state.Of(s.Series)?.Error is not null)) state.Remove(s.Series);
         await SingleRun.WithinAsync(refresher.Start(), Patience, cancellationToken);
         return await GetAsync(cancellationToken);
     }
@@ -151,7 +153,7 @@ public sealed class BitcoinService(
         return view with
         {
             Price = state.Price, Refreshing = running || refresher.Running,
-            Sources = [.. sources.Select(s => new SourceStatus(s.Series, s.Provider, s.Website, state.Of(s.Series)?.At, state.Of(s.Series)?.Error))],
+            Sources = [.. sources.Select(s => new SourceStatus(s.Series, s.Provider, s.Website, state.Of(s.Series)?.At, state.Of(s.Series)?.Error, Outdated: state.Of(s.Series)?.Error is not null))],
         };
     }
 
@@ -222,7 +224,7 @@ public sealed class BitcoinService(
             && ex is HttpRequestException or TaskCanceledException or JsonException or FormatException or KeyNotFoundException or InvalidOperationException)
         {
             logger.LogWarning(ex, "Bitcoin-Daten {Quelle} nicht geladen", id);
-            state.Set(id, clock.GetUtcNow(), ex is HttpRequestException or TaskCanceledException ? "Nicht erreichbar" : "Antwort nicht lesbar");
+            state.Set(id, clock.GetUtcNow(), Market.SourceErrors.Of(ex));
             return null;
         }
     }

@@ -11,7 +11,10 @@ const LOADING_MS = 4_000;
 /** Dauert es länger, seltener: Jede Antwort bringt alle Reihen noch einmal mit. */
 const MOST_MS = 15_000;
 
-export interface MarketFeed { view: Signal<MarketView | null>; failed: Signal<boolean>; refresh: () => void }
+export interface MarketFeed { view: Signal<MarketView | null>; failed: Signal<boolean>; /** Auch gestörte Quellen sofort neu fragen. */ refresh: () => void }
+
+/** Es kommt gleich etwas Neues: Daten oder das Ergebnis eines weiteren Versuchs. */
+const pending = (v: MarketView | null) => !!v && (v.refreshing || v.sources.some((s) => s.checking));
 
 /** Marktdaten für eine geöffnete Seite: sofort der letzte Stand, dahinter laufend der neue. */
 export function marketFeed(): MarketFeed {
@@ -37,8 +40,8 @@ export function marketFeed(): MarketFeed {
       next: (v) => {
         failed.set(false);
         view.set(v);
-        timer = setTimeout(next, v.refreshing ? wait : REFRESH_MS);
-        wait = v.refreshing ? Math.min(MOST_MS, wait * 1.5) : LOADING_MS;
+        timer = setTimeout(next, pending(v) ? wait : REFRESH_MS);
+        wait = pending(v) ? Math.min(MOST_MS, wait * 1.5) : LOADING_MS;
       },
       error: () => {
         failed.set(true);
@@ -48,8 +51,8 @@ export function marketFeed(): MarketFeed {
   };
   // Im Hintergrund liegende Seiten laden nicht nach.
   const next = (): void => {
-    stop = whenVisible(document, () => load(view()?.refreshing ? api.view() : api.refresh()));
+    stop = whenVisible(document, () => load(pending(view()) ? api.view() : api.refresh()));
   };
   load();
-  return { view, failed, refresh: () => load() };
+  return { view, failed, refresh: () => load(api.refresh(true)) };
 }

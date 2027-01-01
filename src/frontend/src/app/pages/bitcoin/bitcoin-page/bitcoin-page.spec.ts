@@ -116,10 +116,9 @@ describe('BitcoinPage', () => {
 
   it('nennt gestörte Quellen und behält den gespeicherten Stand', async () => {
     const broken = bitcoinView();
-    broken.sources = [{ id: 'fear-greed', provider: 'alternative.me', website: 'https://alternative.me/', checkedAtUtc: null, error: 'Nicht erreichbar' }];
+    broken.sources = [{ id: 'fear-greed', provider: 'alternative.me', website: 'https://alternative.me/', checkedAtUtc: null, error: 'Nicht erreichbar', outdated: true }];
     const { fixture } = await open(broken);
-    expect(text(fixture, 'broken-sources')).toContain('letzten gespeicherten Stand');
-    expect(text(fixture, 'broken-sources')).toContain('Eine Quelle antwortet nicht');
+    expect(text(fixture, 'broken-sources')).toContain('Gerade ohne neue Daten: Fear & Greed Index');
     expect(text(fixture, 'broken-sources')).toContain('alternative.me');
     expect(el(fixture, 'btc-price')).not.toBeNull();
   });

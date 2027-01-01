@@ -1054,6 +1054,35 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                     b.ToTable("SocialSettings");
                 });
 
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.SourceCheckpoint", b =>
+                {
+                    b.Property<string>("Source")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
+                    b.Property<DateTimeOffset>("CheckedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Error")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("Failures")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Series")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset?>("WorkedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Source");
+
+                    b.ToTable("SourceCheckpoints", (string)null);
+                });
+
             modelBuilder.Entity("KryptoSteuer.Domain.Ledger.StoredFundReport", b =>
                 {
                     b.Property<string>("Fund")
