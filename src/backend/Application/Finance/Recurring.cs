@@ -38,6 +38,9 @@ public static class Recurring
 
     private static readonly Beat[] Beats = [new(Rhythm.Weekly, 7, 2, 6), new(Rhythm.TwoWeekly, 14, 2, 5), new(Rhythm.FourWeekly, 28, 1, 5), new(Rhythm.Monthly, 30, 5, 3), new(Rhythm.TwoMonthly, 61, 6, 3), new(Rhythm.Quarterly, 91, 8, 3), new(Rhythm.HalfYearly, 182, 10, 3), new(Rhythm.Yearly, 365, 12, 2)];
 
+    /// <summary>Seltener ist nichts regelmäßig.</summary>
+    private static readonly int LeastTimes = Beats.Min(b => b.Least);
+
     /// <summary>Beträge gelten als gleich, wenn sie höchstens so weit auseinanderliegen.</summary>
     private const decimal Same = 0.01m;
     /// <summary>Größter Sprung, der noch als Preisänderung desselben Vertrags gilt.</summary>
@@ -70,7 +73,14 @@ public static class Recurring
     public static IReadOnlyList<RegularPayment> Find(IReadOnlyList<(Payment Payment, C Category, CategoryBasis Basis)> payments, DateOnly knownUntil) => Find(Group(payments), knownUntil, DateOnly.MaxValue);
 
     /// <summary>Zahlungen eines Empfängers in einer Richtung, älteste zuerst.</summary>
-    public sealed record Payee(string Id, List<Entry> Payments);
+    public sealed record Payee(string Id, List<Entry> Payments)
+    {
+        /// <summary>Tage der Zahlungen; der Abstand entscheidet meist schon, und ein früherer Stichtag braucht davon nur den Anfang.</summary>
+        internal int[] Days { get; } = DaysOf(Payments);
+
+        /// <summary>Stellen der Zahlungen, nach Betrag geordnet.</summary>
+        internal int[] ByAmount { get; } = [.. Enumerable.Range(0, Payments.Count).OrderBy(i => Math.Abs(Payments[i].Payment.Amount))];
+    }
 
     /// <param name="Hint">Nur bei Ausgaben beurteilt.</param>
     public readonly record struct Entry(Payment Payment, C Category, ContractHint Hint);
@@ -87,47 +97,66 @@ public static class Recurring
     public static IReadOnlyList<RegularPayment> Find(IReadOnlyList<Payee> payees, DateOnly knownUntil, DateOnly last)
     {
         var result = new List<RegularPayment>();
-        foreach (var (id, all) in payees)
+        foreach (var payee in payees)
         {
-            var count = all.FindLastIndex(e => e.Payment.Day <= last) + 1;
-            if (count == 0) continue;
-            var list = count == all.Count ? all : all.GetRange(0, count);
-            if (Describe(id, list, knownUntil) is { } whole)
+            var (id, all) = payee;
+            var count = all.Count;
+            while (count > 0 && payee.Days[count - 1] > last.DayNumber) count--;
+            if (count < LeastTimes) continue;
+            if (BeatOf(payee.Days.AsSpan(0, count)) is not null && Describe(id, count == all.Count ? all : all.GetRange(0, count), knownUntil) is { } whole)
             {
                 result.Add(whole);
                 continue;
             }
 
             // Mehrere Verträge beim selben Anbieter unterscheiden sich im Betrag.
-            var found = Split(list).Select(c => Describe($"{id}|{Math.Round(Math.Abs(c[0].Payment.Amount))}", c, knownUntil)).OfType<RegularPayment>().Where(r => r.Fixed).DistinctBy(r => r.Id).ToList();
+            var found = Split(payee, count).Where(c => c.Count >= LeastTimes).Select(c => Describe($"{id}|{Math.Round(Math.Abs(c[0].Payment.Amount))}", c, knownUntil)).OfType<RegularPayment>().Where(r => r.Fixed).DistinctBy(r => r.Id).ToList();
             // Wer dort oft einkauft, zahlt irgendwann zufällig zweimal dasselbe im Abstand eines Jahres.
-            var loose = list.Count - found.Sum(r => r.Count);
+            var loose = count - found.Sum(r => r.Count);
             result.AddRange(found.Where(r => r.Count > 2 || loose <= MostLoose));
         }
+
         return [.. result.OrderByDescending(r => Math.Abs(r.PerYear)).ThenBy(r => r.Id, StringComparer.Ordinal)];
     }
 
     /// <summary>Trennt nach gleichen Beträgen und hängt einen neuen Betrag an, der genau dort weitergeht, wo der alte aufhört.</summary>
-    private static List<List<Entry>> Split(List<Entry> list)
+    /// <param name="count">So viele Zahlungen gab es bis zum Stichtag.</param>
+    private static List<List<Entry>> Split(Payee payee, int count)
     {
-        var clusters = new List<List<Entry>>();
-        foreach (var p in list.OrderBy(p => Math.Abs(p.Payment.Amount)))
-            if (clusters.LastOrDefault() is { } last && IsSame(last[^1].Payment.Amount, p.Payment.Amount)) last.Add(p);
-            else clusters.Add([p]);
-        clusters = [.. clusters.Select(c => c.OrderBy(p => p.Payment.Day).ToList()).OrderBy(c => c[0].Payment.Day)];
+        // Gleiche Beträge liegen in dieser Reihenfolge nebeneinander.
+        int[] order = [.. payee.ByAmount.Where(i => i < count)];
+        var groups = new List<Range>();
+        for (int from = 0, to = 1; to <= count; to++)
+            if (to == count || !IsSame(payee.Payments[order[to - 1]].Payment.Amount, payee.Payments[order[to]].Payment.Amount))
+            {
+                groups.Add(from..to);
+                from = to;
+            }
+
+        // Ohne eine Gruppe mit festem Abstand gibt es keinen Vertrag, und so ist es bei fast jedem Laden.
+        if (!groups.Any(HasBeat)) return [];
+        List<List<Entry>> clusters = [.. groups.Select(g => order[g].Select(i => payee.Payments[i]).ToList())];
+        clusters = [.. clusters.Select(c => c.Count == 1 ? c : c.OrderBy(p => p.Payment.Day).ToList()).OrderBy(c => c[0].Payment.Day)];
         for (var i = 0; i < clusters.Count; i++)
-            while (BeatOf(Days(clusters[i])) is { } beat && clusters.Skip(i + 1).FirstOrDefault(n => Fits(n[0].Payment.Day.DayNumber - clusters[i][^1].Payment.Day.DayNumber, beat, beat.Slack)
+            while (clusters[i].Count >= LeastTimes && BeatOf(DaysOf(clusters[i])) is { } beat && clusters.Skip(i + 1).FirstOrDefault(n => Fits(n[0].Payment.Day.DayNumber - clusters[i][^1].Payment.Day.DayNumber, beat, beat.Slack)
                 && Math.Abs(n[0].Payment.Amount / clusters[i][^1].Payment.Amount - 1) <= LargestStep) is { } next)
             {
                 clusters[i].AddRange(next);
                 clusters.Remove(next);
             }
         return clusters;
+
+        bool HasBeat(Range group)
+        {
+            int[] days = [.. order[group].Select(i => payee.Days[i])];
+            Array.Sort(days);
+            return days.Length >= LeastTimes && BeatOf(days) is not null;
+        }
     }
 
     private static RegularPayment? Describe(string id, List<Entry> list, DateOnly knownUntil)
     {
-        var days = Days(list);
+        var days = DaysOf(list);
         if (BeatOf(days) is not { } beat) return null;
         var hint = list.Max(e => e.Hint);
         var amounts = list.Select(p => Math.Abs(p.Payment.Amount)).ToList();
@@ -156,15 +185,20 @@ public static class Recurring
         return steady ? (true, new(runs[^2].Amount, runs[^1].Amount, runs[^1].Since)) : (false, null);
     }
 
-    private static List<int> Days(List<Entry> list) => [.. list.Select(p => p.Payment.Day.DayNumber)];
+    private static int[] DaysOf(List<Entry> list) => [.. list.Select(p => p.Payment.Day.DayNumber)];
 
-    private static Beat? BeatOf(List<int> days) => Beats.FirstOrDefault(b => days.Count >= b.Least && AllFit(days, b, b.Slack));
+    private static Beat? BeatOf(ReadOnlySpan<int> days)
+    {
+        foreach (var b in Beats)
+            if (days.Length >= b.Least && AllFit(days, b, b.Slack)) return b;
+        return null;
+    }
 
     /// <summary>Höchstens jeder sechste Abstand darf eine Lücke sein (einmal ausgesetzt).</summary>
-    private static bool AllFit(List<int> days, Beat beat, int slack)
+    private static bool AllFit(ReadOnlySpan<int> days, Beat beat, int slack)
     {
         var skipped = 0;
-        for (var i = 1; i < days.Count; i++)
+        for (var i = 1; i < days.Length; i++)
         {
             var gap = days[i] - days[i - 1];
             if (Fits(gap, beat, slack)) continue;
@@ -172,7 +206,7 @@ public static class Recurring
             skipped++;
         }
 
-        return skipped <= (days.Count - 1) / 6;
+        return skipped <= (days.Length - 1) / 6;
     }
 
     private static bool Fits(int gap, Beat beat, int slack) => Math.Abs(gap - beat.Days) <= slack;

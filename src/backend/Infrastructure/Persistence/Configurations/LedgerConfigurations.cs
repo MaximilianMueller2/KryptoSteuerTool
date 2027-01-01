@@ -402,6 +402,17 @@ internal sealed class SourceCheckpointConfiguration : IEntityTypeConfiguration<S
     }
 }
 
+internal sealed class StoredCalculationConfiguration : IEntityTypeConfiguration<StoredCalculation>
+{
+    public void Configure(EntityTypeBuilder<StoredCalculation> b)
+    {
+        b.ToTable("Calculations");
+        b.HasKey(x => x.Key);
+        b.Property(x => x.Key).HasMaxLength(40);
+        b.Property(x => x.Inputs).HasMaxLength(64);
+    }
+}
+
 internal sealed class EquityDocumentConfiguration : IEntityTypeConfiguration<EquityDocument>
 {
     public void Configure(EntityTypeBuilder<EquityDocument> b)

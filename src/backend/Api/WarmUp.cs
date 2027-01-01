@@ -1,4 +1,3 @@
-using System.Runtime;
 using KryptoSteuer.Application.Assets;
 using KryptoSteuer.Application.Bitcoin;
 using KryptoSteuer.Application.Charting;
@@ -8,7 +7,7 @@ using KryptoSteuer.Application.Risk;
 namespace KryptoSteuer.Api;
 
 /// <summary>
-/// Rechnet nach dem Start vor, was sonst der erste Besuch einer Seite abwarten müsste: Marktlage und Bitcoin-Prognose, danach Aktienmärkte, Rohstoffe und die übrigen Coins, mehrere gleichzeitig.
+/// Rechnet nach dem Start vor, was sonst der erste Besuch einer Seite abwarten müsste: Marktlage und Bitcoin-Prognose, danach Aktienmärkte, Rohstoffe und fehlende Rückrechnungen der übrigen Coins, mehrere gleichzeitig.
 /// Abschaltbar über <c>WarmUp:Enabled=false</c>.
 /// </summary>
 public sealed class WarmUp(BitcoinRefresher bitcoin, MarketRefresher market, ForecastRefresher forecasts, IServiceScopeFactory scopes, IConfiguration configuration, ILogger<WarmUp> logger) : BackgroundService
@@ -36,14 +35,13 @@ public sealed class WarmUp(BitcoinRefresher bitcoin, MarketRefresher market, For
             ("Vergleich der Aktienmärkte", (sp, token) => sp.GetRequiredService<AssetStoryService>().GetTableAsync(token)),
             ("Black-Swan-Barometer", (sp, token) => sp.GetRequiredService<RiskService>().GetAsync(token)),
             ("Indikatoren Krypto", (sp, token) => sp.GetRequiredService<IndicatorService>().GetBoardAsync(AssetClass.Crypto, token)),
-            .. ForecastService.Coins.Skip(1).Select(Forecast),
+            .. ForecastService.Coins.Skip(1).Select(coin => ($"Prognose {coin.Symbol}", (Func<IServiceProvider, CancellationToken, Task>)((sp, token) => sp.GetRequiredService<ForecastService>().PrepareAsync(coin, token)))),
         ];
         // Die größte Rechnung beginnt allein: Zusammen mit einer zweiten wartete die Seite Prognose direkt nach dem Start gemessen anderthalb Sekunden länger.
-        await RunAsync(Forecast(ForecastService.Coins[0]), stoppingToken);
+        await RunAsync(("Prognose BTC", (_, token) => forecasts.GetAsync(ForecastService.Coins[0], token)), stoppingToken);
         await Parallel.ForEachAsync(jobs, new ParallelOptions { MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount / 4, 1, MostAtOnce), CancellationToken = stoppingToken }, async (job, token) => await RunAsync(job, token));
         // Das Vorrechnen braucht kurz ein Mehrfaches dessen, was bleibt. Einmal aufgeräumt, bekommt das Betriebssystem den Rest zurück.
-        GCSettings.LargeObjectHeapCompactionMode = GCLargeObjectHeapCompactionMode.CompactOnce;
-        GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+        IdleTidy.Tidy();
 
         async Task RunAsync((string Name, Func<IServiceProvider, CancellationToken, Task> Run) job, CancellationToken token)
         {
@@ -58,7 +56,5 @@ public sealed class WarmUp(BitcoinRefresher bitcoin, MarketRefresher market, For
                 logger.LogWarning("{Name} nicht vorbereitet: {Message}", job.Name, ex.Message);
             }
         }
-
-        (string, Func<IServiceProvider, CancellationToken, Task>) Forecast(ChartCoin coin) => ($"Prognose {coin.Symbol}", (_, token) => forecasts.GetAsync(coin, token));
     }
 }

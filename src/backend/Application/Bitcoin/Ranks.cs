@@ -1,5 +1,7 @@
 using System.Buffers;
 using System.Numerics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 
 namespace KryptoSteuer.Application.Bitcoin;
 
@@ -14,6 +16,9 @@ public static class Ranks
 
     /// <summary>So viele Tage liegen in einer Speicherzeile des Prozessors nebeneinander.</summary>
     private const int Block = 16;
+
+    /// <summary>Ab so vielen Werten lohnt es, den Teiler aus einer Stichprobe zu wählen.</summary>
+    private const int Sampled = 200;
 
     /// <summary>Ordnet so um, dass an jedem Platz aus <paramref name="ranks"/> der Wert steht, der dort nach dem Sortieren stünde.</summary>
     /// <param name="ranks">Aufsteigend; doppelte sind erlaubt.</param>
@@ -31,27 +36,46 @@ public static class Ranks
                 return;
             }
 
-            var pivot = Middle(v[0], v[v.Length / 2], v[^1]);
-            var (i, j) = (0, v.Length - 1);
-            while (i <= j)
-            {
-                while (v[i] < pivot) i++;
-                while (v[j] > pivot) j--;
-                if (i > j) break;
-                (v[i], v[j]) = (v[j], v[i]);
-                i++;
-                j--;
-            }
-
-            // Links steht nichts Größeres, rechts nichts Kleineres als dazwischen.
-            var (left, right) = (0, 0);
-            while (left < ranks.Length && ranks[left] - offset <= j) left++;
-            while (right < ranks.Length && ranks[right] - offset < i) right++;
-            Place(v[..(j + 1)], ranks[..left], offset, rounds);
-            v = v[i..];
-            ranks = ranks[right..];
-            offset += i;
+            // Der Teiler liegt möglichst nah am mittleren gesuchten Platz; so fällt je Durchgang am meisten weg.
+            var pivot = v.Length >= Sampled ? Sample(v, ranks[ranks.Length / 2] - offset) : Middle(v[0], v[v.Length / 2], v[^1]);
+            // Links steht danach nur Kleineres. Ist da nichts, kommen die kleinsten Werte selbst nach vorn, sonst ginge es nicht voran.
+            var cut = Split(v, pivot, orEqual: false);
+            var smallest = cut == 0;
+            if (smallest) cut = Split(v, pivot, orEqual: true);
+            var left = 0;
+            while (left < ranks.Length && ranks[left] - offset < cut) left++;
+            if (!smallest) Place(v[..cut], ranks[..left], offset, rounds);
+            v = v[cut..];
+            ranks = ranks[left..];
+            offset += cut;
         }
+    }
+
+    /// <summary>Stellt alle Werte unter dem Teiler (mit <paramref name="orEqual"/> auch gleiche) nach vorn und nennt ihre Zahl. Ohne Verzweigung: Bei zufälligen Werten rät der Prozessor sonst jedes zweite Mal falsch.</summary>
+    private static int Split<T>(Span<T> v, T pivot, bool orEqual) where T : unmanaged, IComparisonOperators<T, T, bool>
+    {
+        ref var first = ref MemoryMarshal.GetReference(v);
+        var count = 0;
+        for (var i = 0; i < v.Length; i++)
+        {
+            var value = Unsafe.Add(ref first, i);
+            Unsafe.Add(ref first, i) = Unsafe.Add(ref first, count);
+            Unsafe.Add(ref first, count) = value;
+            var less = orEqual ? value <= pivot : value < pivot;
+            count += Unsafe.BitCast<bool, byte>(less);
+        }
+
+        return count;
+    }
+
+    /// <summary>Wert einer kleinen Stichprobe, der etwa beim gesuchten Platz liegt.</summary>
+    private static T Sample<T>(Span<T> v, int rank) where T : unmanaged, IComparisonOperators<T, T, bool>
+    {
+        Span<T> sample = stackalloc T[15];
+        var step = v.Length / sample.Length;
+        for (var i = 0; i < sample.Length; i++) sample[i] = v[i * step + step / 2];
+        sample.Sort();
+        return sample[Math.Clamp((int)((long)rank * sample.Length / v.Length), 1, sample.Length - 2)];
     }
 
     private static T Middle<T>(T a, T b, T c) where T : unmanaged, IComparisonOperators<T, T, bool> => a < b ? b < c ? b : a < c ? c : a : a < c ? a : b < c ? c : b;

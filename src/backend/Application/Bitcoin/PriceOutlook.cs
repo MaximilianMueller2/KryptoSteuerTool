@@ -100,15 +100,6 @@ public sealed record OutlookResult(DateOnly Day, double Price, IReadOnlyList<Out
     public OutlookHistory? History { get; init; }
 }
 
-/// <summary>Rückrechnung zu einer Kursreihe. Sie kostet am meisten Zeit und ändert sich nur mit einem neuen Tag, nicht mit jedem neuen Kurs.</summary>
-public sealed class OutlookHistory
-{
-    internal IReadOnlyList<PriceOutlook.Checked> Walk { get; init; } = [];
-    internal (int[,] Hits, int[] Count) Dips { get; init; }
-    internal IReadOnlyDictionary<string, ScenarioRecord> Scenarios { get; init; } = new Dictionary<string, ScenarioRecord>();
-    internal (OutlookComparison? Comparison, IReadOnlyList<PriceOutlook.Checked> Mix, IReadOnlyList<PriceOutlook.Checked> Cycle) Compared { get; init; }
-}
-
 /// <summary>
 /// Mögliche Kursverläufe. Ohne Zyklus: Zufällig gezogene Blöcke aus den Tagesrenditen der letzten vier Jahre werden aneinandergereiht. Die Blöcke erhalten ruhige und unruhige
 /// Phasen; vom durchschnittlichen Anstieg wird nur die Hälfte fortgeschrieben, weil er mit der Größe des Markts abnahm. Einflüsse wie Bewertung oder Geldpolitik verschieben die Verläufe und
