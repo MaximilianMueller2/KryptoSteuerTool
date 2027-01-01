@@ -13,7 +13,7 @@
         @if (connected()) { <ng-container i18n="@@cn.old">Es gibt keine aktuelle KI-Analyse. Du startest sie in der Prognose von Bitcoin; sie sieht dann auch nach Freigaben gesperrter Coins, Upgrades, Klagen und Nutzung der anderen Coins.</ng-container> }
         @else { <ng-container i18n="@@cn.setup">Freigaben gesperrter Coins, Upgrades, Klagen oder verlorene Nutzer kann die App nicht messen. Verbindest du eine KI, sieht sie auch danach.</ng-container> }
       </p>
-      <button matButton type="button" (click)="setup.emit()" data-testid="to-ai"><mat-icon>auto_awesome</mat-icon><ng-container i18n="@@cn.toAi">Zur KI bei Bitcoin</ng-container></button>
+      <button matButton type="button" (click)="setup.emit()" data-testid="to-ai"><mat-icon>manage_search</mat-icon><ng-container i18n="@@cn.toAi">Zur KI bei Bitcoin</ng-container></button>
     }
   </section>
 }

@@ -106,7 +106,7 @@ export type CheckTopic = 'Standing' | 'Surplus' | 'Safety' | 'Goals' | 'Routine'
 /** `Open`: Es fehlt eine Angabe, oder die App weiß es noch nicht. */
 export type CheckState = 'Good' | 'Open' | 'Watch' | 'Urgent';
 export type CheckReason =
-  | 'Fine' | 'NotKnown' | 'DebtsExceed' | 'NothingLeft' | 'BelowAgreement' | 'LowRate' | 'HighFixed' | 'NoCushion' | 'DearDebt' | 'ReserveShort' | 'NoGoals' | 'GoalLate' | 'NoRoutine' | 'SavesLate' | 'Creep' | 'IncomeBehind';
+  | 'Fine' | 'NotKnown' | 'DebtsExceed' | 'NothingLeft' | 'BelowAgreement' | 'FromSavings' | 'LowRate' | 'HighFixed' | 'NoCushion' | 'DearDebt' | 'ReserveShort' | 'NoGoals' | 'GoalLate' | 'NoRoutine' | 'SavesLate' | 'Creep' | 'IncomeBehind';
 /** `value` und `target` je nach Grund in Euro, Monaten, Tagen oder als Anteil. */
 export interface Check { topic: CheckTopic; state: CheckState; reason: CheckReason; value: number | null; target: number | null; name: string | null; readyFrom: string | null }
 /** `next`: was am meisten bringt, das Wichtigste zuerst, höchstens drei. */

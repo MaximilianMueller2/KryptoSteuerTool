@@ -6,7 +6,7 @@
   <ks-value-pick class="coin" label="Coin" [values]="choices()" [value]="symbol()" (picked)="pick($event)" />
 </header>
 <a class="to-coin" matButton [routerLink]="['/markt/krypto/coins', symbol()]" data-testid="to-coin"><mat-icon>manage_search</mat-icon>Was steckt hinter {{ name() }}?</a>
-@if (symbol() !== 'BTC') { <a class="to-coin" matButton [routerLink]="[]" [queryParams]="{ ansicht: 'gruende' }" queryParamsHandling="merge" data-testid="coin-ai"><mat-icon>auto_awesome</mat-icon>Was fand die KI zu {{ name() }}?</a> }
+@if (symbol() !== 'BTC') { <a class="to-coin" matButton [routerLink]="[]" [queryParams]="{ ansicht: 'gruende' }" queryParamsHandling="merge" data-testid="coin-ai"><mat-icon>manage_search</mat-icon>Was fand die KI zu {{ name() }}?</a> }
 
 @if (view(); as v) {
   @if (v.coin.symbol === 'BTC') { <ks-ai-forecast class="ai" [(open)]="aiOpen" [blend]="v.ai ?? null" [ready]="!loading() && !failed()" (changed)="reload()" /> }

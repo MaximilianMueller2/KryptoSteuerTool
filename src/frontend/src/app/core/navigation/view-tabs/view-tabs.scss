@@ -6,7 +6,7 @@ nav {
 }
 nav::-webkit-scrollbar { display: none; }
 a { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 8px; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-title-small); text-decoration: none; white-space: nowrap; }
-a:hover { background: var(--mat-sys-surface-container-high); }
+a:hover { background: var(--ks-hover); }
 a.active { background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent); color: var(--mat-sys-primary); }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mat-sys-outline); }
 .dot.good { background: var(--ks-high); }

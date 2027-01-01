@@ -9,7 +9,7 @@
   display: grid; justify-items: start; align-content: start; gap: 4px; padding: 12px 16px; border-radius: 12px; cursor: pointer; text-align: left;
   border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface-container-low); color: inherit; font: var(--mat-sys-body-medium);
 }
-.kind:hover { background: var(--mat-sys-surface-container-high); }
+.kind:hover { background: var(--ks-hover); }
 .kind.selected { border-color: var(--mat-sys-primary); background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
 .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 24px; align-items: start; }
 .split h3 { margin: 0; font: var(--mat-sys-title-medium); }

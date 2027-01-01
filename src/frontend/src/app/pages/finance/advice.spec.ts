@@ -15,6 +15,7 @@ describe('Fahrplan', () => {
     expect(textOf(check('Safety', 'Urgent', 'DearDebt', { value: 11.9, target: 4000, name: 'Ratenkredit' }))).toBe('„Ratenkredit“ kostet 11,9 % Zinsen, 4.000 € sind offen. Jeder zusätzlich getilgte Euro spart dir diese Zinsen.');
     expect(textOf(check('Safety', 'Watch', 'ReserveShort', { value: 1.5, target: 3 }))).toBe('Deine Reserve reicht 1,5 Monate, dein Ziel sind 3 Monate.');
     expect(textOf(check('Surplus', 'Watch', 'BelowAgreement', { value: 0.12, target: 0.3 }))).toContain('12 % deines Einkommens, dein Sparziel sind 30 %');
+    expect(textOf(check('Surplus', 'Watch', 'FromSavings', { value: 150, target: 400 }))).toBe('Du legst regelmäßig 400 € im Monat zurück, übrig bleiben im Schnitt aber nur 150 €. Der Rest kommt aus Geld, das schon da war.');
     expect(textOf(check('Surplus', 'Open', 'NotKnown', { readyFrom: '2027-02-01' }))).toContain('ab Februar 2027');
     expect(textOf(check('Goals', 'Watch', 'GoalLate', { name: 'Reise' }))).toBe('„Reise“ ist bis zum Termin so nicht zu schaffen.');
   });
@@ -29,6 +30,9 @@ describe('Fahrplan', () => {
     expect(text(fixture, 'checkup-next')).toContain('Reicht meine Reserve?');
     expect(text(fixture, 'checkup-count')).toContain('1 von 3 in Ordnung');
     expect(text(fixture, 'check-Standing')).toContain('9.000 €');
+    // Der Stand ist ein Wort. „Ansehen“ steht nur auf dem Knopf, sonst hieße beides gleich.
+    expect(text(fixture, 'check-Standing')).toContain('In Ordnung');
+    expect(rowOf(check('Surplus', 'Watch', 'LowRate')).word).toBe('Ausbaufähig');
     fixture.componentRef.setInput('view', { checks: [view.checks[0]], next: [] });
     await fixture.whenStable();
     expect(el(fixture, 'checkup-done')).not.toBeNull();

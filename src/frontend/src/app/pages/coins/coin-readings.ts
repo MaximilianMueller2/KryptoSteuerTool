@@ -8,7 +8,7 @@ export interface AspectInfo { id: CoinAspect; label: string; icon: string; quest
 export const ASPECTS: AspectInfo[] = [
   { id: 'Use', label: 'Nutzung', icon: 'groups', question: 'Wird der Coin wirklich gebraucht?', scale: ['wird fast nur gehandelt', 'täglich von sehr vielen genutzt'] },
   { id: 'Economy', label: 'Wirtschaft', icon: 'payments', question: 'Verdient das Projekt Geld, und haben Halter etwas davon?', scale: ['kaum Einnahmen, viele neue Coins', 'hohe Einnahmen, die Haltern zugutekommen'] },
-  { id: 'Speed', label: 'Tempo', icon: 'bolt', question: 'Wie schnell ist eine Zahlung endgültig?', scale: ['bis zu einer Stunde', 'rund eine Sekunde oder schneller'] },
+  { id: 'Speed', label: 'Tempo', icon: 'speed', question: 'Wie schnell ist eine Zahlung endgültig?', scale: ['bis zu einer Stunde', 'rund eine Sekunde oder schneller'] },
   { id: 'Security', label: 'Sicherheit', icon: 'shield', question: 'Wie schwer ist das Netz anzugreifen, und wie wenig hängt es an Einzelnen?', scale: ['hängt an einem einzigen Betreiber', 'sehr viele unabhängige Betreiber, lange bewährt'] },
   { id: 'Uptime', label: 'Stabilität', icon: 'cloud_done', question: 'Läuft das Netz ohne Ausfälle?', scale: ['mehrere Ausfälle im letzten Jahr', 'seit Jahren kein Stillstand bekannt'] },
   { id: 'Quantum', label: 'Quantenschutz', icon: 'encrypted', question: 'Hält der Coin künftigen Quantencomputern stand?', scale: ['kein beschlossener Plan', 'von Anfang an quantensicher'] },

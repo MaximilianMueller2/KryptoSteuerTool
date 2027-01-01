@@ -1,6 +1,6 @@
 :host { display: block; text-align: center; }
 svg { width: 100%; max-width: 300px; }
-path { fill: none; stroke-width: 20; }
-.needle { stroke: var(--mat-sys-on-surface); stroke-width: 5; stroke-linecap: round; }
+path { fill: none; stroke-width: 10; }
+.needle { stroke: var(--mat-sys-on-surface); stroke-width: 3; stroke-linecap: round; }
 circle { fill: var(--mat-sys-on-surface); }
 text { font: var(--mat-sys-label-medium); fill: var(--mat-sys-on-surface-variant); text-anchor: middle; }

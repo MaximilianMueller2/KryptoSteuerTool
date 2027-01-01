@@ -8,6 +8,13 @@ So sieht ein Eintrag aus: Datum, Aufgabe mit Nummer, Zahl der Tests je Suite, Li
 
 ## Einträge
 
+### 01.01.2027: Seriöseres Design und Fahrplan ohne Widerspruch (#176)
+
+- **Anlass:** Unter „Dein Fahrplan“ hatte die hervorgehobene Zeile runde Ecken und stieß an den geraden Trennstrich. Insgesamt wirkte die App noch zu verspielt, um ihr Finanzen anzuvertrauen.
+- **Geändert:** Zeilen zwischen Strichen werden bis zum Rand der Karte und ohne runde Ecken hervorgehoben, überall im selben Ton. Der Fahrplan kommt ohne Symbole und Farbstreifen aus. Zierzeichen, Pulsieren und Aufblinken sind entfernt, Tacho und Ringe schmaler. Eine Veränderung von 0 ist weder grün noch rot.
+- **Widerspruch behoben:** Legt jemand regelmäßig mehr zurück, als übrig bleibt, nannte der Fahrplan nur das verfehlte Ziel. Jetzt steht dort, dass der Rest aus früherem Guthaben kommt (`FromSavings`).
+- **Geprüft:** alle Tests in Backend und Frontend, Lint, Build. Vier neue Regeln in `design.spec.ts` halten Ecken, Hervorhebung und Symbole fest. Im Browser mit erfundenen Daten angesehen: Überblick, Vermögen, Finanzplan, Steuer, Konten, Markt und Prognose am Rechner (1280 px), davon Finanzplan und Markt auch dunkel, dazu Überblick und Vermögen bei 390 px. „Dein Stand“ und „Sparen“ in acht Größen von 320 bis 3840 px, auch auf dem Handy mit auf das Anderthalbfache vergrößerter Schrift. Nichts ragt hinaus.
+- **Nicht geprüft:** Die übrigen Seiten wurden in großer Schrift und auf großen Bildschirmen nicht noch einmal angesehen. Ob die App dadurch wirklich mehr Vertrauen weckt, kann nur jemand sagen, der sie benutzt.
 ### 31.12.2026: Ausgaben selbst einschätzen, Menschen einzeln, geliehenes Geld (#175)
 
 - **Anlass:** Die Liste „Was war das?“ stellte Hunderte Fragen, auch zu leicht erkennbaren Namen. Bei Personen stand die Summe aller Zahlungen neben nur dem letzten Zweck, und geliehenes Geld galt als Einkommen.

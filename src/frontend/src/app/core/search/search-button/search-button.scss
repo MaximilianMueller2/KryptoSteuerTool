@@ -3,7 +3,7 @@ button {
   display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px 0 12px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; background: none; color: var(--mat-sys-on-surface-variant);
   font: var(--mat-sys-body-medium); cursor: pointer; text-align: left;
 }
-button:hover { background: var(--mat-sys-surface-container-high); }
+button:hover { background: var(--ks-hover); }
 button:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
 mat-icon { flex: none; }
 :host(.wide) button { width: 100%; min-height: 56px; padding-inline: 20px; gap: 14px; background: var(--mat-sys-surface-container); font: var(--mat-sys-body-large); }

@@ -1,7 +1,7 @@
 @if (view(); as v) {
   <section class="panel" data-testid="news-outlook">
     <h2 i18n="@@newsOut.title">Nachrichten und die nächsten Tage</h2>
-    <p class="sub" i18n="@@newsOut.intro">Was wird gemeldet, und lohnt es sich, sofort zu reagieren? Schlagzeilen im Original, meist englisch.</p>
+    <p class="sub" i18n="@@newsOut.intro">Was wird gemeldet, und was tat der Kurs danach? Schlagzeilen im Original, meist englisch.</p>
     <div class="cards">
       @if (mood(); as m) {
         <div data-testid="news-mood"><span class="muted small" i18n="@@newsOut.mood">Meldungen der letzten 48 Stunden</span><strong [class]="m.tone">{{ m.word }}</strong>
@@ -9,7 +9,7 @@
           <span class="muted small">{{ m.good }} gut, {{ m.bad }} schlecht, {{ m.open }} ohne klare Richtung</span></div>
       }
       @if (after(); as a) {
-        <div data-testid="news-move"><span class="muted small">{{ name() }} in 24 Stunden</span><strong [class]="a.up ? 'good' : 'bad'">{{ a.move }}</strong>
+        <div data-testid="news-move"><span class="muted small">{{ name() }} in 24 Stunden</span><strong [class]="a.tone">{{ a.move }}</strong>
           <span class="muted small">{{ a.note }}</span></div>
         @if (a.rows.length) {
           <div class="after" data-testid="news-after"><span class="muted small" i18n="@@newsOut.after">Danach stand der Kurs so oft höher</span>
@@ -18,7 +18,7 @@
         }
       }
     </div>
-    @if (after(); as a) { @if (a.rows.length) { <p class="lesson" data-testid="news-lesson"><mat-icon aria-hidden="true">lightbulb</mat-icon>{{ a.lesson }}</p> } }
+    @if (after(); as a) { @if (a.rows.length) { <p class="lesson" data-testid="news-lesson"><mat-icon aria-hidden="true">info</mat-icon>{{ a.lesson }}</p> } }
     @if (items().length) {
       <ks-news-items [items]="items()" />
       @if (more() > 0) { <button type="button" class="more" (click)="all.set(true)" data-testid="news-more">{{ more() }} weitere zeigen</button> }

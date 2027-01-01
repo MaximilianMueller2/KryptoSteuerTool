@@ -28,7 +28,7 @@ export const NAV_AREAS: NavArea[] = [
     tabs: [{ path: '/konten', label: 'Konten', id: 'accounts', icon: 'hub', about: 'Welche Banken, Börsen und Broker sind dabei, und wie kommt eins dazu?' }],
     sections: [
       { fragment: 'hochladen', label: 'Daten hochladen', id: 'upload', icon: 'upload_file', about: 'Wie kommen meine Käufe und Verkäufe hinein?' },
-      { fragment: 'konten', label: 'Meine Konten', id: 'list', icon: 'bolt', about: 'Was liegt gerade wo?' },
+      { fragment: 'konten', label: 'Meine Konten', id: 'list', icon: 'account_balance', about: 'Was liegt gerade wo?' },
     ],
   },
   {
@@ -47,15 +47,15 @@ export const NAV_AREAS: NavArea[] = [
     ],
   },
   {
-    id: 'plan', group: 'own', label: 'Finanzplan', icon: 'savings', purpose: 'Wohin dein Geld geht und was du daraus machen kannst', paths: ['finanzplan'],
+    id: 'plan', group: 'own', label: 'Finanzplan', icon: 'account_balance_wallet', purpose: 'Wohin dein Geld geht und was du daraus machen kannst', paths: ['finanzplan'],
     tabs: [
       { path: '/finanzplan', view: 'ueberblick', label: 'Dein Stand', title: 'Finanzplan', id: 'now', icon: 'route', about: 'Wo stehe ich, und was ist der nächste Schritt?' },
       { path: '/finanzplan', view: 'ausgaben', parts: ['ungeklaert', 'regelmaessig'], label: 'Ausgaben', id: 'spending', icon: 'receipt', about: 'Wohin geht mein Geld, und was läuft regelmäßig?' },
-      { path: '/finanzplan', view: 'sparrate', parts: ['sparen'], label: 'Sparen', id: 'saving', icon: 'savings', about: 'Wie viel kann ich sparen, und was bringt am meisten?' },
+      { path: '/finanzplan', view: 'sparrate', parts: ['sparen'], label: 'Sparen', id: 'saving', icon: 'payments', about: 'Wie viel kann ich sparen, und was bringt am meisten?' },
       { path: '/finanzplan', view: 'ziele', parts: ['leisten', 'reihenfolge'], label: 'Ziele und Pläne', id: 'planning', icon: 'flag', about: 'Was will ich erreichen, und kann ich es mir leisten?' },
       { path: '/finanzplan', view: 'bilanz', parts: ['absichern'], label: 'Schulden und Schutz', id: 'protection', icon: 'shield', about: 'Was gehört mir nach allen Schulden, und wie bin ich versichert?' },
       { path: '/finanzplan', view: 'monat', parts: ['kontrolle'], label: 'Rückblick', id: 'review', icon: 'calendar_month', about: 'Wie war der letzte Monat, und komme ich voran?' },
-      { path: '/finanzplan', view: 'frage', label: 'KI fragen', id: 'ai', icon: 'auto_awesome', about: 'Was sagt eine KI zu meiner eigenen Frage?' },
+      { path: '/finanzplan', view: 'frage', label: 'KI fragen', id: 'ai', icon: 'chat', about: 'Was sagt eine KI zu meiner eigenen Frage?' },
     ],
   },
   {

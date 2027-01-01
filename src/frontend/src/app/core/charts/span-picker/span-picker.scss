@@ -3,7 +3,7 @@
 .dates { margin-top: 8px; font: var(--mat-sys-body-small); }
 mat-button-toggle-group { --mat-button-toggle-height: 40px; --mat-button-toggle-label-text-size: 0.875rem; }
 input {
-  margin-left: 4px; padding: 6px 8px; border: 1px solid var(--mat-sys-outline); border-radius: 6px; font: inherit; color: inherit; color-scheme: inherit;
+  margin-left: 4px; padding: 6px 8px; border: 1px solid var(--mat-sys-outline); border-radius: 4px; font: inherit; color: inherit; color-scheme: inherit;
   background: transparent;
 }
 /* Auf dem Handy bleibt die Zeile einzeilig; zehn Jahre erreicht man über die Leiste. */

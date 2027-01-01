@@ -54,7 +54,7 @@
         <ks-wealth-summary id="gesamt" [view]="v" [history]="history()" />
         @for (h of v.cashHints; track h.accountId) {
           <div class="banner info" data-testid="cash-hint">
-            <mat-icon>savings</mat-icon>
+            <mat-icon>info</mat-icon>
             <span class="grow"><ng-container i18n="@@wealth.cashHint">Guthaben auf dem Verrechnungskonto fehlt, der Export enthält es nicht vollständig:</ng-container>&ngsp;<strong>{{ h.account }}</strong></span>
             <button matButton (click)="add(h)" i18n="@@wealth.cashAdd">Betrag eintragen</button>
           </div>

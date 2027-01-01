@@ -1,5 +1,5 @@
 :host { display: block; }
-.bar { height: 10px; border-radius: 5px; overflow: hidden; background: var(--mat-sys-surface-container-highest); }
-.bar span { display: block; height: 100%; border-radius: 5px; background: var(--ks-ok); }
+.bar { height: 10px; border-radius: 4px; overflow: hidden; background: var(--mat-sys-surface-container-highest); }
+.bar span { display: block; height: 100%; border-radius: 4px; background: var(--ks-ok); }
 .bar.over span { background: var(--ks-low); }
 .ends { display: flex; justify-content: space-between; margin-top: 4px; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }

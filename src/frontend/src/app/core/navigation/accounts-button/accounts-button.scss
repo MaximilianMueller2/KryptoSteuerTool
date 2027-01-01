@@ -3,7 +3,7 @@ a {
   position: relative; display: flex; align-items: center; min-height: 40px; padding: 0 16px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; color: var(--mat-sys-primary);
   font: 500 min(0.9375rem, 16px)/22px Roboto; text-decoration: none; white-space: nowrap;
 }
-a:hover { background: var(--mat-sys-surface-container-high); }
+a:hover { background: var(--ks-hover); }
 a:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
 .active { background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent); }
 .active:hover { background: color-mix(in srgb, var(--mat-sys-primary) 14%, transparent); }

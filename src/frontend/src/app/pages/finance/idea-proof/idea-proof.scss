@@ -2,7 +2,7 @@
 dl { display: flex; flex-wrap: wrap; gap: 4px 32px; margin: 0 0 12px; }
 dt { display: flex; align-items: center; gap: 6px; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
 dd { margin: 0; font: var(--mat-sys-title-medium); font-variant-numeric: tabular-nums; }
-.dot { width: 10px; height: 10px; border-radius: 3px; background: var(--mat-sys-outline-variant); }
+.dot { width: 10px; height: 10px; border-radius: 4px; background: var(--mat-sys-outline-variant); }
 .dot.marked, .bar.marked { background: var(--ks-c1); }
 ul { list-style: none; margin: 0; padding: 0; }
 .bars { display: flex; gap: 4px; max-width: 520px; margin-bottom: 16px; }

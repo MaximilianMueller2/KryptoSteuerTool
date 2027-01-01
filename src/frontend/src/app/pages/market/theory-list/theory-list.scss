@@ -4,7 +4,7 @@ li { --tone: var(--ks-low); border: 1px solid transparent; border-radius: 12px; 
 li.up { --tone: var(--ks-high); }
 li.on { border-color: var(--tone); }
 button { display: grid; gap: 4px; width: 100%; padding: 12px; border: 0; border-radius: 12px; background: none; color: inherit; font: var(--mat-sys-body-medium); text-align: start; cursor: pointer; }
-button:hover { background: color-mix(in srgb, var(--mat-sys-on-surface) 6%, transparent); }
+button:hover { background: var(--ks-hover); }
 button:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
 .head { display: flex; align-items: center; gap: 8px; font: var(--mat-sys-title-small); }
 .head strong { flex: 1; }

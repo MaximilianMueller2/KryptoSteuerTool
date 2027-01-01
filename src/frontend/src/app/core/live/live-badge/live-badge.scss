@@ -1,11 +1,5 @@
 .badge { display: inline-flex; align-items: center; gap: 6px; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); font-variant-numeric: tabular-nums; white-space: pre; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mat-sys-outline); }
-.live .dot { position: relative; background: var(--ks-ok); }
-/* Nur Größe und Deckkraft: Das zeichnet die Grafikkarte allein, die Seite steht dabei still. */
-.live .dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--ks-ok); animation: pulse 2s ease-out infinite; will-change: transform, opacity; pointer-events: none; }
+/* Ruhig stehend: Dass der Kurs läuft, sagen das Wort und die Uhrzeit. */
+.live .dot { background: var(--ks-ok); }
 .live strong { color: var(--ks-ok); }
-@keyframes pulse {
-  from { transform: scale(1); opacity: 0.6; }
-  to { transform: scale(3); opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) { .live .dot::after { display: none; } }

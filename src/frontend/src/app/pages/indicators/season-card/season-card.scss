@@ -3,11 +3,11 @@ h3 { margin: 24px 0 4px; font: var(--mat-sys-title-medium); }
 p { max-width: 80ch; }
 .key { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0 0 8px; }
 .key > span { display: inline-flex; align-items: center; gap: 8px; }
-.dot { width: 12px; height: 12px; border-radius: 3px; background: var(--ks-c1); }
+.dot { width: 12px; height: 12px; border-radius: 4px; background: var(--ks-c1); }
 .dot.old { background: var(--mat-sys-outline); }
 .chart { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; }
 .month { text-align: center; border-radius: 8px; }
-.month:hover { background: var(--mat-sys-surface-container-high); }
+.month:hover { background: var(--ks-hover); }
 .plot { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 2px; height: 180px; margin-bottom: 4px; }
 .zero { position: absolute; inset-inline: -2px; height: 1px; background: var(--mat-sys-outline-variant); }
 .bar { position: relative; width: min(36%, 18px); border-radius: 4px 4px 0 0; background: var(--ks-c1); }

@@ -4,12 +4,12 @@ Der Finanzberater (im Programm „Dein Fahrplan“) ist der rote Faden des Finan
 
 ## 1. Dein Fahrplan
 
-Unter „Dein Stand“ steht der eine nächste Schritt, darunter die übrigen Fragen mit ihrem Stand: in Ordnung, noch offen, ansehen, zuerst angehen (`Checkup`).
+Unter „Dein Stand“ steht der eine nächste Schritt, darunter die übrigen Fragen mit ihrem Stand als Wort: in Ordnung, noch offen, ausbaufähig, zuerst angehen (`Checkup`).
 
-| Frage | Zuerst angehen | Ansehen | Noch offen |
+| Frage | Zuerst angehen | Ausbaufähig | Noch offen |
 |---|---|---|---|
 | Wo stehe ich? | | Schulden größer als Besitz | nichts bekannt |
-| Wie viel bleibt übrig? | nichts übrig | unter 90 % des Sparziels; bis zur vollen Reserve dauert es so noch über zwei Jahre; über 60 % feste Kosten, solange die Reserve fehlt | weniger als drei volle Monate |
+| Wie viel bleibt übrig? | nichts übrig | unter 90 % des Sparziels; regelmäßig mehr zurückgelegt, als übrig bleibt, der Rest kommt aus früherem Guthaben (`FromSavings`, nur bei selbst ermitteltem Ziel); bis zur vollen Reserve dauert es so noch über zwei Jahre; über 60 % feste Kosten, solange die Reserve fehlt | weniger als drei volle Monate |
 | Reicht meine Reserve? / Was kosten meine Schulden? | Reserve unter einem Monat, Kredit ab 5 % Zinsen | Reserve unter dem Ziel | Guthaben unbekannt |
 | Wo möchte ich hin? | | Ziel bis zum Termin nicht zu schaffen | kein Ziel |
 | Läuft das Sparen von selbst? | | kein regelmäßiges Sparen, später als eine Woche nach dem Gehalt | |

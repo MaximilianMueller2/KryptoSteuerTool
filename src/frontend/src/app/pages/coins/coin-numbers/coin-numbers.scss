@@ -3,7 +3,7 @@ dl > div { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; 
 dt { font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface-variant); }
 dd { margin: 0; font: var(--mat-sys-title-large); }
 .part { margin-left: 8px; font: var(--mat-sys-label-large); color: var(--mat-sys-on-surface-variant); }
-.bar { height: 6px; border-radius: 3px; overflow: hidden; background: color-mix(in oklab, var(--mat-sys-on-surface) 12%, transparent); }
+.bar { height: 6px; border-radius: 4px; overflow: hidden; background: color-mix(in oklab, var(--mat-sys-on-surface) 12%, transparent); }
 .bar i { display: block; height: 100%; background: var(--mat-sys-primary); }
 p { margin: 0; }
 @media (max-width: 480px) { dl { grid-template-columns: 1fr 1fr; } dl > div { padding: 12px; } dd { font: var(--mat-sys-title-medium); } }

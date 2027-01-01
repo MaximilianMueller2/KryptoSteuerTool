@@ -1,9 +1,9 @@
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 12px; }
 .tile {
-  display: flex; align-items: center; gap: 14px; text-align: left; padding: 12px 16px; min-height: 64px; border-radius: 10px; cursor: pointer; font: var(--mat-sys-body-medium);
+  display: flex; align-items: center; gap: 14px; text-align: left; padding: 12px 16px; min-height: 64px; border-radius: 8px; cursor: pointer; font: var(--mat-sys-body-medium);
   color: inherit; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface);
 }
-.tile:hover { background: var(--mat-sys-surface-container-high); }
+.tile:hover { background: var(--ks-hover); }
 .tile .grow { display: grid; gap: 2px; }
 .tile strong { font: var(--mat-sys-title-medium); }
 .tile mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
