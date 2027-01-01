@@ -8,6 +8,15 @@ So sieht ein Eintrag aus: Datum, Aufgabe mit Nummer, Zahl der Tests je Suite, Li
 
 ## Einträge
 
+### 01.01.2027: Karten ohne leere Flächen, Monat direkt wählbar (#178)
+
+- **Anlass:** Im Überblick blieben in Karten große Flächen leer, unter „Sparen“ endeten Karten nebeneinander verschieden hoch. Und wer bei den Ausgaben alle Monate zusammen ansah, fand nicht zu einem einzelnen zurück, weil nur die Säulen darüber das konnten.
+- **Geändert:** Überblick, „Dein Stand“, „Sparen und Ziele“, Rückblick, Übersicht der Indikatoren und „Aktien und Fonds“; Regeln in `docs/35-design.md`. Monatswahl in der Karte selbst.
+- **Gemessen:** Ein Skript sucht im Browser nach Karten, die in einer Reihe verschieden enden, nach leerem Platz rechts davon und nach Lücken in Karten. Vorher zum Beispiel 257 px Unterschied neben der Reserve und 239 px neben den Zielen, nachher an keiner geprüften Stelle mehr verschiedene Höhen. Kleine Reste bleiben: in kurzen Kacheln der Kursprognose und der Indikatoren sowie neben ausführlicheren Depots bis etwa 90 px.
+- **Im Browser gefunden, behoben:** In großer Schrift auf dem Handy überlappten die Zeilen unter „Zu erledigen“, weil sie eine Höchsthöhe hatten.
+- **Geprüft:** alle Frontend-Tests, Lint und Build. Überblick und Finanzplan mit erfundenen Daten von 320 bis 1920 px, teils dunkel, auf dem Handy mit auf 137,5 % vergrößerter Schrift; 20 weitere Seiten bei 1280 px.
+- **Nicht geprüft:** echte Daten. Das Backend blieb unverändert, seine Tests laufen in der CI.
+
 ### 01.01.2027: Finanzplan mit vier statt sieben Seiten, neuer Rückblick (#177)
 
 - **Anlass:** Zu viele Unterseiten, dieselbe Aufteilung der Ausgaben an mehreren Stellen, zu viel Text, ein gequetschter Rückblick. Dazu zeigte die App einen zu hohen festen Betrag beim Zurücklegen.

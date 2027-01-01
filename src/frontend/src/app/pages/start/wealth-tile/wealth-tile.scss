@@ -1,12 +1,17 @@
 :host { display: block; }
 ks-tile { height: 100%; }
-.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 8px 32px; }
 .sum { display: grid; gap: 4px; }
 .total { font: var(--mat-sys-display-small); font-variant-numeric: tabular-nums; }
-figure { flex: 1 1 200px; max-width: 420px; margin: 0; display: grid; }
-figure { --spark-height: 64px; }
-figcaption { text-align: right; }
+/* Der Verlauf füllt, was die Karten daneben höher sind; nie bleibt hier eine Lücke. */
+figure { --spark-height: 100%; display: flex; flex: 1 1 auto; flex-direction: column; gap: 4px; min-height: 140px; margin: 4px 0; }
+ks-sparkline { flex: 1 1 0; min-height: 0; }
+figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; }
+.keys { display: flex; gap: 16px; }
+@media (max-width: 600px) { .keys { order: 1; flex-basis: 100%; } }
+.key::before { content: ''; display: inline-block; width: 16px; margin-right: 6px; border-top: 2px solid var(--ks-c1); vertical-align: middle; }
+.paid::before { border-top: 2px dashed var(--mat-sys-on-surface-variant); }
 dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px 16px; margin: 0; }
+p { margin: -6px 0 0; }
 dd { margin: 0; font-variant-numeric: tabular-nums; }
 .up { color: var(--ks-high); }
 .down { color: var(--ks-low); }
@@ -22,6 +27,5 @@ td:last-child { width: 48px; }
 @media (max-width: 600px) {
   .total { font: var(--mat-sys-headline-large); }
   dl { grid-template-columns: 1fr 1fr; }
-  figure { max-width: none; }
   .track { width: 20%; }
 }

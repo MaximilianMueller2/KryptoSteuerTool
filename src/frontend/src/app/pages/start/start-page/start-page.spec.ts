@@ -56,7 +56,7 @@ describe('Startseite', () => {
     expect(text(fixture, 'mood')).toBe('1 Meldung in 48 Stunden · für Kurse nichts Eindeutiges');
     expect(el(fixture, 'news-item')).toBeNull();
     expect(text(fixture, 'free-percent')).toBe('50 %');
-    expect(text(fixture, 'free-next')).toContain('BTC ganz ab 02.01.2099');
+    expect(text(fixture, 'free-details-BTC')).toContain('Alles ab02.01.2099');
     expect(text(fixture, 'start-tax')).toContain(`Steuer ${year}`);
     expect(el(fixture, 'next-step')?.getAttribute('href')).toBe(`/meldung/neu?jahr=${year}`);
     expect([...(fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="tile-link"]')].map((a) => a.getAttribute('href'))).toEqual(['/cockpit', '/finanzplan', '/cockpit?ansicht=bestand', '/steuer', '/konten', '/markt']);
@@ -94,6 +94,26 @@ describe('Startseite', () => {
     fixture.detectChanges();
     expect(text(fixture, 'debt')).toMatch(/Schulden.*−400 €/);
     expect(text(fixture, 'parts')).toMatch(/Besitz.*Krypto.*100 %.*Schulden/);
+  });
+
+  it('stellt Finanzplan und Offenes nur neben das Vermögen, wenn sie die Höhe füllen', () => {
+    const data = { years: [year], accounts: 1, transactions: 1, accountStats: [account('a', 'Bitvavo')] };
+    const flat = (f: ReturnType<typeof open>['fixture']) => el(f, 'start-wealth')!.closest('.top')!.classList.contains('flat');
+    expect(flat(open(data).fixture)).toBe(true);
+    TestBed.resetTestingModule();
+    const hint = (id: string) => ({ id, kind: 'Due' as const, name: id, amount: 50, day: '2027-01-04', likely: false, idea: null });
+    const full = open(data, [], undefined, { bank: true, free: 900, last: { month: '2026-11-01', left: 80 }, hints: [hint('due:a:1'), hint('due:b:1')] }).fixture;
+    expect(flat(full)).toBe(false);
+  });
+
+  it('zeigt im Verlauf neben dem Wert auch das eingezahlte Geld', () => {
+    const { http, fixture } = open({ years: [year], accounts: 1, transactions: 1, accountStats: [account('a', 'Bitvavo')] });
+    expect(el(fixture, 'course')).toBeNull();
+    (fixture.componentInstance as unknown as { load(): void }).load();
+    http.match('/api/wealth/history').at(-1)!.flush({ start: '2026-12-01', classes: [{ class: 'Crypto', values: [1000, 1100, 1300], gain: [0, 100, 100] }], withoutPrice: [], incomplete: false });
+    fixture.detectChanges();
+    expect(text(fixture, 'course')).toMatch(/01\.12\.2026.*Wert.*Eingezahlt.*heute/);
+    expect(el(fixture, 'course')!.querySelectorAll('polyline')).toHaveLength(2);
   });
 
   it('zeigt das Ergebnis des neuesten Reports und kennzeichnet einen Entwurf', () => {

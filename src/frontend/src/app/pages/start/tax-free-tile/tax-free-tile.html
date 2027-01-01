@@ -4,13 +4,14 @@
       <div class="head"><strong data-testid="free-percent">{{ round(f.percent) }} %</strong><span class="muted">{{ f.open.length ? 'des geprüften Bestands länger als ein Jahr gehalten' : 'länger als ein Jahr gehalten' }}</span></div>
       <span class="meter big" aria-hidden="true"><span [style.width.%]="f.percent"></span></span>
     }
-    <ul>
+    <ul [class.few]="f.coins.length + f.more <= few">
       @for (c of f.coins; track c.asset) {
-        <li [attr.data-testid]="'free-' + c.asset"><b>{{ c.asset }}</b><span class="meter" role="img" [attr.aria-label]="round(c.freePercent) + ' % länger als ein Jahr'"><span [style.width.%]="c.freePercent"></span></span><span class="muted small">{{ c.freePercent > 0 && c.freePercent < 99.9999 ? round(c.freePercent) + ' %, ' : '' }}{{ c.freeText }}</span></li>
+        <li [attr.data-testid]="'free-' + c.asset"><b>{{ c.asset }}</b><span class="meter" role="img" [attr.aria-label]="round(c.freePercent) + ' % länger als ein Jahr'"><span [style.width.%]="c.freePercent"></span></span><span class="muted small">{{ c.freePercent > 0 && c.freePercent < 99.9999 ? round(c.freePercent) + ' %, ' : '' }}{{ c.freeText }}</span>
+          @if (f.coins.length + f.more <= few) { <dl [attr.data-testid]="'free-details-' + c.asset">@for (d of detailsOf(c); track d.label) { <div><dt class="muted">{{ d.label }}</dt><dd>{{ d.value }}</dd></div> }</dl> }</li>
       }
     </ul>
     @if (f.more > 0) { <span class="muted small">und {{ f.more }} weitere</span> }
-    @if (f.next; as n) { <p class="small" data-testid="free-next"><ng-container i18n="@@free.next">Als Nächstes:</ng-container>&ngsp;<b>{{ n.asset }}</b> {{ n.all ? 'ganz' : 'zum Teil' }} ab {{ n.day | date: 'dd.MM.yyyy' }}</p> }
+    @if (f.coins.length + f.more > few && f.next; as n) { <p class="small" data-testid="free-next"><ng-container i18n="@@free.next">Als Nächstes:</ng-container>&ngsp;<b>{{ n.asset }}</b> {{ n.all ? 'ganz' : 'zum Teil' }} ab {{ n.day | date: 'dd.MM.yyyy' }}</p> }
     @if (f.open.length > 0) { <p class="small" data-testid="free-open"><ng-container i18n="@@free.open">Noch ungeprüft und nicht enthalten:</ng-container>@for (g of f.open.slice(0, 5); track g.asset) {{{ ' ' }}<a routerLink="/meldung/neu" [queryParams]="g.fix">{{ g.asset }}</a>{{ $last ? '' : ',' }}}{{ f.open.length > 5 ? ' …' : '' }}</p> }
   }
 </ks-tile>

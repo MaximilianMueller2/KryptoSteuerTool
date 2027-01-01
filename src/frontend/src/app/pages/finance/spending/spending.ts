@@ -1,5 +1,6 @@
 import { Component, computed, input, linkedSignal, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { SpendingMonth, SpendingView } from '../../../core/api/finance-api';
@@ -23,7 +24,7 @@ const nameOf = (key: string) => long.format(dateOf(key));
 const UNCLEAR_TIMES = 4, UNCLEAR_PART = 0.2;
 
 /** Das Jahr in Säulen, darunter der gewählte Monat und wofür das Geld war. */
-@Component({ selector: 'ks-spending', imports: [CategoryList, MatButtonModule, MatIconModule, PeriodBars, RouterLink], templateUrl: './spending.html', styleUrl: './spending.scss' })
+@Component({ selector: 'ks-spending', imports: [CategoryList, MatButtonModule, MatButtonToggleModule, MatIconModule, PeriodBars, RouterLink], templateUrl: './spending.html', styleUrl: './spending.scss' })
 export class Spending {
   readonly view = input.required<SpendingView>();
   readonly busy = input(false);
@@ -32,9 +33,11 @@ export class Spending {
   readonly assigned = output<Assignment>();
 
   protected readonly series = [{ name: 'Ausgaben', color: 'var(--ks-c2)' }, { name: 'Voraussichtlich noch', color: 'repeating-linear-gradient(135deg, var(--ks-c2) 0 2px, transparent 2px 6px)' }];
-  // Eigene Wahl; neue Daten setzen sie nie zurück. `undefined`: noch nichts gewählt, `null`: alle Monate.
+  // Eigene Wahl; neue Daten setzen sie nie zurück. `null`: noch nichts gewählt.
   protected readonly ownEnd = signal<string | null>(null);
-  protected readonly ownMonth = linkedSignal<string | null | undefined>(() => this.wanted() ?? undefined);
+  protected readonly ownMonth = linkedSignal<string | null>(() => this.wanted());
+  /** Alle gezeigten Monate zusammen; der einzelne Monat bleibt dabei gemerkt, damit der Weg zurück da ist. */
+  protected readonly all = linkedSignal({ source: this.wanted, computation: () => false });
   protected readonly entryId = entryId;
 
   protected readonly window = computed(() => windowOf(this.view().months.map((m) => ({ key: keyOf(m), values: [totalOf(m)] })), this.ownEnd()));
@@ -45,8 +48,9 @@ export class Spending {
     return keyOf(before && totalOf(last) === 0 && this.view().knownUntil < last.month ? before : last);
   });
   protected readonly picked = computed(() => {
-    const own = this.ownMonth();
-    return this.window().shown.find((p) => p.key === (own === undefined ? this.preset() : own))?.key ?? null;
+    const shown = this.window().shown;
+    // Wer im Bild zu anderen Jahren blättert, sieht dort den neuesten Monat.
+    return this.all() ? null : (shown.find((p) => p.key === (this.ownMonth() ?? this.preset())) ?? shown[shown.length - 1]).key;
   });
   private readonly end = computed(() => this.view().saving?.now?.end ?? null);
   /** Im Bild steht der laufende Monat bis zum Ende gedacht. */
@@ -124,6 +128,20 @@ export class Spending {
   protected readonly known = computed(() => (this.picked() && this.picked()! >= this.view().knownUntil.slice(0, 7) ? `Vollständig bis ${formatDay(this.view().knownUntil)}.` : null));
 
   protected pick(key: string): void {
-    this.ownMonth.set(this.picked() === key ? null : key);
+    this.ownMonth.set(key);
+    this.all.set(false);
+  }
+
+  /** Der Monat davor (−1) oder danach (1), auch über die gezeigten zwölf hinaus. */
+  protected beside(by: -1 | 1): string | null {
+    const keys = this.view().months.map(keyOf);
+    return keys[keys.indexOf(this.picked()!) + by] ?? null;
+  }
+
+  protected step(by: -1 | 1): void {
+    const key = this.beside(by);
+    if (!key) return;
+    if (!this.window().shown.some((p) => p.key === key)) this.ownEnd.set(by < 0 ? this.window().older : this.window().newer);
+    this.ownMonth.set(key);
   }
 }

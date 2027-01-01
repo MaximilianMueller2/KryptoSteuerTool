@@ -21,8 +21,20 @@
 </section>
 
 <section class="panel" [id]="entryId(picked() ?? 'alle')" data-testid="month">
-  <div class="title"><h2 data-testid="spending-title">{{ figures().title }}</h2>
-    @if (picked() && window().shown.length > 1) { <button matButton type="button" (click)="ownMonth.set(null)" data-testid="all-months">Alle {{ window().shown.length }} Monate zusammen</button> }
+  <div class="title">
+    <div class="which">
+      @if (picked()) {
+        <button matIconButton type="button" [disabled]="!beside(-1)" (click)="step(-1)" aria-label="Ein Monat früher" i18n-aria-label="@@spending.monthBefore" data-testid="month-before"><mat-icon>chevron_left</mat-icon></button>
+        <button matIconButton type="button" [disabled]="!beside(1)" (click)="step(1)" aria-label="Ein Monat später" i18n-aria-label="@@spending.monthAfter" data-testid="month-after"><mat-icon>chevron_right</mat-icon></button>
+      }
+      <h2 aria-live="polite" data-testid="spending-title">{{ figures().title }}</h2>
+    </div>
+    @if (window().shown.length > 1) {
+      <mat-button-toggle-group hideSingleSelectionIndicator [value]="picked() ? 'one' : 'all'" (change)="all.set($event.value === 'all')" aria-label="Zeitraum" i18n-aria-label="@@spending.period">
+        <mat-button-toggle value="one" data-testid="one-month" i18n="@@spending.one">Ein Monat</mat-button-toggle>
+        <mat-button-toggle value="all" data-testid="all-months">Alle {{ window().shown.length }} Monate</mat-button-toggle>
+      </mat-button-toggle-group>
+    }
   </div>
   <dl data-testid="spending-figures">
     <div><dt i18n="@@spending.spent">Ausgegeben</dt><dd>{{ figures().spent }}</dd></div>

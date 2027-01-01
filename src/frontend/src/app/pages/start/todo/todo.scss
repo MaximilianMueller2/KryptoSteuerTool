@@ -1,11 +1,17 @@
 :host { display: block; }
-section { display: flex; flex-wrap: wrap; align-content: flex-start; align-items: center; gap: 10px 16px; height: 100%; box-sizing: border-box; padding: 16px 20px; border-radius: 12px; background: var(--mat-sys-surface-container); box-shadow: var(--ks-card); }
-h2 { margin: 0; font: var(--mat-sys-title-medium); }
-p { margin: 0; }
-ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; }
-a { display: flex; align-items: center; gap: 6px; min-height: 40px; box-sizing: border-box; padding: 6px 8px 6px 12px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; color: inherit; font: var(--mat-sys-label-large); text-decoration: none; }
-a:hover { background: var(--ks-hover); }
-a:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
+section { --ks-row: -20px 0 0 var(--ks-hover), 20px 0 0 var(--ks-hover); display: flex; flex-direction: column; height: 100%; box-sizing: border-box; padding: 16px 20px 8px; border-radius: 12px; background: var(--mat-sys-surface-container); box-shadow: var(--ks-card); overflow: hidden; }
+h2 { margin: 0 0 8px; font: var(--mat-sys-title-medium); }
+p { margin: 0 0 8px; }
+/* Ist die Karte daneben höher, teilen sich die Zeilen den Platz. */
+ul { list-style: none; display: flex; flex: 1; flex-direction: column; margin: 0; padding: 0; }
+li { display: grid; flex: 1 0 auto; }
+li + li { border-top: 1px solid var(--mat-sys-outline-variant); }
+a { display: flex; align-items: center; gap: 12px; min-height: 48px; box-sizing: border-box; padding: 8px 0; color: inherit; text-decoration: none; }
+a:hover { background: var(--ks-hover); box-shadow: var(--ks-row); }
+a:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
+a > span { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+b { font-weight: 500; }
 mat-icon { flex: none; width: 20px; height: 20px; font-size: 20px; color: var(--mat-sys-on-surface-variant); }
 .urgent mat-icon:not(.go) { color: var(--ks-warn); }
-@media (max-width: 600px) { section { padding: 14px 16px; } ul { display: grid; flex: 1 1 100%; } a { justify-content: flex-start; } .go { margin-left: auto; } }
+button { align-self: flex-start; margin: 4px 0 4px -12px; }
+@media (max-width: 600px) { section { --ks-row: -16px 0 0 var(--ks-hover), 16px 0 0 var(--ks-hover); padding: 14px 16px 8px; } }

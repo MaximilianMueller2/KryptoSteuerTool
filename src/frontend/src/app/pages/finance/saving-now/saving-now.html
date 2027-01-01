@@ -1,41 +1,43 @@
-<div class="columns">
-  @if (view(); as v) {
-    <section class="panel" data-testid="saving-now">
-      <h3 i18n="@@savingNow.title">Das legst du heute zurück</h3>
-      @if (v.fixed > 0) {
-        <p class="figure" data-testid="now-fixed"><strong>{{ euros(v.fixed) }}</strong>&ngsp;<span>{{ v.unit }}</span></p>
-        <p class="muted about" data-testid="now-about">{{ v.about }}@if (v.places.length === 1) {, seit {{ monthOf(v.places[0].since) }} }</p>
-        @if (v.lines.length) {
-          <table data-testid="now-lines">
-            <tbody>@for (l of v.lines; track l.id) { <tr [attr.data-testid]="'line-' + l.id"><th scope="row">{{ l.label }}</th><td>{{ l.id === 'extra' ? '+' : '' }}{{ euros(l.value) }}</td></tr> }</tbody>
-            <tfoot><tr data-testid="now-kept"><th scope="row" i18n="@@savingNow.kept">Bleibt im Schnitt zurückgelegt</th><td>{{ euros(v.kept) }}</td></tr></tfoot>
-          </table>
-        }
-      } @else if (v.kept > 0) {
-        <p class="figure" data-testid="now-kept"><strong>{{ euros(v.kept) }}</strong>&ngsp;<span i18n="@@savingNow.average">im Schnitt im Monat</span></p>
-        <p class="muted about" i18n="@@savingNow.noRule">Eine feste Überweisung auf ein eigenes Konto ist nicht zu sehen.</p>
-      } @else { <p class="muted" data-testid="now-none" i18n="@@savingNow.none">Auf deinen Konten ist kein regelmäßiges Sparen zu sehen.</p> }
-      @if (v.over) { <p class="note" data-testid="now-over">Nach deinen üblichen Ausgaben bleiben {{ euros(plan().free! > 0 ? plan().free! : 0) }} im Monat übrig. Die fehlenden {{ euros(v.over) }} kamen im Schnitt aus Guthaben, das schon da war.</p> }
-      @else if (v.more) { <p class="note" data-testid="now-more"><strong>{{ euros(v.more) }}</strong> im Monat bleiben darüber hinaus auf deinem Konto liegen.</p> }
-      @for (p of v.places; track p.id) {
-        @if (p.transfers.length) {
-          <details class="more" [attr.data-testid]="'transfers-' + $index"><summary>{{ v.places.length > 1 ? 'Überweisungen auf „' + p.name + '“' : 'Diese Überweisungen stecken dahinter' }}</summary>
-            <table><tbody>@for (t of p.transfers; track $index) { <tr><td class="day">{{ dayOf(t.day) }}</td><th scope="row" class="muted">{{ t.regular ? 'fest' : 'einzeln' }}</th><td>{{ eur(t.amount) }}</td></tr> }</tbody></table>
-          </details>
-        }
-        <details class="more" [attr.data-testid]="'place-' + $index"><summary>Was auf „{{ p.name }}“ aus dem Geld wurde</summary>
-          @if (p.until) {
-            <p class="small muted">{{ euros(p.paidIn) }} sind dort von {{ monthOf(p.since) }} bis zum {{ dayOf(p.until) }} angekommen.</p>
-            <ks-split-bar [parts]="p.parts" />
-            <p class="small muted">@if (p.more) { {{ p.more }}&ngsp;}<ng-container i18n="@@savingNow.basis">Laut deinen Buchungen, ohne Kursgewinne, Zinsen und Dividenden.</ng-container></p>
-          } @else if (p.missing) {
-            <p class="small">{{ p.missing }}</p>
-            <a matButton="tonal" routerLink="/konten" i18n="@@savingNow.accounts">Zu den Konten</a>
-          } @else { <p class="small" i18n="@@savingNow.bank">Für dieses Konto hat die App noch keine Buchungen.</p> }
+@if (view(); as v) {
+  <section class="panel" data-testid="saving-now">
+    <h3 i18n="@@savingNow.title">Das legst du heute zurück</h3>
+    <div class="sides"><div>
+    @if (v.fixed > 0) {
+      <p class="figure" data-testid="now-fixed"><strong>{{ euros(v.fixed) }}</strong>&ngsp;<span>{{ v.unit }}</span></p>
+      <p class="muted about" data-testid="now-about">{{ v.about }}@if (v.places.length === 1) {, seit {{ monthOf(v.places[0].since) }} }</p>
+      @if (v.lines.length) {
+        <table data-testid="now-lines">
+          <tbody>@for (l of v.lines; track l.id) { <tr [attr.data-testid]="'line-' + l.id"><th scope="row">{{ l.label }}</th><td>{{ l.id === 'extra' ? '+' : '' }}{{ euros(l.value) }}</td></tr> }</tbody>
+          <tfoot><tr data-testid="now-kept"><th scope="row" i18n="@@savingNow.kept">Bleibt im Schnitt zurückgelegt</th><td>{{ euros(v.kept) }}</td></tr></tfoot>
+        </table>
+      }
+    } @else if (v.kept > 0) {
+      <p class="figure" data-testid="now-kept"><strong>{{ euros(v.kept) }}</strong>&ngsp;<span i18n="@@savingNow.average">im Schnitt im Monat</span></p>
+      <p class="muted about" i18n="@@savingNow.noRule">Eine feste Überweisung auf ein eigenes Konto ist nicht zu sehen.</p>
+    } @else { <p class="muted" data-testid="now-none" i18n="@@savingNow.none">Auf deinen Konten ist kein regelmäßiges Sparen zu sehen.</p> }
+    @if (v.over) { <p class="note" data-testid="now-over">Nach deinen üblichen Ausgaben bleiben {{ euros(plan().free! > 0 ? plan().free! : 0) }} im Monat übrig. Die fehlenden {{ euros(v.over) }} kamen im Schnitt aus Guthaben, das schon da war.</p> }
+    @else if (v.more) { <p class="note" data-testid="now-more"><strong>{{ euros(v.more) }}</strong> im Monat bleiben darüber hinaus auf deinem Konto liegen.</p> }
+    </div>
+    @for (p of v.places; track p.id) {
+      <div [attr.data-testid]="'place-' + $index">
+        <h4>Was auf „{{ p.name }}“ aus dem Geld wurde</h4>
+        @if (p.until) {
+          <p class="small muted">{{ euros(p.paidIn) }} sind dort von {{ monthOf(p.since) }} bis zum {{ dayOf(p.until) }} angekommen.</p>
+          <ks-split-bar [parts]="p.parts" />
+          <p class="small muted">@if (p.more) { {{ p.more }}&ngsp;}<ng-container i18n="@@savingNow.basis">Laut deinen Buchungen, ohne Kursgewinne, Zinsen und Dividenden.</ng-container></p>
+        } @else if (p.missing) {
+          <p class="small">{{ p.missing }}</p>
+          <a matButton="tonal" routerLink="/konten" i18n="@@savingNow.accounts">Zu den Konten</a>
+        } @else { <p class="small" i18n="@@savingNow.bank">Für dieses Konto hat die App noch keine Buchungen.</p> }
+      </div>
+    }
+    </div>
+    @for (p of v.places; track p.id) {
+      @if (p.transfers.length) {
+        <details class="more" [attr.data-testid]="'transfers-' + $index"><summary>{{ v.places.length > 1 ? 'Überweisungen auf „' + p.name + '“' : 'Diese Überweisungen stecken dahinter' }}</summary>
+          <table><tbody>@for (t of p.transfers; track $index) { <tr><td class="day">{{ dayOf(t.day) }}</td><th scope="row" class="muted">{{ t.regular ? 'fest' : 'einzeln' }}</th><td>{{ eur(t.amount) }}</td></tr> }</tbody></table>
         </details>
       }
-    </section>
-  }
-  <!-- Nur einmal: Ein zweiter Platz für denselben Inhalt bliebe leer. -->
-  <ng-content />
-</div>
+    }
+  </section>
+}
