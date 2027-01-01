@@ -7,7 +7,7 @@ li { border-radius: 12px; background: var(--mat-sys-surface-container-high); }
 li.on { outline: 2px solid var(--ks-c1); }
 button {
   display: flex; align-items: flex-start; gap: 12px; width: 100%; padding: 10px 14px; border: 0; border-radius: 12px; background: none; color: inherit; font: var(--mat-sys-body-medium); text-align: start; cursor: pointer;
-  &:hover { background: var(--mat-sys-surface-container-highest); }
+  &:hover { background: var(--ks-hover); }
 }
 .up { color: var(--ks-high); }
 .down { color: var(--ks-low); }

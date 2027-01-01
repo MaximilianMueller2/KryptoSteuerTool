@@ -10,7 +10,7 @@ ul { list-style: none; margin: 12px 0; padding: 0; }
 li { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 6px 0; }
 li + li { border-top: 1px solid var(--mat-sys-outline-variant); }
 .grow { flex: 1; display: grid; min-width: 0; }
-.dot { flex: none; width: 12px; height: 12px; border-radius: 3px; }
+.dot { flex: none; width: 12px; height: 12px; border-radius: 4px; }
 li strong { font: var(--mat-sys-title-medium); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .add { display: flex; gap: 8px; align-items: center; margin: 8px 0 0; }
 .add a { color: var(--mat-sys-primary); }

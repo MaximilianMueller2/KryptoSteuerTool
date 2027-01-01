@@ -30,7 +30,7 @@
         </li>
       }
     </ol>
-    @if (waitingLost()) { <p class="tip" data-testid="buy-tip"><mat-icon inline aria-hidden="true">lightbulb</mat-icon><span i18n="@@buy.tip">Nur auf solche Kurse zu warten brachte früher meist weniger, als wöchentlich gleich viel zu kaufen.</span></p> }
+    @if (waitingLost()) { <p class="tip" data-testid="buy-tip"><mat-icon inline aria-hidden="true">info</mat-icon><span i18n="@@buy.tip">Nur auf solche Kurse zu warten brachte früher meist weniger, als wöchentlich gleich viel zu kaufen.</span></p> }
   }
 
   @if (lows().length) {

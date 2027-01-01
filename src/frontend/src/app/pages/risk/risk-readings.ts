@@ -35,7 +35,7 @@ export const signState = (s: RiskSign): { word: string; css: string; icon: strin
   s.active ? { word: 'schlägt an', css: 'on', icon: 'warning' } : s.close ? { word: 'knapp davor', css: 'near', icon: 'schedule' } : { word: 'ruhig', css: 'off', icon: 'check_circle' };
 
 export const AREAS: Record<RiskArea, { name: string; icon: string }> = {
-  credit: { name: 'Schulden', icon: 'credit_card' }, valuation: { name: 'Bewertung der Aktien', icon: 'sell' }, stress: { name: 'Stress an den Märkten', icon: 'bolt' }, banks: { name: 'Banken', icon: 'account_balance' },
+  credit: { name: 'Schulden', icon: 'credit_card' }, valuation: { name: 'Bewertung der Aktien', icon: 'sell' }, stress: { name: 'Stress an den Märkten', icon: 'speed' }, banks: { name: 'Banken', icon: 'account_balance' },
   state: { name: 'Staat und Zinsen', icon: 'request_quote' }, economy: { name: 'Wirtschaft', icon: 'factory' }, world: { name: 'Politik und Welt', icon: 'public' }, investors: { name: 'Verhalten der Anleger', icon: 'groups' },
 };
 

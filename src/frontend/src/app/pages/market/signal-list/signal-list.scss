@@ -2,7 +2,7 @@ ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-colum
 li { min-width: 0; border-radius: 12px; background: var(--mat-sys-surface-container-high); }
 summary { display: block; padding: 16px; border-radius: 12px; cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
-summary:hover { background: var(--mat-sys-surface-container-highest); }
+summary:hover { background: var(--ks-hover); }
 summary:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
 .name { display: flex; align-items: center; justify-content: space-between; font: var(--mat-sys-title-small); color: var(--mat-sys-on-surface-variant); }
 .open { transition: transform 150ms; }

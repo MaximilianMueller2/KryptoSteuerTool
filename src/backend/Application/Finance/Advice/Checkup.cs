@@ -9,7 +9,7 @@ public enum CheckState { Good, Open, Watch, Urgent }
 /// <summary>Warum ein Punkt so steht. Je Frage gilt der wichtigste Grund.</summary>
 public enum CheckReason
 {
-    Fine, NotKnown, DebtsExceed, NothingLeft, BelowAgreement, LowRate, HighFixed, NoCushion, DearDebt, ReserveShort, NoGoals, GoalLate, NoRoutine, SavesLate, Creep, IncomeBehind,
+    Fine, NotKnown, DebtsExceed, NothingLeft, BelowAgreement, FromSavings, LowRate, HighFixed, NoCushion, DearDebt, ReserveShort, NoGoals, GoalLate, NoRoutine, SavesLate, Creep, IncomeBehind,
 }
 
 /// <param name="Value">Zahl zum Grund: Euro, Monate, Prozent oder Tage, je nach Grund.</param>
@@ -63,6 +63,8 @@ public static class Checkup
         if (b.Free is not { } free) return Is(CheckState.Open, CheckReason.NotKnown) with { ReadyFrom = b.ReadyFrom };
         if (free <= 0) return Is(CheckState.Urgent, CheckReason.NothingLeft, -free);
         if (s?.Usual is not { } rate) return Is(CheckState.Good, CheckReason.Fine, free);
+        // Ein erkanntes Ziel hat niemand vereinbart. Wer mehr zurücklegt, als übrig bleibt, verfehlt es nicht, sondern schöpft aus Vorhandenem.
+        if (s is { Automatic: true, Eur: { } set, Income: { } income } && rate * income < Agreed * set) return Is(CheckState.Watch, CheckReason.FromSavings, rate * income, set);
         if ((s.Percent / 100m ?? s.Eur / s.Income) is { } agreed && rate < Agreed * agreed) return Is(CheckState.Watch, CheckReason.BelowAgreement, rate, agreed);
         var missing = b.Reserve?.Missing ?? 0m;
         if (missing / free > MostMonths) return Is(CheckState.Watch, CheckReason.LowRate, rate, Math.Ceiling(missing / free));

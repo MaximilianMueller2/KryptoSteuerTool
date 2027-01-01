@@ -1,7 +1,7 @@
 .progress { scroll-margin-top: calc(var(--ks-bar) + 96px); display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
 .progress > span { min-width: auto; }
-.track { display: block; flex: 1 0 100%; height: 6px; border-radius: 3px; background: var(--mat-sys-surface-container-highest); overflow: hidden; }
-.track > span { display: block; height: 100%; max-width: 100%; border-radius: 3px; background: var(--mat-sys-primary); }
+.track { display: block; flex: 1 0 100%; height: 6px; border-radius: 4px; background: var(--mat-sys-surface-container-highest); overflow: hidden; }
+.track > span { display: block; height: 100%; max-width: 100%; border-radius: 4px; background: var(--mat-sys-primary); }
 .question { padding-top: 24px; }
 h2 { font: var(--mat-sys-headline-small); margin: 0 0 8px; outline: none; hyphens: auto; overflow-wrap: anywhere; }
 h3 { font: var(--mat-sys-title-medium); margin: 16px 0 12px; }
@@ -11,9 +11,9 @@ h3 { font: var(--mat-sys-title-medium); margin: 16px 0 12px; }
 .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 200px)); gap: 12px; margin-bottom: 20px; }
 .choices.wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); }
 .choice, .day {
-  min-height: 56px; padding: 10px 16px; border-radius: 10px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: inherit; font: var(--mat-sys-title-medium); cursor: pointer;
+  min-height: 56px; padding: 10px 16px; border-radius: 8px; border: 1px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface); color: inherit; font: var(--mat-sys-title-medium); cursor: pointer;
 }
-.choice:hover, .day:hover { background: var(--mat-sys-surface-container-high); }
+.choice:hover, .day:hover { background: var(--ks-hover); }
 .choice.on, .day.on { border-color: var(--mat-sys-primary); box-shadow: inset 0 0 0 1px var(--mat-sys-primary); }
 .week { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 20px; }
 .week .small { flex: 1 0 100%; }

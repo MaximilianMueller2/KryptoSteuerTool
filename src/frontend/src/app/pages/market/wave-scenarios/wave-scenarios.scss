@@ -10,8 +10,8 @@ p { margin: 0; }
 .cards > li.first { outline: 2px solid var(--tone); }
 .rank { display: flex; justify-content: space-between; align-items: baseline; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-large); }
 .rank strong { color: var(--mat-sys-on-surface); font: var(--mat-sys-headline-small); }
-.bar { height: 6px; border-radius: 3px; background: var(--mat-sys-surface-container-highest); }
-.bar span { display: block; height: 100%; border-radius: 3px; background: var(--tone); }
+.bar { height: 6px; border-radius: 4px; background: var(--mat-sys-surface-container-highest); }
+.bar span { display: block; height: 100%; border-radius: 4px; background: var(--tone); }
 h3 { margin: 0; font: var(--mat-sys-title-medium); }
 .steps { display: grid; gap: 8px; margin-bottom: auto; }
 .steps li { display: grid; grid-template-columns: 20px 1fr auto; gap: 8px; align-items: baseline; }

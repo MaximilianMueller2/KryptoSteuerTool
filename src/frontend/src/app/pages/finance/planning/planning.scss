@@ -4,7 +4,7 @@ form { display: grid; gap: 12px; margin-bottom: 12px; }
   display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; cursor: pointer; text-align: left; border: 1px solid var(--mat-sys-outline-variant);
   background: var(--mat-sys-surface-container-low); color: inherit; font: var(--mat-sys-label-large);
 }
-.kinds button:hover { background: var(--mat-sys-surface-container-high); }
+.kinds button:hover { background: var(--ks-hover); }
 .kinds button.on { border-color: var(--mat-sys-primary); background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
 .kinds mat-icon { flex: none; font-size: 20px; width: 20px; height: 20px; }
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; }

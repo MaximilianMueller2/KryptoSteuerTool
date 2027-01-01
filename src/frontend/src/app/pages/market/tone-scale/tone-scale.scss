@@ -2,11 +2,11 @@
 .track { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; height: 10px; }
 .average { grid-template-columns: 25fr 17.5fr 15fr 17.5fr 25fr; }
 .zone { border-radius: 2px; }
-.zone.bad { background: color-mix(in srgb, var(--ks-low) 55%, var(--mat-sys-surface-container)); border-radius: 5px 2px 2px 5px; }
+.zone.bad { background: color-mix(in srgb, var(--ks-low) 55%, var(--mat-sys-surface-container)); border-radius: 4px 2px 2px 4px; }
 .zone.mid { background: var(--mat-sys-outline-variant); }
-.zone.good { background: color-mix(in srgb, var(--ks-ok) 55%, var(--mat-sys-surface-container)); border-radius: 2px 5px 5px 2px; }
+.zone.good { background: color-mix(in srgb, var(--ks-ok) 55%, var(--mat-sys-surface-container)); border-radius: 2px 4px 4px 2px; }
 .zone.soft { border-radius: 2px; opacity: 0.5; }
-.pin { position: absolute; top: 50%; width: 6px; height: 20px; margin: -10px 0 0 -3px; border-radius: 3px; background: var(--mat-sys-on-surface); box-shadow: 0 0 0 2px var(--mat-sys-surface-container); }
+.pin { position: absolute; top: 50%; width: 6px; height: 20px; margin: -10px 0 0 -3px; border-radius: 4px; background: var(--mat-sys-on-surface); box-shadow: 0 0 0 2px var(--mat-sys-surface-container); }
 .limits { position: relative; height: 18px; margin-top: 4px; font: var(--mat-sys-label-small); color: var(--mat-sys-on-surface-variant); }
 .limits span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
 .limits span:first-child { left: 33.3%; }

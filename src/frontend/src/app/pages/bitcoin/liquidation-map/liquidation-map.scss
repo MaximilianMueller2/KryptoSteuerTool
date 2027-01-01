@@ -1,8 +1,8 @@
 .map { font: var(--mat-sys-body-small); }
 h3 { font: var(--mat-sys-body-small); margin: 8px 0; }
-.key { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.key { display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 6px; vertical-align: -1px; }
 .row { display: grid; grid-template-columns: 76px 76px 1fr 92px; gap: 8px; align-items: center; line-height: 24px; font-variant-numeric: tabular-nums; }
-.row:hover, .row:focus-visible { background: var(--mat-sys-surface-container-high); outline: none; }
+.row:hover, .row:focus-visible { background: var(--ks-hover); outline: none; }
 .at, .away, .usd { text-align: right; white-space: nowrap; }
 .usd { text-align: left; }
 .track { display: block; }

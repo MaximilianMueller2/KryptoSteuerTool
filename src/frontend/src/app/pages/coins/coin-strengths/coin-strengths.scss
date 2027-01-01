@@ -7,7 +7,7 @@ mat-icon { color: var(--mat-sys-on-surface-variant); }
 .line { display: flex; align-items: center; gap: 10px; }
 .who { width: 44px; overflow: hidden; text-overflow: ellipsis; }
 .meter { display: flex; gap: 3px; flex: 1; max-width: 130px; }
-.meter i { flex: 1; height: 10px; border-radius: 3px; background: color-mix(in oklab, var(--mat-sys-on-surface) 12%, transparent); }
+.meter i { flex: 1; height: 10px; border-radius: 4px; background: color-mix(in oklab, var(--mat-sys-on-surface) 12%, transparent); }
 .meter .on { background: var(--mat-sys-primary); }
 .other .on { background: var(--ks-c2); }
 .word { width: 74px; color: var(--mat-sys-on-surface-variant); }

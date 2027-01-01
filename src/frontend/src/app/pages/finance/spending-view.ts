@@ -25,7 +25,7 @@ export const CATEGORIES: CategoryInfo[] = [
   { id: 'Other', label: 'Sonstiges', icon: 'more_horiz' },
   { id: 'Unknown', label: 'Nicht zugeordnet', icon: 'help' },
   { id: 'Income', label: 'Einnahmen', icon: 'south_west' },
-  { id: 'Saving', label: 'Gespart und angelegt', icon: 'savings' },
+  { id: 'Saving', label: 'Gespart und angelegt', icon: 'payments' },
   { id: 'Moved', label: 'Umgebucht', icon: 'swap_horiz' },
   { id: 'Borrowed', label: 'Geliehen bekommen', icon: 'handshake' },
 ];

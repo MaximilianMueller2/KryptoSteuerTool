@@ -59,6 +59,12 @@ html {
   // Karten: feine Linie statt grauer Fläche.
   --ks-card: 0 0 0 1px var(--mat-sys-outline-variant);
 
+  // Unter dem Zeiger: überall dieselbe leichte Tönung. Karten stehen auf grauem Grund und brauchen deshalb eine deckende.
+  --ks-hover: color-mix(in srgb, var(--mat-sys-on-surface) 4%, transparent);
+  --ks-hover-card: color-mix(in srgb, var(--mat-sys-on-surface) 3%, var(--mat-sys-surface-container));
+  // Zeilen mit Trennlinie: In einer Karte läuft die Tönung eckig bis zu deren Rand, sonst endet sie mit der Zeile. Ein Schatten, damit sich dabei nichts verschiebt.
+  --ks-row: none;
+
   // Knöpfe und Fenster mit kleinen Ecken statt Pillen.
   @each $kind in (filled, outlined, protected, text, tonal) {
     --mat-button-#{$kind}-container-shape: 8px;
@@ -145,6 +151,7 @@ a {
   box-shadow: var(--ks-card);
   padding: 20px 24px;
   margin-bottom: 16px;
+  --ks-row: -24px 0 0 var(--ks-hover), 24px 0 0 var(--ks-hover);
 
   h2 {
     font: var(--mat-sys-title-large);
@@ -229,7 +236,7 @@ a {
   align-items: center;
   gap: 4px;
   padding: 4px 12px;
-  border-radius: 6px;
+  border-radius: 4px;
   font: var(--mat-sys-label-medium);
   background: var(--mat-sys-secondary-container);
   color: var(--mat-sys-on-secondary-container);

@@ -1,4 +1,4 @@
-<ks-tile name="Konten" icon="hub" link="/konten" testId="accounts">
+<ks-tile name="Konten" link="/konten" testId="accounts">
   <ul>
     @for (r of shown(); track r.id) {
       <li [attr.data-testid]="'account-' + r.name">

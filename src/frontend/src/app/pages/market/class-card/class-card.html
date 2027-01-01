@@ -1,5 +1,5 @@
 <article [attr.data-testid]="'class-card-' + kind().id">
-  <h2><a [routerLink]="pages()[0].link"><mat-icon aria-hidden="true">{{ kind().icon }}</mat-icon>{{ kind().label }}</a>@if (verdict(); as v) { <span class="word" [class]="v.tone"><mat-icon aria-hidden="true">{{ v.icon }}</mat-icon>{{ v.word }}</span> }</h2>
+  <h2><a [routerLink]="pages()[0].link">{{ kind().label }}</a>@if (verdict(); as v) { <span class="word" [class]="v.tone"><mat-icon aria-hidden="true">{{ v.icon }}</mat-icon>{{ v.word }}</span> }</h2>
   @if (verdict(); as v) { <ks-tone-scale [position]="v.position" [average]="true" [label]="kind().label + ': ' + v.word" /> } @else { <p class="muted small" i18n="@@class.missing">Dazu fehlen gerade Daten.</p> }
   @if (lead(); as l) {
     <div class="lead">
@@ -15,6 +15,6 @@
     <p class="muted small note" i18n="@@class.days">Veränderung in 30 Tagen, in {{ currency() }}</p>
   }
   <nav class="pages" [attr.aria-label]="kind().label">
-    @for (p of pages(); track p.id) { <a matButton="tonal" [routerLink]="p.link" [attr.data-testid]="'to-' + kind().id + '-' + p.id"><mat-icon aria-hidden="true">{{ p.icon }}</mat-icon>{{ p.label }}</a> }
+    @for (p of pages(); track p.id) { <a matButton="tonal" [routerLink]="p.link" [attr.data-testid]="'to-' + kind().id + '-' + p.id">{{ p.label }}</a> }
   </nav>
 </article>

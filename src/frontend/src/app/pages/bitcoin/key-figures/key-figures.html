@@ -2,7 +2,7 @@
   <div class="top">
     <div class="price">
       <p class="muted label" i18n="@@btc.price">Bitcoin jetzt</p>
-      @for (usd of [price().usd]; track usd) { <p class="hero" [class.rise]="move() > 0" [class.fall]="move() < 0" [attr.data-usd]="usd" data-testid="btc-price">{{ usd }}</p> }
+      <p class="hero" data-testid="btc-price">{{ price().usd }}</p>
       <p>
         @if (price().eur) { <strong data-testid="btc-price-eur">{{ price().eur }}</strong>&ngsp; }
         @if (price().change; as c) { <span [class.up]="c.up" [class.down]="!c.up">{{ c.text }}</span>&ngsp;<span class="muted" i18n="@@btc.in24h">in 24 Stunden</span> }

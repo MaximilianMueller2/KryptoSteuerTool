@@ -5,7 +5,7 @@
 .kind-icon { color: var(--mat-sys-on-surface-variant); margin-top: 2px; }
 .count {
   display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; margin-left: 6px;
-  border-radius: 11px; background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); font: var(--mat-sys-label-medium); vertical-align: middle;
+  border-radius: 12px; background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); font: var(--mat-sys-label-medium); vertical-align: middle;
 }
 .help { margin: 4px 0 0; max-width: 80ch; }
 .group-head button { margin-top: 12px; }

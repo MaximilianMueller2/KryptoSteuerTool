@@ -6,7 +6,7 @@ const USES: Record<FactorUse, { name: string; icon: string; about: string }> = {
   counts: { name: 'Zählt mit', icon: 'check_circle', about: 'Verschiebt oder formt die Spannen. Wie stark, lernt die App jeden Tag neu.' },
   shape: { name: 'Formt Pfeile und Zonen', icon: 'timeline', about: 'Bestimmt, wo Pfeile drehen oder Zonen liegen. Die Chancen ändert es nicht, weil es sie im Rückblick nicht verbesserte.' },
   tested: { name: 'Geprüft, ohne Nutzen', icon: 'block', about: 'Hätte frühere Prognosen nicht besser gemacht. Es einzurechnen würde nur genauer aussehen.' },
-  ai: { name: 'Sieht die KI nach', icon: 'auto_awesome', about: 'Dafür fehlt eine freie Reihe mit langer Vergangenheit, oder es sind Ereignisse. Wirkt nur, wenn du eine KI verbindest.' },
+  ai: { name: 'Sieht die KI nach', icon: 'manage_search', about: 'Dafür fehlt eine freie Reihe mit langer Vergangenheit, oder es sind Ereignisse. Wirkt nur, wenn du eine KI verbindest.' },
   missing: { name: 'Fehlt', icon: 'help', about: 'Nicht berücksichtigt.' },
 };
 

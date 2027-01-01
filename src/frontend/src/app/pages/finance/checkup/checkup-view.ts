@@ -1,8 +1,9 @@
 import { Check, CheckState, CheckTopic, CheckupView } from '../../../core/api/finance-api';
 import { euros, monthOf, monthsText } from '../budget/budget-view';
 
-export const STATES: Record<CheckState, { word: string; icon: string; tone: 'ok' | 'warn' | '' }> = {
-  Good: { word: 'In Ordnung', icon: 'check_circle', tone: 'ok' }, Open: { word: 'Noch offen', icon: 'help', tone: '' }, Watch: { word: 'Ansehen', icon: 'visibility', tone: 'warn' }, Urgent: { word: 'Zuerst angehen', icon: 'priority_high', tone: 'warn' },
+/** Ein Wort je Stand; die Farbe wiederholt nur, was es sagt. */
+const STATES: Record<CheckState, { word: string; tone: 'ok' | 'warn' | '' }> = {
+  Good: { word: 'In Ordnung', tone: 'ok' }, Open: { word: 'Noch offen', tone: '' }, Watch: { word: 'Ausbaufähig', tone: 'warn' }, Urgent: { word: 'Zuerst angehen', tone: 'warn' },
 };
 
 /** `view`: wo es weitergeht. */
@@ -20,6 +21,7 @@ export function textOf(c: Check): string {
     case 'DebtsExceed': return `Deine Schulden sind ${euros(-v)} größer als dein Besitz. Jede Tilgung bringt dich näher an null.`;
     case 'NothingLeft': return c.topic === 'Routine' ? 'Erst muss im Monat etwas übrig bleiben.' : v > 0 ? `In einem üblichen Monat fehlen ${euros(v)}. Das ist der wichtigste Punkt: Alles Weitere braucht Geld, das übrig bleibt.` : 'In einem üblichen Monat bleibt nichts übrig. Alles Weitere braucht Geld, das übrig bleibt.';
     case 'BelowAgreement': return `Übrig bleiben ${share(v)} deines Einkommens, dein Sparziel sind ${share(t)}.`;
+    case 'FromSavings': return `Du legst regelmäßig ${euros(t)} im Monat zurück, ${v > 0 ? `übrig bleiben im Schnitt aber nur ${euros(v)}. Der Rest` : 'im Schnitt bleibt aber nichts übrig. Es'} kommt aus Geld, das schon da war.`;
     case 'LowRate': return `Übrig bleiben ${share(v)} deines Einkommens. Bis deine Reserve voll ist, dauert es damit noch etwa ${monthsText(t)}. Unter „Wie viel kann ich sparen?“ siehst du, was sich daran ändern ließe.`;
     case 'HighFixed': return `${share(v)} deines Einkommens gehen für feste Kosten weg, und deine Reserve ist noch nicht voll. Fällt Einkommen aus, lässt sich daran wenig kürzen. Bei Verträgen zu kürzen wirkt jeden Monat, ohne dass du verzichten musst.`;
     case 'NoCushion': return 'Deine Reserve reicht keinen Monat. Ein kleines Polster schützt davor, für eine Reparatur Schulden zu machen.';
@@ -52,7 +54,7 @@ function fine(c: Check, v: number): string {
   }
 }
 
-export interface CheckRow { topic: CheckTopic; question: string; view: string; state: CheckState; word: string; icon: string; tone: 'ok' | 'warn' | ''; text: string }
+export interface CheckRow { topic: CheckTopic; question: string; view: string; state: CheckState; word: string; tone: 'ok' | 'warn' | ''; text: string }
 
 /** Kredite stehen bei den Schulden, nicht bei der Reserve. */
 export const rowOf = (c: Check): CheckRow => ({ topic: c.topic, ...QUESTIONS[c.topic], ...(c.reason === 'DearDebt' ? { question: 'Was kosten meine Schulden?', view: 'absichern' } : {}), state: c.state, ...STATES[c.state], text: textOf(c) });

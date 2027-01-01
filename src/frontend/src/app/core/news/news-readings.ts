@@ -2,7 +2,7 @@ import { NewsItem, NewsTone, NewsTopic, NewsView, Reaction } from '../api/news-a
 import { formatNumber } from '../charts/scales';
 
 export const TOPICS: Record<NewsTopic, { label: string; icon: string }> = {
-  Rates: { label: 'Zinsen & Geld', icon: 'account_balance' }, Conflict: { label: 'Krieg & Zölle', icon: 'public' }, Law: { label: 'Gesetze', icon: 'gavel' }, Funds: { label: 'Große Käufer', icon: 'savings' },
+  Rates: { label: 'Zinsen & Geld', icon: 'account_balance' }, Conflict: { label: 'Krieg & Zölle', icon: 'public' }, Law: { label: 'Gesetze', icon: 'gavel' }, Funds: { label: 'Große Käufer', icon: 'account_balance_wallet' },
   Security: { label: 'Angriffe & Pannen', icon: 'gpp_maybe' }, Economy: { label: 'Wirtschaft', icon: 'factory' }, Price: { label: 'Kurs', icon: 'show_chart' }, Other: { label: 'Sonstiges', icon: 'article' },
 };
 export const TONES: Record<NewsTone, { label: string; icon: string } | null> = { Good: { label: 'eher gut für Kurse', icon: 'thumb_up' }, Bad: { label: 'eher schlecht für Kurse', icon: 'thumb_down' }, Open: null };
@@ -40,12 +40,12 @@ export function mood({ good, bad }: NewsView['balance']): { word: string; tone: 
 const percent = (share: number) => `${Math.round(share * 100)} %`;
 
 /** Was auf ähnliche Bewegungen folgte, im Vergleich zum Üblichen. Unterschiede unter 10 Punkten sind Zufall und kein Grund zu handeln. */
-export function aftermath(r: Reaction): { move: string; up: boolean; note: string; rows: { label: string; up: string; share: number; usual: string; usualShare: number }[]; lesson: string } {
+export function aftermath(r: Reaction): { move: string; tone: 'good' | 'bad' | ''; note: string; rows: { label: string; up: string; share: number; usual: string; usualShare: number }[]; lesson: string } {
   const rows = r.after.map((a) => ({ label: a.days === 1 ? 'nach 1 Tag' : `nach ${a.days} Tagen`, up: percent(a.up), share: a.up * 100, usual: percent(a.usual), usualShare: a.usual * 100 }));
   const gaps = r.after.map((a) => a.up - a.usual);
   const lesson = gaps.every((g) => Math.abs(g) < 0.1) ? 'Kaum anders als an gewöhnlichen Tagen: Wer sofort reagierte, hatte früher keinen Vorteil.' : gaps.filter((g) => Math.abs(g) >= 0.1).every((g) => g > 0) ? 'Früher ging es danach etwas öfter aufwärts als sonst.' : gaps.filter((g) => Math.abs(g) >= 0.1).every((g) => g < 0) ? 'Früher ging es danach etwas öfter abwärts als sonst.' : 'Früher ging es danach mal öfter auf-, mal öfter abwärts als sonst.';
   const note = !r.from ? `Gewöhnlich, zuletzt schwankte der Kurs etwa ${formatNumber(r.usual, 1)} % am Tag.` : rows.length ? `Ungewöhnlich stark: ${r.cases} ähnliche Tage seit Beginn der Kurse.` : 'Ungewöhnlich stark, für einen Vergleich gab es zu wenige ähnliche Tage.';
-  return { move: signedPercent(r.percent), up: r.percent >= 0, note, rows, lesson };
+  return { move: signedPercent(r.percent), tone: direction(r.percent) > 0 ? 'good' : direction(r.percent) < 0 ? 'bad' : '', note, rows, lesson };
 }
 
 export const moveText = (i: NewsItem): string | null => (i.move ? `${i.move.symbol} ${signedPercent(i.move.percent)}` : null);

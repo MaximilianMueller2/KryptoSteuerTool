@@ -6,7 +6,7 @@ li summary::-webkit-details-marker { display: none; }
 li details[open] .open { transform: rotate(180deg); }
 .name { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .name strong { font: var(--mat-sys-title-small); }
-.state { padding: 1px 8px; border: 1px solid currentcolor; border-radius: 999px; font: var(--mat-sys-label-small); color: var(--mat-sys-on-surface-variant); }
+.state { padding: 1px 8px; border: 1px solid currentcolor; border-radius: 8px; font: var(--mat-sys-label-small); color: var(--mat-sys-on-surface-variant); }
 .state.good { color: var(--ks-ok); }
 .state.bad { color: var(--ks-warn); }
 .track { position: relative; height: 16px; }

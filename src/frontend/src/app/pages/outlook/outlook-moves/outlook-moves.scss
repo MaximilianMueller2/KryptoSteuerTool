@@ -1,5 +1,5 @@
 .keys { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 8px; padding: 0; list-style: none; font: var(--mat-sys-body-small); }
-.keys span { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; }
+.keys span { display: inline-block; width: 12px; height: 12px; margin-right: 6px; border-radius: 4px; vertical-align: -1px; }
 .fall { background: var(--ks-low); }
 .between { background: var(--mat-sys-outline-variant); }
 .rise { background: var(--ks-high); }

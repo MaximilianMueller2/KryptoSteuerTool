@@ -11,7 +11,7 @@
   @if (course(); as c) {
     @if (result(); as r) {
       <p class="result" data-testid="history-result">
-        <strong [class]="r.up ? 'up' : 'down'">{{ r.text }}</strong>&ngsp;<span>{{ r.word }}</span>
+        <strong [class]="r.tone">{{ r.text }}</strong>&ngsp;<span>{{ r.word }}</span>
         @if (r.rate) { <span class="rate" data-testid="history-rate">{{ r.rate }}</span> }
         <span class="muted">{{ r.from }} – {{ r.to }}@if (r.paid) { · {{ r.paid }} }</span>
       </p>

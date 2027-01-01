@@ -9,7 +9,7 @@ h3 { display: flex; justify-content: space-between; align-items: baseline; margi
 .group ul { display: grid; gap: 2px; margin: 12px 0 0; padding: 0; list-style: none; }
 .group summary { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-radius: 8px; cursor: pointer; list-style: none; }
 .group summary::-webkit-details-marker { display: none; }
-.group summary:hover { background: var(--mat-sys-surface-container-high); }
+.group summary:hover { background: var(--ks-hover); }
 .group summary mat-icon { flex: none; color: var(--mat-sys-outline); }
 .on summary mat-icon:first-child { color: var(--tone); }
 .name { flex: 1; min-width: 0; font: var(--mat-sys-body-medium); }

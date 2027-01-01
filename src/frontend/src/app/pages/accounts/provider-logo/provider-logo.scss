@@ -1,4 +1,4 @@
-:host { display: inline-block; flex: none; width: 32px; height: 32px; border-radius: 9px; overflow: hidden; box-shadow: 0 0 0 1px var(--mat-sys-outline-variant); }
+:host { display: inline-block; flex: none; width: 32px; height: 32px; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 1px var(--mat-sys-outline-variant); }
 :host(.large) { width: 44px; height: 44px; border-radius: 12px; }
 img { display: block; width: 100%; height: 100%; }
 .initials { display: grid; place-items: center; width: 100%; height: 100%; color: #fff; font: 600 13px/1 Roboto, sans-serif; }

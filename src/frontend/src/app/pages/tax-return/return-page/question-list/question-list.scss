@@ -1,11 +1,12 @@
+:host { --ks-row: -8px 0 0 var(--ks-hover), 8px 0 0 var(--ks-hover); }
 .chapters { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 24px; align-items: start; }
 h3 { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; font: var(--mat-sys-title-medium); }
 h3 mat-icon { color: var(--mat-sys-on-surface-variant); }
 .count { font: var(--mat-sys-body-small); white-space: nowrap; }
 ul { list-style: none; margin: 0; padding: 0; }
 li { border-top: 1px solid var(--mat-sys-outline-variant); }
-button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 4px; border: 0; background: none; color: inherit; font: var(--mat-sys-body-medium); text-align: left; cursor: pointer; }
-button:hover { background: var(--mat-sys-surface-container-high); }
+button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 6px 0; border: 0; background: none; color: inherit; font: var(--mat-sys-body-medium); text-align: left; cursor: pointer; }
+button:hover { background: var(--ks-hover); box-shadow: var(--ks-row); }
 button mat-icon { flex: none; font-size: 20px; width: 20px; height: 20px; color: var(--ks-ok); }
 button.open mat-icon { color: var(--mat-sys-on-surface-variant); }
 button .go { color: var(--mat-sys-on-surface-variant); }

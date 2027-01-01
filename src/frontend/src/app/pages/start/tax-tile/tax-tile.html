@@ -1,4 +1,4 @@
-<ks-tile [name]="'Steuer ' + year()" icon="receipt_long" link="/steuer" testId="tax">
+<ks-tile [name]="'Steuer ' + year()" link="/steuer" testId="tax">
   <ol>
     @for (s of steps(); track s.id) {
       <li [class.done]="s.done" [class.next]="s === next()"><mat-icon aria-hidden="true">{{ s.done ? 'check_circle' : s === next() ? 'arrow_circle_right' : 'radio_button_unchecked' }}</mat-icon><span><b>{{ s.title }}</b><span class="muted small">{{ s.state }}</span></span></li>

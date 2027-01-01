@@ -14,7 +14,7 @@ export interface WealthClassInfo {
 export const WEALTH_CLASSES: WealthClassInfo[] = [
   { id: 'Crypto', label: 'Krypto', icon: 'currency_bitcoin', example: 'z. B. Bitcoin auf der Hardware-Wallet' },
   { id: 'Securities', label: 'Aktien und Fonds', icon: 'show_chart', example: 'z. B. Depot bei der Hausbank' },
-  { id: 'Cash', label: 'Geld', icon: 'savings', example: 'z. B. Tagesgeld, Girokonto, Bargeld' },
+  { id: 'Cash', label: 'Geld', icon: 'payments', example: 'z. B. Tagesgeld, Girokonto, Bargeld' },
   { id: 'RealEstate', label: 'Immobilien', icon: 'home_work', example: 'z. B. Eigentumswohnung' },
   { id: 'Metals', label: 'Gold und Edelmetalle', icon: 'diamond', example: 'z. B. 2 Unzen Gold' },
   { id: 'Other', label: 'Sonstiges', icon: 'category', example: 'z. B. Auto, Uhr, Sammlung' },

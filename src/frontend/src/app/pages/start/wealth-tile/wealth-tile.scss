@@ -15,8 +15,8 @@ th { padding: 5px 12px 5px 0; text-align: left; font-weight: 400; }
 td { padding: 5px 0 5px 12px; text-align: right; white-space: nowrap; }
 td:last-child { width: 48px; }
 .track { width: 40%; }
-.track > span { display: block; height: 6px; border-radius: 3px; overflow: hidden; background: var(--mat-sys-surface-container-high); }
-.track span span { display: block; height: 100%; border-radius: 3px; background: var(--ks-c1); }
+.track > span { display: block; height: 6px; border-radius: 4px; overflow: hidden; background: var(--mat-sys-surface-container-high); }
+.track span span { display: block; height: 100%; border-radius: 4px; background: var(--ks-c1); }
 .head > * { font-weight: 500; }
 .head + tr > *, tr + .head > * { border-top: 1px solid var(--mat-sys-outline-variant); }
 @media (max-width: 600px) {

@@ -14,15 +14,34 @@ Alle Werte stehen in `styles.scss`. Eine Komponente legt keine eigenen Farben an
 
 ## Formen, Symbole, Zahlen
 
-- Ecken 12 px bei Karten, 8 px bei Knöpfen und Marken, 14 px bei Fenstern.
-- Symbole sind dünne Striche (`'wght' 300`) und stehen nur, wo sie Orientierung geben. Im Hauptmenü am Rechner stehen keine.
+- Ecken 12 px bei Karten, 8 px bei Knöpfen, 4 px bei Marken, 14 px bei Fenstern. Andere Werte gibt es nicht, außer 0, 2 px an Balken und Kreisen.
+- Symbole sind dünne Striche (`'wght' 300`) und stehen nur, wo sie Orientierung geben. Im Hauptmenü am Rechner stehen keine, neben einer Überschrift auch nicht. Glitzer, Blitz, Rakete, Sparschwein und Glühbirne sind ausgeschlossen.
 - Ziffern sind überall gleich breit (`tabular-nums`). Beträge und Prozente stehen in Listen rechtsbündig.
+
+## Listen und Hervorhebung (#176)
+
+- **Zeilen zwischen Strichen** haben nie runde Ecken. Unter dem Zeiger reicht der Ton bis an beide Ränder der Karte: `background: var(--ks-hover); box-shadow: var(--ks-row);`. Liegt die Liste nicht mit 24 px Abstand in einem `.panel`, setzt sie `--ks-row` selbst. So verschiebt sich nichts.
+- **Ein Ton für alles:** `--ks-hover` auf Karten, `--ks-hover-card` für ganze Karten auf grauem Grund.
+- **Ein Wort für den Stand**, rechts in der Zeile, in der Farbe des Zustands. Kein Symbol zusätzlich, kein Farbstreifen, keine Anzahl bunter Felder.
+- **Veränderungen** schreibt `core/charts/change.ts`: Vorzeichen statt Dreieck, und 0 ist neutral.
+- **Nichts bewegt sich von selbst:** kein Pulsieren, kein Aufblinken bei neuen Kursen.
+
+`src/app/design.spec.ts` prüft Ecken, Hervorhebung und ausgeschlossene Symbole in allen Dateien.
+
+## Vertrauen
+
+Wer hier sein Geld ordnet, soll sich sicher fühlen. Das entsteht durch Klarheit, nicht durch Versprechen:
+
+- **Keine Widersprüche.** Passen zwei Zahlen nicht zusammen, etwa Gespartes über dem, was übrig bleibt, steht der Grund gleich dabei.
+- **Eine Sache zuerst.** Ein nächster Schritt mit einem Knopf, der Rest ruhig darunter.
+- **Nie drängen, nie loben, nie Wohlstand versprechen.** Kein Spiel, keine Punkte, kein Zeitdruck.
+- **Sagen, wo die Daten liegen.** Der Satz steht unten auf jeder Seite.
 
 ## Navigation
 
 - **Am Rechner** fünf einfache Punkte (Überblick, Vermögen, Finanzplan, Steuer, Markt) ohne Aufklappmenü. Die Unterseiten stehen erst im jeweiligen Bereich, in der zweiten Leiste.
 - **Bis 860 px** wandern die fünf Punkte in eine feste Leiste am unteren Rand. Die zweite Leiste lässt sich seitlich schieben.
-- **Rechts oben** Suche, „KI“ und Einstellungen als stille Knöpfe, daneben Konten. „KI“ schaltet Gemini für die ganze App ein; gefüllte Sterne und der Hinweis am Knopf sagen, ob das schon so ist, sonst sind sie nur ein Umriss. „Konten“ steht ohne Symbol; ein Zeichen auf der Ecke erscheint nur, solange ein Abruf läuft oder gestört ist (ausdrücklicher Wunsch: nicht verspielt, #157). Wird es eng (861 bis 1000 px, unter 385 px), bleibt das Wort „KI“ ohne Sterne, bis 370 px steht das Logo ohne Namen.  Die Einstellungen enthalten die Schriftgröße und führen zu „Deine Daten“, „Über die App“ und dem Systemstatus.
+- **Rechts oben** Suche, „KI“ und Einstellungen als stille Knöpfe, daneben Konten. „KI“ schaltet Gemini für die ganze App ein; blaue Schrift und der Hinweis am Knopf sagen, ob das schon so ist. Ein Symbol steht dort nicht. „Konten“ steht ohne Symbol; ein Zeichen auf der Ecke erscheint nur, solange ein Abruf läuft oder gestört ist (ausdrücklicher Wunsch: nicht verspielt, #157). Bis 370 px steht das Logo ohne Namen. Die Einstellungen enthalten die Schriftgröße und führen zu „Deine Daten“, „Über die App“ und dem Systemstatus.
 
 ## Überblick
 

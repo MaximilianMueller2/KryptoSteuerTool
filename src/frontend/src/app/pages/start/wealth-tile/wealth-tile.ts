@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { WealthHistoryView, WealthView } from '../../../core/api/wealth-api';
+import { changeTone, signedEur, signedPercent } from '../../../core/charts/change';
 import { formatEur, formatPercent } from '../../../core/charts/scales';
 import { Sparkline } from '../../../core/charts/sparkline/sparkline';
 import { LiveBadge } from '../../../core/live/live-badge/live-badge';
@@ -21,7 +22,7 @@ export class WealthTile {
   private readonly course = computed(() => (this.history() ? courseOf(this.history()!, 'all', this.view()) : null));
   protected readonly year = computed(() => (this.course()?.values ?? []).slice(-YEAR).filter((v): v is number => v !== null));
   protected readonly changes = computed(() => (this.course() && isComparable(this.history()!, this.view()) ? periods(this.course()!) : []).map((c) => ({
-    label: c.label, up: c.eur >= 0, eur: `${c.eur >= 0 ? '+' : '−'}${formatEur(Math.abs(c.eur))}`, percent: c.percent === null ? '' : `${c.percent >= 0 ? '+' : '−'}${formatPercent(Math.abs(c.percent))}`,
+    label: c.label, tone: changeTone(c.eur), eur: signedEur(c.eur), percent: c.percent === null ? '' : signedPercent(c.percent),
   })));
   private readonly possessions = computed(() => this.view().groups.filter((g) => g.class !== 'Debt'));
   private readonly ownedEur = computed(() => this.possessions().reduce((s, g) => s + g.valueEur, 0));
