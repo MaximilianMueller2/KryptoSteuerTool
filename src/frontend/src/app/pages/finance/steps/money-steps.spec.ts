@@ -21,9 +21,9 @@ describe('Wohin mit dem freien Geld', () => {
 
   it('weist nur dann auf laufende Sparpläne hin, wenn früheres offen ist', () => {
     const rows = stepsOf(STEPS, '2026-12-29');
-    expect(earlySaving({ saving: 300 } as BudgetView, rows)).toContain('zuerst hier hinein: Autokredit tilgen');
-    expect(earlySaving({ saving: 0 } as BudgetView, rows)).toBeNull();
-    expect(earlySaving({ saving: 300 } as BudgetView, stepsOf([step('Rest', { missing: null })], '2026-12-29'))).toBeNull();
+    expect(earlySaving(300, rows)).toContain('zuerst hier hinein: Autokredit tilgen');
+    expect(earlySaving(0, rows)).toBeNull();
+    expect(earlySaving(300, stepsOf([step('Rest', { missing: null })], '2026-12-29'))).toBeNull();
   });
 
   it('zeigt die Schritte der Reihe nach', async () => {

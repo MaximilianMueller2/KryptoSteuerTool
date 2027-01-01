@@ -1,4 +1,4 @@
-import { BudgetView, MoneyStep, MoneyStepKind } from '../../../core/api/finance-api';
+import { MoneyStep, MoneyStepKind } from '../../../core/api/finance-api';
 import { euros, monthOf } from '../budget/budget-view';
 
 export type StepState = 'done' | 'now' | 'later';
@@ -25,7 +25,7 @@ export function stepsOf(steps: MoneyStep[], today = new Date().toISOString().sli
 }
 
 /** Es wird schon anderes zurückgelegt, obwohl früheres noch offen ist. */
-export function earlySaving(view: BudgetView, rows: StepRow[]): string | null {
+export function earlySaving(saved: number, rows: StepRow[]): string | null {
   const first = rows.find((r) => r.state === 'now');
-  return view.saving > 0 && first && first.step.kind !== 'Rest' ? `${euros(view.saving)} im Monat legst du schon zur Seite. Nach dieser Reihenfolge ginge das Geld zuerst hier hinein: ${first.title}.` : null;
+  return saved > 0 && first && first.step.kind !== 'Rest' ? `${euros(saved)} im Monat legst du schon zur Seite. Nach dieser Reihenfolge ginge das Geld zuerst hier hinein: ${first.title}.` : null;
 }

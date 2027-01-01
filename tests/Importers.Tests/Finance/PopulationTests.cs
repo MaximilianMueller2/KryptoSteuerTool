@@ -20,7 +20,7 @@ public class PopulationTests
         var contracts = view.Regular.Where(r => r.Amount < 0 && !r.Ended).Select(r => -r.Amount).ToList();
         return new(h, view.Main!.AccountId == h.Main, plan.Income, standing.Sum(s => s.PerMonth), h.Contracts.Count(contracts.Contains), contracts.Count(c => !h.Contracts.Contains(c)),
             plan.Forecast?.Checks?.Count ?? 0, plan.Forecast?.Checks?.Hits ?? 0, plan.Forecast?.Months.Average(m => m.Spent) ?? 0m,
-            saving.Automatic == standing.Sum(s => s.Kept) >= 1m && saving.Eur == (saving.Automatic ? Math.Round(standing.Sum(s => s.Kept)) : null), plan.ReserveMonths,
+            saving.Automatic == standing.Sum(s => s.Goal) >= 1m && saving.Eur == (saving.Automatic ? Math.Round(standing.Sum(s => s.Goal)) : null), plan.ReserveMonths,
             // Geld aufs gemeinsame Haushaltskonto ist nicht gespart.
             view.Months.All(m => m.Saved == -h.Payments.Where(p => p.Own && !h.Everyday.Contains(p.Move!.Other!.Value) && h.Everyday.Contains(p.AccountId) && (p.Day.Year, p.Day.Month) == (m.Month.Year, m.Month.Month)).Sum(p => p.Amount)));
     }

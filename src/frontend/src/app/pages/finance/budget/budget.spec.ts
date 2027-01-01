@@ -21,7 +21,10 @@ const input = (e: HTMLElement | null, value: string) => {
 
 describe('Freies Geld', () => {
   it('teilt den Balken nach Einkommen auf und lässt Leeres weg', () => {
-    expect(partsOf(view({ everyday: 450, rare: 0, costs: 1300, free: 1300 })).map((p) => [p.id, p.value, Math.round(p.width)])).toEqual([['fixed', 850, 33], ['everyday', 450, 17], ['free', 1300, 50]]);
+    expect(partsOf(view({ everyday: 450, rare: 0, costs: 1300, free: 1300 }), 300).map((p) => [p.id, p.value, Math.round(p.width)])).toEqual([['fixed', 850, 33], ['everyday', 450, 17], ['kept', 300, 12], ['free', 1000, 38]]);
+    // Zurückgelegtes nimmt nie mehr Platz ein, als übrig bleibt.
+    expect(partsOf(view({ free: 200 }), 500).slice(-1).map((p) => [p.id, p.value])).toEqual([['kept', 200]]);
+    expect(partsOf(view({ makeup: { fixed: 850, everyday: 400, travel: 60, trips: 2, large: 40, largeCount: 1, months: 10, largeFrom: 200 } })).find((p) => p.id === 'rare')).toMatchObject({ value: 100, note: 'etwa 2 Reisen und 1 Zahlung ab 200 € in 10 Monaten, gleichmäßig verteilt' });
     // Reicht das Geld nicht, füllen die Kosten den Balken allein.
     expect(partsOf(view({ free: -200 })).reduce((s, p) => s + p.width, 0)).toBeCloseTo(100, 5);
     expect(partsOf(view({ fixed: null, everyday: null, rare: null, costs: null, free: null }))).toEqual([]);
@@ -55,7 +58,7 @@ describe('Freies Geld', () => {
   it('zeigt frei, Aufteilung und Reserve; das eigene Einkommen lässt sich setzen und zurücknehmen', async () => {
     const { fixture, sent } = await open(view());
     expect(text(fixture, 'free')).toBe('1.250 € sind in einem üblichen Monat frei');
-    expect(text(fixture, 'saving')).toContain('300 €');
+    expect(text(fixture, 'budget-kept')).toContain('300 €');
     expect(text(fixture, 'reserve-months')).toBe('3 Monate');
     expect(text(fixture, 'reserve-gap')).toBe('Dein Ziel ist erreicht.');
     (el(fixture, 'income-edit') as HTMLElement).click();

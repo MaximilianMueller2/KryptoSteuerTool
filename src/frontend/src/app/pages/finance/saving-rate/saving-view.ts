@@ -35,38 +35,32 @@ export function readingOf(s: SavingView, keys: string[]): SavingReading | null {
   return of(s.months.filter((m) => keys.includes(m.month.slice(0, 7)) && m.income > 0), false);
 }
 
-export interface SavingNote { id: string; icon: string; text: string }
-
 /** Ab hier ist eine Veränderung mehr als Zufall: 5 % und 2 % vom Einkommen. */
 const moved = (from: number, to: number, income: number): number => (from > 0 && Math.abs(to - from) >= Math.max(noticeable(income), from * 0.05) ? to - from : 0);
-/** So viele Tage nach dem Gehalt gilt Sparen noch als „zuerst“. */
-const SOON = 5;
 
-/** Was beim Vermögensaufbau den Unterschied macht, aus den eigenen Zahlen. */
+/** Blieb drei Monate in Folge deutlich mehr übrig als das Ziel, das nächste runde Ziel in Prozent. */
+export function raiseOf(s: SavingView): { lowest: number; to: number } | null {
+  const last = s.months.slice(-3);
+  if (last.length < 3 || last.some((m) => m.target === null || m.level !== 'Kept')) return null;
+  const agreed = last.reduce((x, m) => x + m.target!, 0) / last.reduce((x, m) => x + m.income, 0);
+  const lowest = Math.min(...last.map((m) => m.rate!));
+  const to = Math.floor((lowest * 100) / 5) * 5;
+  return lowest - agreed >= 0.03 && to > agreed * 100 ? { lowest, to } : null;
+}
+
+/** Wie sich Einkommen und Ausgaben im letzten halben Jahr bewegt haben; `null`, wenn sich nichts Nennenswertes tat. */
+export function driftOf(s: SavingView): string | null {
+  if (!s.drift) return null;
+  const [earned, spent] = [moved(s.drift.incomeBefore, s.drift.incomeNow, s.drift.incomeNow), moved(s.drift.spentBefore, s.drift.spentNow, s.drift.incomeNow)];
+  if (earned > 0 && spent > 0) return `Dein Einkommen stieg um ${euros(earned)} im Monat, deine Ausgaben um ${euros(spent)}. ${spent >= earned ? 'Vom Mehr blieb nichts übrig.' : `Vom Mehr bleiben dir ${euros(earned - spent)}.`}`;
+  if (spent > 0) return `Du gibst ${euros(spent)} im Monat mehr aus als im halben Jahr davor, ${earned < 0 ? 'obwohl dein Einkommen gesunken ist' : 'bei etwa gleichem Einkommen'}.`;
+  return spent < 0 ? `Du gibst ${euros(-spent)} im Monat weniger aus als im halben Jahr davor.` : null;
+}
+
 /** Vorschläge rund um das, was bisher übrig blieb: etwas leichter bis deutlich mehr. */
 export function choicesOf(usual: number | null): number[] {
   const first = Math.min(65, Math.max(5, Math.round((usual ?? 0) * 20) * 5 - 10));
   return [0, 5, 10, 15, 20, 25].map((step) => first + step);
-}
-
-export function notesOf(s: SavingView): SavingNote[] {
-  const notes: SavingNote[] = [];
-  const last = s.months.slice(-3);
-  const agreed = last.length === 3 && last.every((m) => m.target !== null) ? last.reduce((x, m) => x + m.target!, 0) / last.reduce((x, m) => x + m.income, 0) : null;
-  if (agreed !== null && last.every((m) => m.level === 'Kept')) {
-    const lowest = Math.min(...last.map((m) => m.rate!));
-    const more = Math.floor((lowest * 100) / 5) * 5;
-    if (lowest - agreed >= 0.03 && more > agreed * 100) notes.push({ id: 'raise', icon: 'trending_up', text: `Drei Monate in Folge blieb mehr übrig als dein Ziel, nie unter ${percentOf(lowest)}. Du könntest dein Ziel auf ${more} % anheben.` });
-  }
-  if (s.drift) {
-    const [earned, spent] = [moved(s.drift.incomeBefore, s.drift.incomeNow, s.drift.incomeNow), moved(s.drift.spentBefore, s.drift.spentNow, s.drift.incomeNow)];
-    if (earned > 0 && spent > 0) notes.push({ id: 'drift', icon: 'stacked_line_chart', text: `Dein Einkommen stieg im letzten halben Jahr um ${euros(earned)} im Monat, deine Ausgaben um ${euros(spent)}. ${spent >= earned ? 'Vom Mehr blieb nichts übrig.' : `Vom Mehr bleiben dir ${euros(earned - spent)}.`}` });
-    else if (spent > 0) notes.push({ id: 'drift', icon: 'stacked_line_chart', text: `Du gibst ${euros(spent)} im Monat mehr aus als im halben Jahr davor, ${earned < 0 ? 'obwohl dein Einkommen gesunken ist' : 'bei etwa gleichem Einkommen'}.` });
-    else if (spent < 0) notes.push({ id: 'drift', icon: 'thumb_up', text: `Du gibst ${euros(-spent)} im Monat weniger aus als im halben Jahr davor.` });
-  }
-  if (s.savesAfter !== null && s.savesAfter > SOON) notes.push({ id: 'first', icon: 'event_available', text: `Vom Gehalt bis zum Sparen vergehen bei dir meist ${s.savesAfter} Tage. Mit einem Dauerauftrag am Gehaltstag ist das Geld zur Seite gelegt, bevor es ausgegeben wird.` });
-  if (s.fixed !== null && s.income) notes.push({ id: 'fixed', icon: 'lock', text: `${percentOf(s.fixed / s.income)} deines Einkommens sind durch Verträge und feste Kosten gebunden, das sind ${euros(s.fixed)} im Monat. Einmal gesenkt, wirkt das jeden Monat.` });
-  return notes;
 }
 
 export const agreedText = (s: SavingView): string | null => (s.percent !== null ? `${s.percent.toLocaleString('de-DE')} % deines Einkommens` : s.eur !== null ? `${euros(s.eur)} im Monat` : null);

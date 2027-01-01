@@ -39,8 +39,11 @@ export interface SavingView {
 /** `Fixed`: immer derselbe Betrag; `Share`: immer derselbe Anteil vom Einkommen; `Varying`: fast jeden Monat, aber verschieden viel. */
 export type SavingPattern = 'Fixed' | 'Share' | 'Varying';
 /** Seit `since` regelmäßig zurückgelegt, umgerechnet auf den Monat. `each`: je Mal, bei `Share` der Anteil. `kept`: davon nicht wieder ausgegeben oder zurückgeholt; `bookedUntil`: so weit reichen die Buchungen dort; `use`: was daraus wurde, `left` negativ heißt, es wurde auch früheres Guthaben verwendet. */
+/** `regular`: gehört zum festen Betrag. */
+export interface SavingTransfer { day: string; amount: number; regular: boolean }
 export interface StandingSaving {
   pattern?: SavingPattern; rhythm?: Rhythm; each?: number;
+  /** Im Schnitt je Monat einzeln dazu überwiesen und dort wieder ausgegeben. */ extra?: number; returned?: number; /** Die letzten Überweisungen, neueste zuerst. */ transfers?: SavingTransfer[];
   accountId: string | null; name: string | null; since: string; perMonth: number; kept: number; bookedUntil: string | null;
   use: { until: string; paidIn: number; invested: number; spent: number; back: number; left: number } | null;
 }

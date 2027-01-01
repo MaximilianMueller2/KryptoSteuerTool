@@ -1,7 +1,7 @@
 import { Payment, PaymentCategory, RegularPayment, SpendingMonth, SpendingView } from '../../../core/api/finance-api';
 import { el, setup, text } from '../../../testing';
 import { Review } from './review';
-import { reviewOf, reviewable } from './review-view';
+import { figuresOf, headlineOf, reviewOf, reviewable, yearOf } from './review-view';
 
 let ids = 0;
 const pay = (day: string, amount: number, category: PaymentCategory, merchant = 'Laden'): Payment => ({ id: `p${ids++}`, accountId: 'a', day, amount, merchant, purpose: null, category, basis: 'Name', alike: 1 });
@@ -32,7 +32,7 @@ describe('Rückblick auf einen Monat', () => {
     expect(r.changes.map((c) => [c.id, c.change, c.main?.merchant])).toEqual([['Travel', 500, 'Reisebüro'], ['Groceries', -150, undefined]]);
     // Jede Abweichung bringt ihre Zahlungen mit, damit niemand suchen muss.
     expect(r.changes[0].payments.map((p) => p.merchant)).toContain('Reisebüro');
-    expect(r.largest.map((p) => p.merchant)).toEqual(['Miete', 'Reisebüro', 'Markt']);
+    expect(r.largest.map((p) => p.merchant)).toEqual(['Miete', 'Reisebüro', 'Markt', 'Bus', 'Laden']);
   });
 
   it('vergleicht erst ab drei vollen Monaten davor', () => {
@@ -46,8 +46,30 @@ describe('Rückblick auf einen Monat', () => {
       regular('Film', { amount: -12, step: { from: 9, to: 12, since: '2026-05-03' } }), regular('Miete', { amount: -800 }), regular('Weg', { first: '2026-05-04' }), regular('Lohn', { first: '2026-05-04', amount: 5, category: 'Income' }),
     ];
     const r = reviewOf(viewOf([], { regular: list, dismissed: ['regular:Weg'] }), '2026-05-01');
-    expect(r.contracts.map((n) => n.text)).toEqual(['Neu: Neu, 10,00 € monatlich', 'Nicht mehr abgebucht: Vorbei, bisher 10,00 € monatlich', 'Film kostet jetzt 12,00 € statt 9,00 €']);
+    expect(r.contracts.map((n) => `${n.name}: ${n.what}, ${n.value}`)).toEqual(['Neu: neu, monatlich, 10,00 €', 'Vorbei: nicht mehr abgebucht, bisher monatlich, 10,00 €', 'Film: teurer, bisher 9,00 €, 12,00 €']);
     expect(r.largest.map((p) => p.merchant)).toEqual(['Markt']);
+  });
+
+  it('sagt in einem Satz, wie der Monat war und was den Ausschlag gab', () => {
+    const say = (extra: Payment[], month = '2026-05-01') => { const h = headlineOf(reviewOf(viewOf(extra), month)); return [h.main, h.why]; };
+    expect(say([])).toEqual(['1.000 € sind übrig geblieben, so viel wie üblich.', null]);
+    expect(say([pay('2026-05-10', -480, 'Travel', 'Reisebüro')])).toEqual(['520 € sind übrig geblieben, 480 € weniger als üblich.', expect.stringMatching(/^Den Ausschlag gab .*: 480 € mehr als sonst\.$/)]);
+    expect(say([pay('2026-05-10', 400, 'Income', 'Arbeit')])).toEqual(['1.400 € sind übrig geblieben, 400 € mehr als üblich.', 'Es kamen 400 € mehr herein als sonst.']);
+    expect(say([pay('2026-05-10', -1500, 'Shopping', 'Möbel')])[0]).toBe('Es ging 500 € mehr hinaus, als hereinkam.');
+    // Viele kleine Abweichungen: Dann gibt nicht eine den Ausschlag, und das wird auch nicht behauptet.
+    expect(say([pay('2026-05-10', -50, 'Travel'), pay('2026-05-11', -50, 'Leisure'), pay('2026-05-12', -50, 'Shopping')])[1]).toBeNull();
+    expect(say([], '2026-04-01')).toEqual(['1.000 € sind übrig geblieben.', null]);
+  });
+
+  it('stellt jede Zahl neben das Übliche und färbt Mehrausgaben nie grün', () => {
+    const r = reviewOf(viewOf([pay('2026-05-10', -480, 'Travel')]), '2026-05-01');
+    expect(figuresOf(r).map((f) => [f.label, f.value, f.compare, f.tone])).toEqual([['Eingenommen', '2.000 €', 'wie üblich', ''], ['Ausgegeben', '1.480 €', '+480 € zu üblich', 'down'], ['Übrig', '520 €', '−480 € zu üblich', 'down']]);
+    expect(figuresOf(reviewOf(viewOf(), '2026-04-01')).map((f) => f.compare)).toEqual(['', '', '']);
+  });
+
+  it('zeigt höchstens zwölf Monate, den gewählten immer dabei', () => {
+    const months = Array.from({ length: 15 }, (_, i) => `m${i}`);
+    expect([yearOf(months, 'm14').length, yearOf(months, 'm14')[0], yearOf(months, 'm1')[0], yearOf(['a', 'b'], 'a')]).toEqual([12, 'm3', 'm1', ['a', 'b']]);
   });
 
   it('beginnt mit dem letzten vollen Monat; der gewählte bleibt bei neuen Daten stehen', async () => {
@@ -56,14 +78,16 @@ describe('Rückblick auf einen Monat', () => {
     fixture.componentRef.setInput('view', viewOf());
     await fixture.whenStable();
     expect(text(fixture, 'review-month')).toBe('Mai 2026');
-    expect(text(fixture, 'review-left')).toBe('1.000 € sind übrig geblieben, üblich sind 1.000 €');
+    expect(text(fixture, 'figure-left')).toContain('1.000 €');
     expect(text(fixture, 'review-same')).toContain('Nichts Auffälliges');
     expect((el(fixture, 'review-newer') as HTMLButtonElement).disabled).toBe(true);
-    (el(fixture, 'review-older') as HTMLElement).click();
+    (el(fixture, 'bar-2026-04-01') as HTMLElement).click();
     fixture.componentRef.setInput('view', viewOf([pay('2026-04-09', -1500, 'Shopping', 'Möbel')]));
     await fixture.whenStable();
     expect(text(fixture, 'review-month')).toBe('April 2026');
-    expect(text(fixture, 'review-left')).toBe('500 € mehr ausgegeben als eingenommen');
+    expect(text(fixture, 'figure-left')).toContain('Fehlbetrag');
+    expect(el(fixture, 'bar-2026-04-01')!.getAttribute('aria-label')).toBe('April 2026: 500 € zu wenig');
     expect(text(fixture, 'review-same')).toContain('drei volle Monate');
+    expect(el(fixture, 'review-all')!.getAttribute('href')).toBe('/finanzplan?ansicht=ausgaben&eintrag=2026-04');
   });
 });

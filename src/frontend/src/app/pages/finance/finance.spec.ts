@@ -165,7 +165,7 @@ describe('Finanzplan', () => {
     http.match(() => true);
     await showView(fixture, 'ausgaben');
     await click(fixture, 'all-months');
-    expect(text(fixture, 'saved-figure')).toBe('500 €');
+    expect(text(fixture, 'saved')).toContain('500 €');
     await unfold(fixture, 'spent-Saving');
     expect(text(fixture, 'saved')).toContain('auf „Zweitkonto“: gleicher Betrag am selben Tag');
   });
@@ -193,7 +193,7 @@ describe('Finanzplan', () => {
     expect(text(fixture, 'spending-title')).toBe('Juni 2026 (bisher)');
     expect(text(fixture, 'spending-figures')).toContain('120 €');
     expect(el(fixture, 'saving')).toBeNull();
-    expect(text(fixture, 'shares')).toContain('So verteilen sich deine Ausgaben');
+    expect(text(fixture, 'shares-of')).toBe('Anteil an den Ausgaben');
   });
 
   it('mit Bank bleibt nur der Hinweis auf weitere Konten und auf gestörte Verbindungen', async () => {
@@ -395,14 +395,12 @@ describe('Finanzplan', () => {
   it('nennt den nächsten Schritt und speichert Angaben zu Versicherungen', async () => {
     const { http, fixture } = await open(viewOf(steady(), MONTHS, { bankSince: '2025-01-01' }));
     expect(text(fixture, 'checkup-next')).toContain('Reicht meine Reserve?');
-    expect(el(fixture, 'checkup-next')!.querySelector('a')!.getAttribute('href')).toBe('/finanzplan?ansicht=reihenfolge');
+    expect(el(fixture, 'checkup-next')!.querySelector('a')!.getAttribute('href')).toBe('/finanzplan?ansicht=ziele');
     await showView(fixture, 'absichern');
     await click(fixture, 'cover-no');
     const saved = http.expectOne('/api/finance/advice/covers');
     expect(saved.request.body).toEqual({ kind: 'Liability', has: false });
     saved.flush(null);
-    await showView(fixture, 'bilanz');
-    expect(text(fixture, 'balance-net')).toBe('5.000 €');
     // Wie jemand anlegen soll, sagt der Finanzplan nicht, auch nicht über eine alte Adresse.
     await showView(fixture, 'anlegen');
     expect((fixture.nativeElement as HTMLElement).textContent).not.toMatch(/Deine Stufe|Wie lege ich an/);
@@ -439,20 +437,37 @@ describe('Finanzplan', () => {
     expect(el(fixture, 'hint-gone')).toBeNull();
   });
 
-  it('teilt sich in Unterseiten, deren Abschnitte offen stehen, und führt am Ende weiter', async () => {
+  it('hat vier Unterseiten, zeigt jede Auswertung nur einmal und führt am Ende weiter', async () => {
     const { fixture } = await open(viewOf(steady(), MONTHS, { bankSince: '2025-01-01' }));
+    const seen = (id: string) => el(fixture, id) !== null;
+    const sections = () => [...(fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid^="section-"] h2')].map((h) => h.textContent);
     expect(text(fixture, 'title')).toBe('Finanzplan');
-    // Ein einzelner Abschnitt wiederholt die Überschrift nicht.
-    expect(el(fixture, 'section-ueberblick')).toBeNull();
-    expect(el(fixture, 'bank-known')).not.toBeNull();
-    await showView(fixture, 'absichern');
-    expect(text(fixture, 'title')).toBe('Schulden und Schutz');
-    expect(text(fixture, 'section-bilanz')).toContain('Was gehört mir wirklich?');
-    expect(text(fixture, 'section-absichern')).toContain('Versicherungen und Schulden');
-    expect(el(fixture, 'balance-net')).not.toBeNull();
+    expect(sections()).toEqual(['Bin ich abgesichert?']);
+    expect([seen('bank-known'), seen('budget-bar'), seen('covers')]).toEqual([true, true, true]);
+    await showView(fixture, 'ausgaben');
+    expect([seen('spending'), seen('budget-bar'), seen('saving-rate')]).toEqual([true, false, false]);
+    // Alte Adressen finden ihren Abschnitt an der neuen Stelle.
+    await showView(fixture, 'reihenfolge');
+    expect(text(fixture, 'title')).toBe('Sparen und Ziele');
+    expect(sections().slice(0, 3)).toEqual(['Was lege ich zurück?', 'Was wäre möglich?', 'Wofür spare ich?']);
+    expect([seen('goals'), seen('budget-bar'), seen('covers')]).toEqual([true, false, false]);
     // Welche Banken zählen, steht nur dort, wo es um die Zahlen selbst geht.
     expect(el(fixture, 'bank-known')).toBeNull();
     expect(el(fixture, 'next-page')!.getAttribute('href')).toBe('/finanzplan?ansicht=monat');
+    await showView(fixture, 'bilanz');
+    expect(text(fixture, 'title')).toBe('Finanzplan');
+  });
+
+  it('zeigt die Sparrate mit und ohne erkannte feste Überweisung', async () => {
+    const month = { month: '2026-05-01', income: 2000, spent: 1700, left: 300, target: 400, level: 'Close' };
+    const standing = [{ accountId: null, name: 'Depot', since: '2026-03-01', perMonth: 450, kept: 400, bookedUntil: null, use: null }];
+    for (const s of [[], standing]) {
+      const saving = { percent: 20, eur: null, income: 2000, usual: 0.15, limit: 1600, months: [month], fixed: 0.3, drift: null, savesAfter: null, now: null, standing: s } as unknown as SpendingView['saving'];
+      const { fixture } = await open(viewOf(steady(), MONTHS, { bankSince: '2025-01-01', saving }));
+      await showView(fixture, 'sparrate');
+      expect([el(fixture, 'saving-rate') !== null, el(fixture, 'saving-now') !== null]).toEqual([true, true]);
+      TestBed.resetTestingModule();
+    }
   });
 
   it('zeigt den Rückblick und sagt ohne vollen Monat, dass noch Daten fehlen', async () => {

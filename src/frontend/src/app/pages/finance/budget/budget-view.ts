@@ -1,4 +1,4 @@
-import { BudgetView, GoalState } from '../../../core/api/finance-api';
+import { BudgetView, CostMakeup, GoalState } from '../../../core/api/finance-api';
 
 /** Volle Euro: Genauer ist eine Schätzung aus mehreren Monaten nicht. */
 export const euros = (v: number): string => `${(Math.round(v) || 0).toLocaleString('de-DE').replace('-', '−')} €`;
@@ -10,16 +10,24 @@ export const noticeable = (income: number | null | undefined): number => (income
 
 export interface BudgetPart { id: string; label: string; note: string; color: string; value: number; /** Breite im Balken in Prozent. */ width: number }
 
-/** Wohin das Einkommen geht. Reicht es nicht, füllen die Kosten den Balken allein. Leer, solange die Kosten nicht bekannt sind. */
-export function partsOf(b: BudgetView): BudgetPart[] {
+/** „etwa 2 Reisen und 1 Zahlung ab 200 € in 10 Monaten“. */
+function seldomText(m: CostMakeup): string {
+  const seldom = [m.trips ? `etwa ${m.trips === 1 ? '1 Reise' : m.trips + ' Reisen'}` : '', m.largeCount ? `${m.largeCount === 1 ? '1 Zahlung' : m.largeCount + ' Zahlungen'} ab ${euros(m.largeFrom)}` : ''].filter(Boolean).join(' und ');
+  return seldom ? `${seldom} in ${m.months} Monaten, gleichmäßig verteilt` : 'gleichmäßig auf die Monate verteilt';
+}
+
+/** Wohin das Einkommen geht, die einzige Stelle mit dieser Aufteilung. Reicht es nicht, füllen die Kosten den Balken allein. Leer, solange die Kosten nicht bekannt sind. */
+export function partsOf(b: BudgetView, saved = b.saving): BudgetPart[] {
   if (b.costs === null) return [];
   const free = Math.max(0, b.free ?? 0);
   const whole = b.costs + free;
+  const kept = Math.max(0, Math.min(saved, free));
   return [
     { id: 'fixed', label: 'Feste Kosten', note: 'Verträge und Abos, Jährliches auf den Monat verteilt', color: 'var(--ks-c1)', value: b.fixed! },
-    { id: 'everyday', label: 'Alltag', note: 'was du sonst in einem üblichen Monat ausgibst', color: 'var(--ks-c2)', value: b.everyday! },
-    { id: 'rare', label: 'Seltenes und Großes', note: 'Urlaub, Reparaturen und Ähnliches, verteilt auf die Monate', color: 'var(--ks-c4)', value: b.rare! },
-    { id: 'free', label: 'Frei', note: 'bleibt übrig', color: 'var(--ks-c3)', value: free },
+    { id: 'everyday', label: 'Alltag', note: 'was du sonst üblicherweise ausgibst', color: 'var(--ks-c2)', value: b.makeup ? b.makeup.everyday : b.everyday! },
+    { id: 'rare', label: 'Urlaub und Größeres', note: b.makeup ? seldomText(b.makeup) : 'gleichmäßig auf die Monate verteilt', color: 'var(--ks-c4)', value: b.makeup ? b.makeup.travel + b.makeup.large : b.rare! },
+    { id: 'kept', label: 'Zurückgelegt', note: 'auf eigene Konten überwiesen und dort geblieben', color: 'var(--ks-c3)', value: kept },
+    { id: 'free', label: 'Bleibt übrig', note: 'liegt noch auf deinem Konto', color: 'color-mix(in srgb, var(--ks-c3) 40%, var(--mat-sys-surface-container))', value: free - kept },
   ].filter((p) => p.value >= 0.5).map((p) => ({ ...p, width: whole > 0 ? (p.value / whole) * 100 : 0 }));
 }
 
