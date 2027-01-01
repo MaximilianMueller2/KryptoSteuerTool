@@ -3,12 +3,13 @@
   <p class="sub" i18n="@@market.newsIntro">Bitcoin, US-Notenbank und Aktienmarkt, letzte zwei Tage, Schlagzeilen im englischen Original.</p>
   @if (view().news.length > 0) {
     <ul>
-      @for (n of view().news; track n.url) {
-        <li><a [href]="n.url" target="_blank" rel="noopener noreferrer" lang="en">{{ n.title }}</a><span class="muted small">{{ n.source }}, {{ n.atUtc | date: 'dd.MM., HH:mm' }}</span></li>
+      @for (n of rows(); track n.url) {
+        <li data-testid="headline"><a [href]="n.url" target="_blank" rel="noopener noreferrer" lang="en">{{ n.title }}</a><p class="muted small"><span>{{ n.age }}</span><span>{{ n.source }}</span></p></li>
       }
     </ul>
+    @if (more() > 0) { <button matButton type="button" (click)="all.set(true)" data-testid="headlines-all"><ng-container i18n="@@x.all">Alle anzeigen</ng-container> ({{ view().news.length }})</button> }
   } @else {
     <p class="muted" i18n="@@market.noNews">Gerade gibt es keine Meldungen. Der Nachrichtendienst begrenzt die Zahl der Abfragen; die App versucht es in einigen Minuten erneut.</p>
   }
-  <p class="muted small"><ng-container i18n="@@btc.source">Quelle:</ng-container>&ngsp;<a href="https://www.gdeltproject.org/" target="_blank" rel="noopener noreferrer">GDELT Project</a></p>
+  <p class="source muted small"><ng-container i18n="@@btc.source">Quelle:</ng-container>&ngsp;<a href="https://www.gdeltproject.org/" target="_blank" rel="noopener noreferrer">GDELT Project</a></p>
 </section>

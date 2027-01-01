@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { el, setup, showView } from '../../../testing';
+import { PageViews } from '../page-views';
 import { ViewTabs } from './view-tabs';
 
 const VIEWS = [{ id: 'eins', label: 'Eins', question: 'Was ist eins?' }, { id: 'zwei', label: 'Zwei', tone: 'good' as const }];
@@ -20,10 +21,10 @@ describe('ViewTabs', () => {
     expect(el(fixture, 'view-eins')!.getAttribute('aria-current')).toBe('page');
     expect(el(fixture, 'view-zwei')!.getAttribute('aria-current')).toBeNull();
     expect(el(fixture, 'view-zwei')!.querySelector('.dot.good')).not.toBeNull();
-    expect(el(fixture, 'view-question')!.textContent).toBe('Was ist eins?');
-    fixture.componentRef.setInput('current', 'zwei');
-    fixture.detectChanges();
-    expect(el(fixture, 'view-question')).toBeNull();
+    expect(el(fixture, 'view-eins')!.getAttribute('title')).toBe('Was ist eins?');
+    expect(TestBed.inject(PageViews).shown()).toEqual(VIEWS);
+    fixture.destroy();
+    expect(TestBed.inject(PageViews).shown()).toEqual([]);
   });
 
   it('hält die Ansicht in der Adresse und lässt andere Angaben dort stehen', async () => {

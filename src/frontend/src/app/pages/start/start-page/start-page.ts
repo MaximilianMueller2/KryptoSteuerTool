@@ -8,6 +8,7 @@ import { MarketApi, WorldsView } from '../../../core/api/market-api';
 import { Balances, FilingListItem, Holding, ProfileOverview } from '../../../core/api/models';
 import { WealthApi, WealthHistoryView, WealthView } from '../../../core/api/wealth-api';
 import { FreshnessStore } from '../../../core/freshness/freshness-store';
+import { PageInfo } from '../../../core/navigation/page-info/page-info';
 import { followUp } from '../../../core/live/follow-up';
 import { LIVE_MS, LivePrices, LivePricesApi } from '../../../core/live/live-prices';
 import { poll } from '../../../core/live/poll';
@@ -39,7 +40,7 @@ const BESIDE_ROWS = 4;
 /** Startseite: das Wichtigste aus allen Bereichen auf einen Blick. Jede Kachel führt zu ihren Einzelheiten; ohne Daten steht hier der Einstieg. */
 @Component({
   selector: 'ks-start-page',
-  imports: [MatIconModule, RouterLink, AccountsTile, BatchImport, FinanceTile, MarketTile, NewsTile, TaxFreeTile, TaxTile, Todo, WealthTile],
+  imports: [PageInfo, MatIconModule, RouterLink, AccountsTile, BatchImport, FinanceTile, MarketTile, NewsTile, TaxFreeTile, TaxTile, Todo, WealthTile],
   templateUrl: './start-page.html',
   styleUrl: './start-page.scss',
 })

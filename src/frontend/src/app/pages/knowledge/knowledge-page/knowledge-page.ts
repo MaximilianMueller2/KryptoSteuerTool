@@ -11,12 +11,13 @@ import { followUp } from '../../../core/live/follow-up';
 import { remembered } from '../../../core/live/remembered';
 import { NextPage } from '../../../core/navigation/next-page/next-page';
 import { CLASSES, linesOf, percent, rowsOf, times } from '../knowledge-view';
+import { PageInfo } from '../../../core/navigation/page-info/page-info';
 
 const PATIENCE = 20;
 const month = new Intl.DateTimeFormat('de-DE', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 /** Was Anlageklassen früher brachten und wie tief sie fielen, für jeden Leser gleich. Die Seite kennt keine eigenen Daten, wählt nichts vor und empfiehlt nichts. */
-@Component({ selector: 'ks-knowledge-page', imports: [Alert, MatButtonModule, MatIconModule, MatProgressBarModule, NextPage, TimeChart], templateUrl: './knowledge-page.html', styleUrl: './knowledge-page.scss' })
+@Component({ selector: 'ks-knowledge-page', imports: [PageInfo, Alert, MatButtonModule, MatIconModule, MatProgressBarModule, NextPage, TimeChart], templateUrl: './knowledge-page.html', styleUrl: './knowledge-page.scss' })
 export class KnowledgePage {
   private readonly api = inject(KnowledgeApi);
   protected readonly view = remembered<KnowledgeView>('knowledge');

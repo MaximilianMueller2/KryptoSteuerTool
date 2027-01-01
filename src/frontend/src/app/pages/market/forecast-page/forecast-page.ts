@@ -35,6 +35,7 @@ import { ForecastFactors } from '../forecast-factors/forecast-factors';
 import { PriceOutlook } from '../price-outlook/price-outlook';
 import { PriceRanges, rangesOf } from '../price-ranges/price-ranges';
 import { WaveScenarios } from '../wave-scenarios/wave-scenarios';
+import { PageInfo } from '../../../core/navigation/page-info/page-info';
 
 /** Abstand der Nachfragen, solange das Backend noch mit neuen Kursen rechnet. */
 const FOLLOW_MS = 1_500;
@@ -44,7 +45,7 @@ const MOST_MS = 10_000;
 /** Prognose: Szenarien nach Elliott, Hoch und Tief des Zyklus, Kursspannen, Boden- und Top-Zonen und Muster, jeweils mit der bisherigen Trefferquote; auf Wunsch prüft und korrigiert eine KI die Spannen. */
 @Component({
   selector: 'ks-forecast-page',
-  imports: [AiForecast, BuyZones, ChartOutlook, ClearSignals, CoinNotes, CycleStages, ForecastFactors, ForecastGlance, ForecastRecord, GrindPhases, LevelChances, LiquidationTargets, MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressBarModule, NewsOutlook, NextPage, PriceBoxes, PriceDrivers, PriceOutlook, PriceRanges, RouterLink, ValuePick, ViewPart, ViewTabs, WaveScenarios],
+  imports: [PageInfo, AiForecast, BuyZones, ChartOutlook, ClearSignals, CoinNotes, CycleStages, ForecastFactors, ForecastGlance, ForecastRecord, GrindPhases, LevelChances, LiquidationTargets, MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressBarModule, NewsOutlook, NextPage, PriceBoxes, PriceDrivers, PriceOutlook, PriceRanges, RouterLink, ValuePick, ViewPart, ViewTabs, WaveScenarios],
   templateUrl: './forecast-page.html',
   styleUrl: './forecast-page.scss',
 })

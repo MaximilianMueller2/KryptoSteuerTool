@@ -1,6 +1,5 @@
 <header class="page-head">
-  <h1 i18n="@@overview.title">Alle Märkte</h1>
-  <p i18n="@@overview.intro">Wie stehen Krypto, Aktien und Rohstoffe gerade? Keine Anlageempfehlung.</p>
+  <div class="title"><h1 i18n="@@overview.title">Alle Märkte</h1><ks-page-info [views]="true"><ng-container i18n="@@overview.intro">Wie stehen Krypto, Aktien und Rohstoffe gerade? Keine Anlageempfehlung.</ng-container><ks-market-words [coins]="true" /></ks-page-info></div>
 </header>
 
 <ks-market-status [view]="view()" [failed]="failed()" (retry)="refresh()" />
@@ -11,7 +10,6 @@
   } @else if (ready()) {
     <div class="chart-head end"><ks-chart-style /></div>
     <div class="cards">@for (c of classes; track c.id) { <ks-class-card [kind]="c" [worlds]="v.worlds" /> }</div>
-    <ks-market-words class="words" [coins]="true" />
     <ks-market-bars [worlds]="v.worlds" />
     <details class="panel">
       <summary i18n="@@overview.how">Wie entsteht die Einschätzung?</summary>

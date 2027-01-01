@@ -155,7 +155,9 @@ describe('Finanzplan', () => {
     const view = viewOf([...steady(), pay('2026-05-05', -500, 'Saving', null, { move })], MONTHS, { bankSince: '2025-01-01', main: { accountId: 'a', chosen: false, banks: ['a', 'b'] } });
     const { http, fixture } = await open(view, [giro, joint], [{ accountId: 'a' }, { accountId: 'b' }]);
     expect(text(fixture, 'main-account')).toContain('Giro Beispiel (erkannt)');
-    expect(text(fixture, 'main-account')).toContain('zählt als gespart');
+    el(fixture, 'main-account')!.querySelector<HTMLElement>('[data-testid="page-info"]')!.click();
+    await fixture.whenStable();
+    expect(document.querySelector('[data-testid="page-info-text"]')!.textContent).toContain('zählt als gespart');
     (el(fixture, 'main-select')!.querySelector('.mat-mdc-select-trigger') as HTMLElement).click();
     await fixture.whenStable();
     ([...document.querySelectorAll('mat-option')].find((o) => o.textContent!.includes('Zweitkonto')) as HTMLElement).click();
@@ -173,7 +175,7 @@ describe('Finanzplan', () => {
 
   it('nennt ein einziges Bankkonto nur, statt eine Wahl anzubieten', async () => {
     const { fixture } = await open(viewOf(steady(), MONTHS, { bankSince: '2025-01-01', main: { accountId: 'a', chosen: false, banks: ['a'] } }), [account('a', 'Bank', 'Giro Beispiel')], [{ accountId: 'a' }]);
-    expect(text(fixture, 'main-account')).toContain('Dein Hauptkonto: Giro Beispiel.');
+    expect(text(fixture, 'main-account')).toMatch(/Dein Hauptkonto.*Giro Beispiel$/);
     expect(el(fixture, 'main-select')).toBeNull();
   });
 
@@ -208,7 +210,7 @@ describe('Finanzplan', () => {
 
   it('nennt die Bank auch dann, wenn die Verbindung getrennt ist und nur ihre Umsätze noch da sind', async () => {
     const { fixture } = await open(viewOf(steady(), MONTHS, { bankSince: '2025-01-01', main: { accountId: 'g', chosen: false, banks: ['g'] } }), [account('g', 'Bank', 'Giro'), account('t', 'Bank', 'Tagesgeld')]);
-    expect(text(fixture, 'bank-known')).toMatch(/Aus:\s*Giro\./);
+    expect(text(fixture, 'bank-known')).toMatch(/Bankkonten.*Giro$/);
     // Sie soll wieder verbunden werden, statt als „weiteres Konto“ zu gelten; das zweite Konto bleibt der nächste Schritt.
     expect(text(fixture, 'bank-cut')).toContain('Giro ist nicht mehr verbunden');
     expect(text(fixture, 'connect')).toBe('Tagesgeld verbinden');

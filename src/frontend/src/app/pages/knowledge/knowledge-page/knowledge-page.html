@@ -1,6 +1,5 @@
 <header class="page-head">
-  <h1 i18n="@@knowledge.title">Geldanlage verstehen</h1>
-  <p i18n="@@knowledge.lead">Was Aktien, Anleihen, Gold und Tagesgeld früher brachten und wie tief sie fielen.</p>
+  <div class="title"><h1 i18n="@@knowledge.title">Geldanlage verstehen</h1><ks-page-info [views]="true"><ng-container i18n="@@knowledge.lead">Was Aktien, Anleihen, Gold und Tagesgeld früher brachten und wie tief sie fielen.</ng-container></ks-page-info></div>
 </header>
 <p class="same" data-testid="knowledge-same"><mat-icon aria-hidden="true">groups</mat-icon><span i18n="@@knowledge.same">Diese Seite ist für alle gleich. Sie kennt deine Zahlen nicht und empfiehlt dir nichts: weder eine Mischung noch einen Zeitpunkt.</span></p>
 @if (error(); as e) { <ks-alert data-testid="error" (closed)="error.set(null)">{{ e }}</ks-alert> }

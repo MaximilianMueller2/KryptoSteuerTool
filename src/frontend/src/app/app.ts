@@ -17,13 +17,14 @@ import { AccountsButton } from './core/navigation/accounts-button/accounts-butto
 import { areaOf, classOf, classTargets, currentTab, tabTargets } from './core/navigation/areas';
 import { Crumbs } from './core/navigation/crumbs/crumbs';
 import { scrollToSection } from './core/navigation/scroll-to';
+import { MarketFoot } from './core/market-foot/market-foot';
 import { NavMenu } from './core/navigation/nav-menu/nav-menu';
 import { SearchButton } from './core/search/search-button/search-button';
 import { SettingsMenu } from './core/settings/settings-menu/settings-menu';
 
 @Component({
   selector: 'ks-root',
-  imports: [AccountsButton, AiButton, Alert, RouterOutlet, RouterLink, MatToolbarModule, MatButtonModule, MatIconModule, Brand, Crumbs, NavMenu, SearchButton, SettingsMenu],
+  imports: [AccountsButton, AiButton, Alert, RouterOutlet, RouterLink, MatToolbarModule, MatButtonModule, MatIconModule, Brand, Crumbs, MarketFoot, NavMenu, SearchButton, SettingsMenu],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

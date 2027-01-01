@@ -57,7 +57,7 @@
       <li i18n="@@equity.how4">Die Schwankung kommt aus Terminkontrakten bei OKX oder aus Kursen, die die App selbst aufzeichnet.</li>
     </ul>
     @if (until(); as d) { <p class="muted small">Zahlen bis {{ d }}.@if (s.cik) { &ngsp;<a [href]="'https://www.sec.gov/edgar/browse/?CIK=' + s.cik" target="_blank" rel="noopener noreferrer" i18n="@@equity.filings">Alle Meldungen bei der SEC</a> }</p> }
-    <p class="muted small" i18n="@@equity.note">Keine Anlageempfehlung. Zählt nicht für die Steuer. An eine KI geht nur etwas, wenn du oben eine Prüfung startest.</p>
+    <p class="page-note" i18n="@@equity.note">Keine Anlageempfehlung. Zählt nicht für die Steuer. An eine KI geht nur etwas, wenn du oben eine Prüfung startest.</p>
   </details>
   <ks-next-page link="/markt/aktien/check" label="Andere Aktie prüfen" i18n-label="@@next.equities" about="Suche nach Name oder Kürzel" i18n-about="@@next.equitiesAbout" />
 } @else if (state() === 'loading') {

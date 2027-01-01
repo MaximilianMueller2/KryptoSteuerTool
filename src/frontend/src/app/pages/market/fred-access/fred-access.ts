@@ -6,12 +6,11 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { Alert } from '../../../core/alert/alert';
-import { FRED, FredApi, FredStatus } from '../../../core/api/fred-api';
+import { FRED, FredApi } from '../../../core/api/fred-api';
 import { errorMessage } from '../../../core/api/ks-api';
 import { MarketSource } from '../../../core/api/market-api';
-import { remembered } from '../../../core/live/remembered';
 
-/** Hinweis, wenn die Daten der US-Notenbank ausbleiben, samt Einrichtung des kostenlosen Schlüssels. Mit Schlüssel der vorgeschriebene Hinweis von FRED. */
+/** Hinweis, wenn die Daten der US-Notenbank ausbleiben, samt Einrichtung des kostenlosen Schlüssels. Der vorgeschriebene Hinweis von FRED steht am Fuß der Seite (`MarketFoot`). */
 @Component({
   selector: 'ks-fred-access',
   imports: [Alert, DatePipe, NgTemplateOutlet, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule],
@@ -27,7 +26,7 @@ export class FredAccess {
 
   protected readonly used = computed(() => this.sources().some((s) => s.provider === FRED));
   protected readonly failing = computed(() => this.sources().some((s) => s.provider === FRED && s.error));
-  protected readonly status = remembered<FredStatus>('fred');
+  protected readonly status = this.api.state;
   protected readonly key = signal('');
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -42,21 +41,17 @@ export class FredAccess {
   }
 
   protected save(): void {
-    this.run(this.api.saveKey(this.key().trim()), true);
+    this.run(this.api.saveKey(this.key().trim()));
   }
 
-  protected remove(): void {
-    if (confirm('Schlüssel für FRED entfernen? Danach lädt die App diese Daten nur noch eingeschränkt.')) this.run(this.api.removeKey(), false);
-  }
-
-  private run(action: ReturnType<FredApi['saveKey']>, saved: boolean): void {
+  private run(action: ReturnType<FredApi['saveKey']>): void {
     this.busy.set(true);
     this.error.set(null);
     action.subscribe({
       next: () => {
         this.key.set('');
         this.busy.set(false);
-        this.saved.set(saved);
+        this.saved.set(true);
         this.load();
         this.changed.emit();
       },
@@ -68,6 +63,6 @@ export class FredAccess {
   }
 
   private load(): void {
-    this.api.status().subscribe({ next: (s) => this.status.set(s), error: () => undefined });
+    this.api.status().subscribe({ error: () => undefined });
   }
 }

@@ -10,11 +10,12 @@ import { OverviewStore } from '../../core/stores/overview-store';
 import { FilingListItem, ProfileOverview } from '../../core/api/models';
 import { FilingCard } from './filing-card/filing-card';
 import { TaxStep, taxSteps } from './tax-steps';
+import { PageInfo } from '../../core/navigation/page-info/page-info';
 
 /** Steuer-Übersicht: führt für ein Steuerjahr durch die drei Schritte und hebt den nächsten hervor; darunter die gespeicherten Krypto-Reports. */
 @Component({
   selector: 'ks-tax-overview',
-  imports: [Alert, RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, FilingCard, StaleNotice],
+  imports: [PageInfo, Alert, RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, FilingCard, StaleNotice],
   templateUrl: './tax-overview.html',
   styleUrl: './tax-overview.scss',
 })

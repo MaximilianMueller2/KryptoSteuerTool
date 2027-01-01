@@ -10,23 +10,26 @@
       <a matButton routerLink="/konten" [queryParams]="{ konto: b.id }" i18n="@@bankStep.again">Wieder verbinden</a></div>
   }
   @if (!brief()) {
-  <p class="muted small" data-testid="bank-known"><ng-container i18n="@@bankStep.from">Aus:</ng-container>&ngsp;{{ names() }}. <ng-container i18n="@@bankStep.more">Hast du weitere Bankkonten? Erst mit allen stimmt die Rechnung.</ng-container>&ngsp;
-    @if (unconnected(); as u) { <a routerLink="/konten" [queryParams]="{ konto: u.id }" data-testid="connect">{{ u.name }} verbinden</a> } @else { <a routerLink="/konten" [queryParams]="{ art: 'bank' }" data-testid="connect" i18n="@@bankStep.another">Weiteres Konto verbinden</a> }</p>
-  @if (main(); as m) {
-    <div class="main" data-testid="main-account">
-      @if (choices().length > 1) {
-        <mat-form-field subscriptSizing="dynamic">
-          <mat-label i18n="@@bankStep.main">Dein Hauptkonto</mat-label>
-          <mat-select [value]="m.chosen ? m.accountId : AUTO" [disabled]="busy()" (selectionChange)="mainChosen.emit($event.value === AUTO ? null : $event.value)" data-testid="main-select">
-            <mat-select-trigger>{{ mainName() }}{{ m.chosen ? '' : ' (erkannt)' }}</mat-select-trigger>
-            <mat-option [value]="AUTO" i18n="@@bankStep.auto">Automatisch erkennen</mat-option>
-            @for (c of choices(); track c.id) { <mat-option [value]="c.id">{{ c.name }}</mat-option> }
-          </mat-select>
-        </mat-form-field>
-      }
-      <p class="muted small">@if (choices().length > 1) {<ng-container i18n="@@bankStep.mainWhy">Hier kommt dein Gehalt an.</ng-container>&ngsp;} @else {<ng-container i18n="@@bankStep.mainOnly">Dein Hauptkonto:</ng-container>&ngsp;{{ mainName() }}.&ngsp;}<ng-container i18n="@@bankStep.mainSaved">Was von dort auf ein anderes eigenes Konto geht, zählt als gespart. Ein Konto, von dem du auch bezahlst, etwa ein gemeinsames Haushaltskonto, gehört dazu und nicht zum Sparen.</ng-container></p>
-    </div>
-  }
+    <section class="panel basis" aria-label="Grundlage" i18n-aria-label="@@bankStep.basis">
+      <dl>
+        <div data-testid="bank-known"><dt><ng-container i18n="@@bankStep.banks">Bankkonten</ng-container><ks-page-info><ng-container i18n="@@bankStep.more">Hast du weitere Bankkonten? Erst mit allen stimmt die Rechnung.</ng-container></ks-page-info></dt><dd>{{ names() || 'Umsätze liegen vor' }}</dd></div>
+        @if (main(); as m) {
+          <div data-testid="main-account">
+            <dt><ng-container i18n="@@bankStep.main">Dein Hauptkonto</ng-container><ks-page-info><ng-container i18n="@@bankStep.mainWhy">Hier kommt dein Gehalt an.</ng-container>&ngsp;<ng-container i18n="@@bankStep.mainSaved">Was von dort auf ein anderes eigenes Konto geht, zählt als gespart. Ein Konto, von dem du auch bezahlst, etwa ein gemeinsames Haushaltskonto, gehört dazu und nicht zum Sparen.</ng-container></ks-page-info></dt>
+            @if (choices().length > 1) {
+              <dd><mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-select [value]="m.chosen ? m.accountId : AUTO" [disabled]="busy()" (selectionChange)="mainChosen.emit($event.value === AUTO ? null : $event.value)" aria-label="Dein Hauptkonto" i18n-aria-label="@@bankStep.main" data-testid="main-select">
+                  <mat-select-trigger>{{ mainName() }}{{ m.chosen ? '' : ' (erkannt)' }}</mat-select-trigger>
+                  <mat-option [value]="AUTO" i18n="@@bankStep.auto">Automatisch erkennen</mat-option>
+                  @for (c of choices(); track c.id) { <mat-option [value]="c.id">{{ c.name }}</mat-option> }
+                </mat-select>
+              </mat-form-field></dd>
+            } @else { <dd>{{ mainName() }}</dd> }
+          </div>
+        }
+      </dl>
+      @if (unconnected(); as u) { <a matButton="outlined" routerLink="/konten" [queryParams]="{ konto: u.id }" data-testid="connect">{{ u.name }} verbinden</a> } @else { <a matButton="outlined" routerLink="/konten" [queryParams]="{ art: 'bank' }" data-testid="connect" i18n="@@bankStep.another">Weiteres Konto verbinden</a> }
+    </section>
   }
 } @else if (waiting()) {
   <div class="banner info" role="status" data-testid="bank-waiting"><mat-icon>hourglass_top</mat-icon><span class="grow" i18n="@@bankStep.waiting">Dein Bankkonto ist verbunden. Sobald die ersten Umsätze da sind, stehen sie hier.</span></div>

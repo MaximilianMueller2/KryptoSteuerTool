@@ -13,6 +13,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { Alert } from '../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../core/api/ks-api';
 import { ProfileCard, ProfileOverview, ReturnListItem } from '../../../core/api/models';
+import { PageInfo } from '../../../core/navigation/page-info/page-info';
 
 /** Das letzte abgeschlossene Jahr; das laufende steht nur als Vorschau zur Wahl. */
 const lastFullYear = (d: ProfileOverview): number => d.years[1] ?? d.years[0];
@@ -20,7 +21,7 @@ const lastFullYear = (d: ProfileOverview): number => d.years[1] ?? d.years[0];
 /** Reiter „Steuererklärung“: je Person oder Unternehmen eine Karte mit Steuer-ID, Konten und den Steuererklärungen je Jahr. */
 @Component({
   selector: 'ks-profiles-page',
-  imports: [Alert, DatePipe, DecimalPipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, MatSelectModule],
+  imports: [PageInfo, Alert, DatePipe, DecimalPipe, FormsModule, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, MatSelectModule],
   templateUrl: './profiles-page.html',
   styleUrl: './profiles-page.scss',
 })

@@ -11,11 +11,12 @@ import { EquitiesApi, EquityList } from '../../../core/api/equities-api';
 import { NextPage } from '../../../core/navigation/next-page/next-page';
 import { ProviderLogo } from '../../accounts/provider-logo/provider-logo';
 import { SecAccess } from '../sec-access/sec-access';
+import { PageInfo } from '../../../core/navigation/page-info/page-info';
 
 /** Aktien nachschlagen: Suche über alle Fondsdateien. Für alle gleich; die Firmen im eigenen Depot stehen unter „Vermögen“. */
 @Component({
   selector: 'ks-equities-page',
-  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, NextPage, ProviderLogo, RouterLink, SecAccess],
+  imports: [PageInfo, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, NextPage, ProviderLogo, RouterLink, SecAccess],
   templateUrl: './equities-page.html',
   styleUrl: './equities-page.scss',
 })
