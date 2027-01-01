@@ -1,11 +1,1 @@
-summary { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; }
-summary::-webkit-details-marker { display: none; }
-summary mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
-.action { color: var(--mat-sys-primary); font: var(--mat-sys-label-large); }
-details[open] .action { display: none; }
-details[open] summary { margin-bottom: 12px; }
 p { max-width: 80ch; }
-ol { margin: 0 0 16px; padding-left: 20px; }
-li { padding: 4px 0; max-width: 80ch; }
-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-mat-form-field { flex: 1 1 280px; max-width: 520px; }

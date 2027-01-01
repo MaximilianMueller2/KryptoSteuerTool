@@ -179,7 +179,8 @@ export class ConnectWindow {
     this.data.changed(null);
   }
 
-  protected close(): void {
+  /** Auch für die Taste Escape. */
+  close(): void {
     this.dialog.close();
   }
 

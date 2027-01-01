@@ -1,4 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MatDialogRef } from '@angular/material/dialog';
+import { NEVER } from 'rxjs';
 import { el, setup, text } from '../../../testing';
 import { AiProvider } from '../../api/ai-api';
 import { AiConsent } from '../../api/money-ai-api';
@@ -12,25 +14,18 @@ const given: AiConsent = { provider: 'gemini', version: 4, givenAtUtc: '2026-12-
 
 describe('Fenster „KI“', () => {
   function open(hasKey = false, retired = false) {
-    const { http, create } = setup(AiSheet);
+    const close = vi.fn();
+    const { http, create } = setup(AiSheet, [{ provide: MatDialogRef, useValue: { close, afterClosed: () => NEVER } }]);
     const fixture = create();
     http.expectOne('/api/ai/providers').flush(list(hasKey, retired));
     http.expectOne('/api/finance/ai').flush(money());
     fixture.detectChanges();
-    return { http, fixture };
+    return { http, fixture, close };
   }
   const click = (f: ComponentFixture<unknown>, id: string, inner = '') => {
     (inner ? el(f, id)!.querySelector<HTMLElement>(inner)! : el(f, id)!).click();
     f.detectChanges();
   };
-  async function enterKey(f: ComponentFixture<unknown>, key: string) {
-    await f.whenStable();
-    const field = el(f, 'ai-key') as HTMLInputElement;
-    field.value = key;
-    field.dispatchEvent(new Event('input'));
-    f.detectChanges();
-    click(f, 'save-key');
-  }
   const ticked = (f: ComponentFixture<unknown>) => el(f, 'consent-agree')!.querySelector('input')!.checked;
 
   it('nennt alle Stellen, an denen die KI hilft, mit einem Weg dorthin', () => {
@@ -41,35 +36,16 @@ describe('Fenster „KI“', () => {
     ]);
   });
 
-  it('schaltet mit einem Knopf alles ein: Schlüssel und, nur mit eigenem Häkchen, die eigenen Finanzen', async () => {
-    const { http, fixture } = open();
-    const told = vi.fn();
-    TestBed.inject(AiStore).changed.subscribe(told);
-    expect(ticked(fixture)).toBe(false);
-    expect(text(fixture, 'consent-keeps')).toContain('Google');
-    click(fixture, 'consent-agree', 'input');
-    await enterKey(fixture, 'AIza-erfunden');
-    expect(text(fixture, 'ai-sheet')).not.toContain('Eingeschaltet');
-    http.expectNone('/api/finance/ai/consent');
-    http.expectOne((r) => r.method === 'PUT' && r.url === '/api/ai/gemini/key').flush(null);
-    http.expectOne('/api/finance/ai').flush(money());
-    const put = http.expectOne('/api/finance/ai/consent');
-    expect(put.request.body).toEqual({ provider: 'gemini', terms: 4, agreed: true });
-    put.flush(null);
-    http.expectOne('/api/finance/ai').flush(money(given));
-    fixture.detectChanges();
-    expect(text(fixture, 'ai-on')).toContain('Gemini');
-    expect(text(fixture, 'ai-finance-on')).toContain('31.12.2026');
-    expect(told).toHaveBeenCalledTimes(2);
+  it('führt mit einem Knopf zu den Schritten und schließt sich dafür', () => {
+    const { fixture, close } = open();
+    expect(el(fixture, 'ai-on')).toBeNull();
+    click(fixture, 'ai-start');
+    expect(close).toHaveBeenCalledOnce();
   });
 
-  it('lässt die eigenen Finanzen ohne Häkchen aus; später geht es mit einem Klick, und es lässt sich widerrufen', async () => {
-    const { http, fixture } = open();
-    await enterKey(fixture, 'AIza-erfunden');
-    http.expectOne('/api/ai/gemini/key').flush(null);
-    http.expectOne('/api/finance/ai').flush(money());
-    http.expectNone('/api/finance/ai/consent');
-    fixture.detectChanges();
+  it('erlaubt die eigenen Finanzen nur mit eigenem Häkchen, auch später, und es lässt sich widerrufen', () => {
+    const { http, fixture } = open(true);
+    expect(ticked(fixture)).toBe(false);
     expect((el(fixture, 'ai-agree') as HTMLButtonElement).disabled).toBe(true);
     click(fixture, 'consent-agree', 'input');
     click(fixture, 'ai-agree');
@@ -86,17 +62,6 @@ describe('Fenster „KI“', () => {
     fixture.detectChanges();
     expect(ticked(fixture)).toBe(false);
     ask.mockRestore();
-  });
-
-  it('meldet einen abgelehnten Schlüssel und bleibt aus', async () => {
-    const { http, fixture } = open();
-    click(fixture, 'consent-agree', 'input');
-    await enterKey(fixture, 'falsch');
-    http.expectOne('/api/ai/gemini/key').flush({ detail: 'Nicht angenommen.' }, { status: 400, statusText: 'x' });
-    fixture.detectChanges();
-    expect(text(fixture, 'key-error')).toContain('Nicht angenommen.');
-    http.expectNone('/api/finance/ai/consent');
-    expect(el(fixture, 'ai-on')).toBeNull();
   });
 
   it('zeigt den genauen Text erst auf Wunsch', () => {
@@ -120,7 +85,7 @@ describe('Fenster „KI“', () => {
     http.expectOne('/api/finance/ai').flush(money());
     fixture.detectChanges();
     expect(TestBed.inject(AiStore).active()).toBeNull();
-    expect(el(fixture, 'save-key')).not.toBeNull();
+    expect(el(fixture, 'ai-start')).not.toBeNull();
     ask.mockRestore();
   });
 

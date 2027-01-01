@@ -11,12 +11,9 @@ ul { list-style: none; margin: 0; padding: 0; }
 .row strong { flex: 1 1 auto; font: var(--mat-sys-title-medium); }
 .state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
 .finance { margin: 16px 0; padding: 0 16px 16px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 12px; }
-.finance h3, .allow h3 { margin: 12px 0 4px; }
-.finance p, .allow p { margin: 0 0 8px; }
+.finance h3 { margin: 12px 0 4px; }
+.finance p { margin: 0 0 8px; }
 .finance .row > span { flex: 1 1 auto; }
-.allow { padding-top: 4px; }
-.fixed { display: flex; gap: 14px; align-items: flex-start; }
-.fixed mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
 .uses { margin-bottom: 16px; }
 .uses a { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 8px 0; color: inherit; text-decoration: none; border-radius: 8px; }
 .uses a:hover strong { color: var(--mat-sys-primary); }

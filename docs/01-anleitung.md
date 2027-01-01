@@ -393,5 +393,5 @@ Für andere Coins suchst du das Kürzel und siehst die Kurzbeschreibung von Coin
 | „Nicht erreichbar: …“ beim Prüfen | Keine Verbindung zu dieser Kursquelle; Internet prüfen und „Erneut versuchen“ |
 | Ein Konto ist doppelt da | Im Reiter **Konten** das leere Konto löschen |
 | „Ein Teil der Daten ist nicht von heute“ | Eine oder mehrere Datenquellen antworten nicht; aufklappen zeigt, welche. Bis dahin gilt der letzte gespeicherte Stand, meist reicht „Erneut versuchen“ nach ein paar Minuten |
-| „Zins- und Notenbankdaten werden gerade nicht aktualisiert“ | FRED bremst Programme ohne Anmeldung aus. „Einrichten“ öffnen und den kostenlosen Schlüssel hinterlegen; bis dahin gilt der letzte gespeicherte Stand |
+| „Zins- und Notenbankdaten werden gerade nicht aktualisiert“ | FRED bremst Programme ohne Anmeldung aus. Auf „Einrichten“ klicken und den zwei Schritten folgen; bis dahin gilt der letzte gespeicherte Stand |
 | Futures-Summe 0 € | EUR-Kurse fehlen: „Krypto prüfen“, Schritt „Prüfen“ |

@@ -1,4 +1,4 @@
-<header><h2>{{ store.active() ? 'KI' : 'KI einschalten' }}</h2><button matIconButton type="button" mat-dialog-close aria-label="Schließen" i18n-aria-label="@@aiSheet.close" data-testid="ai-close"><mat-icon>close</mat-icon></button></header>
+<header><h2>KI</h2><button matIconButton type="button" mat-dialog-close aria-label="Schließen" i18n-aria-label="@@aiSheet.close" data-testid="ai-close"><mat-icon>close</mat-icon></button></header>
 <div class="body" data-testid="ai-sheet">
   @if (error(); as e) { <ks-alert data-testid="ai-sheet-error" (closed)="error.set(null)">{{ e }}</ks-alert> }
   @if (store.providers()) {
@@ -23,13 +23,7 @@
       }
     } @else {
       <p i18n="@@aiSheet.intro">Einmal einschalten, dann hilft die KI überall in der App. Das ist freiwillig, alles andere funktioniert auch ohne.</p>
-      <ks-ai-key action="KI einschalten" (saved)="agreeIfTicked()">
-        <div class="allow">
-          <h3 i18n="@@aiSheet.may">Was darf sie?</h3>
-          <p class="fixed"><mat-icon aria-hidden="true">check</mat-icon><span i18n="@@aiSheet.market">Märkte: öffentliche Kurse und Meldungen prüfen. Über dich erfährt sie dabei nichts.</span></p>
-          @if (finance()) { <ks-ai-consent [(agreed)]="agreed" /> }
-        </div>
-      </ks-ai-key>
+      <button matButton="filled" type="button" (click)="setUp()" data-testid="ai-start" i18n="@@ai.enable">KI einschalten</button>
     }
   }
   <h3 i18n="@@aiSheet.uses">Wobei sie hilft</h3>

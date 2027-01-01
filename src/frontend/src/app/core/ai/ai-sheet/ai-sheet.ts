@@ -1,8 +1,8 @@
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, EnvironmentInjector, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
-import { MatDialogModule } from '@angular/material/dialog';
+import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { Params, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
@@ -11,8 +11,8 @@ import { AiProvider } from '../../api/ai-api';
 import { errorMessage } from '../../api/ks-api';
 import { MoneyAiApi, MoneyAiView } from '../../api/money-ai-api';
 import { AiConsentChoice } from '../ai-consent/ai-consent';
-import { AiKey } from '../ai-key/ai-key';
 import { AiStore, removeQuestion } from '../ai-store';
+import { setUpAi } from '../show-ai';
 
 /** Wo die KI hilft. Neue Stellen hier eintragen, damit man sie findet. */
 export const AI_USES: { title: string; about: string; link: string; query: Params }[] = [
@@ -28,13 +28,16 @@ export const AI_USES: { title: string; about: string; link: string; query: Param
 /** Die eine Stelle, an der man die KI ein- und ausschaltet, samt allem, wofür die App sie nutzt. */
 @Component({
   selector: 'ks-ai-sheet',
-  imports: [AiConsentChoice, AiKey, Alert, DatePipe, MatButtonModule, MatDialogModule, MatIconModule, RouterLink],
+  imports: [AiConsentChoice, Alert, DatePipe, MatButtonModule, MatDialogModule, MatIconModule, RouterLink],
   templateUrl: './ai-sheet.html',
   styleUrl: './ai-sheet.scss',
 })
 export class AiSheet {
   protected readonly store = inject(AiStore);
   private readonly money = inject(MoneyAiApi);
+  private readonly ref = inject<MatDialogRef<AiSheet>>(MatDialogRef);
+  /** Der Injector der App: Der eigene ist weg, sobald das Fenster zu ist. */
+  private readonly appInjector = inject(EnvironmentInjector);
   protected readonly uses = AI_USES;
   /** Einwilligung für die eigenen Finanzen; `null`, solange der Stand nicht bekannt ist. */
   protected readonly finance = signal<Pick<MoneyAiView, 'consent' | 'terms'> | null>(null);
@@ -51,9 +54,10 @@ export class AiSheet {
     this.store.changed.pipe(takeUntilDestroyed()).subscribe(() => this.loadFinance());
   }
 
-  /** Der Schlüssel ist gespeichert; stand das Häkchen, gilt die Einwilligung im selben Schritt. */
-  protected agreeIfTicked(): void {
-    if (this.agreed()) this.agree();
+  /** Schließt dieses Fenster und führt Schritt für Schritt durch das Einschalten. */
+  protected setUp(): void {
+    this.ref.afterClosed().subscribe(() => void setUpAi(this.appInjector));
+    this.ref.close();
   }
 
   protected agree(): void {

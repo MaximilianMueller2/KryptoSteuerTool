@@ -1,16 +1,15 @@
 import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { BreakpointObserver } from '@angular/cdk/layout';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { map } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { MatStepper, MatStepperModule } from '@angular/material/stepper';
 import { namePage } from '../../../core/navigation/crumbs/page-name';
 import { Alert } from '../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../core/api/ks-api';
+import { ChoiceOption, ChoicePicker } from '../../../core/choice/choice';
+import { StepFrame } from '../../../core/steps/step-frame/step-frame';
 import { ProfileData, ProfileDetail, Receipt, ReturnArea, ReturnInputs, TaxReturnView } from '../../../core/api/models';
 import { AREAS, AREA_ORDER, GROUPS } from '../catalog';
 import { Situation, stepsFor, withoutReceipt } from '../questions';
@@ -28,7 +27,7 @@ import { WageDocuments } from './wage-documents/wage-documents';
   selector: 'ks-return-page',
   imports: [
     Alert,
-    DecimalPipe, MatButtonModule, MatIconModule, MatProgressBarModule, MatStepperModule,
+    DecimalPipe, MatButtonModule, MatIconModule, MatProgressBarModule, ChoicePicker, StepFrame,
     CoupleSwitch, CoupleChoice, Interview, ReturnAreas, WageDocuments, ReturnInputsForm, ReturnResult, ReturnHandover,
   ],
   templateUrl: './return-page.html',
@@ -39,10 +38,11 @@ export class ReturnPage {
   private readonly router = inject(Router);
   /** Wechselt beim Sprung zur anderen Person eines Paares; die Seite bleibt dabei dieselbe. */
   private id = '';
-  private readonly stepper = viewChild<MatStepper>('stepper');
   private readonly interview = viewChild(Interview);
 
-  protected readonly vertical = toSignal(inject(BreakpointObserver).observe('(max-width: 800px)').pipe(map((s) => s.matches)), { initialValue: false });
+  /** Die drei Teile; man kann jederzeit springen, weil alles gespeichert ist. */
+  protected readonly parts: ChoiceOption<number>[] = [{ id: 0, label: 'Fragen' }, { id: 1, label: 'Ergebnis' }, { id: 2, label: 'Abgabe' }];
+  protected readonly part = signal(0);
   protected readonly view = signal<TaxReturnView | null>(null);
   protected readonly inputs = signal<ReturnInputs>({});
   protected readonly person = signal<ProfileDetail | null>(null);
@@ -86,6 +86,7 @@ export class ReturnPage {
     if (this.again) this.api.saveTaxReturn(this.id, [...this.chosen()], this.inputs()).subscribe({ error: (e: unknown) => this.error.set(errorMessage(e)) });
     this.id = id;
     this.again = false;
+    this.part.set(0);
     this.saving.set(false);
     this.view.set(null);
     this.person.set(null);
@@ -110,7 +111,7 @@ export class ReturnPage {
   protected readonly firstName = computed(() => this.view()?.profileName.split(' ')[0] ?? '');
 
   protected goTo(index: number): void {
-    this.stepper()!.selectedIndex = index;
+    this.part.set(index);
   }
 
   protected toggle(area: ReturnArea): void {

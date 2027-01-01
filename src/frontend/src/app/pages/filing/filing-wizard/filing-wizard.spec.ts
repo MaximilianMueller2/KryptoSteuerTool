@@ -242,6 +242,32 @@ describe('FilingWizard (aus der Steuererklärung)', () => {
   });
 });
 
+describe('FilingWizard (Schritte)', () => {
+  it('führt vor und zurück, zeigt den Fortschritt und behält, was eingetragen ist', async () => {
+    const { http, create } = setup(FilingWizard);
+    const fixture = create();
+    await fixture.whenStable();
+    http.match('/api/tax-profiles').forEach((r) => r.flush({ profiles: [], unassignedAccounts: [], years: [] }));
+    flushOverview(http, { years: [2025] });
+    await fixture.whenStable();
+    expect([text(fixture, 'step-note'), el(fixture, 'back')]).toEqual(['Schritt 1 von 4', null]);
+    for (const id of ['next-1', 'next-2']) {
+      el(fixture, id)!.click();
+      await fixture.whenStable();
+    }
+    expect(text(fixture, 'step-note')).toBe('Schritt 3 von 4');
+    const name = () => el(fixture, 'name') as HTMLInputElement;
+    name().value = 'Kim Muster';
+    name().dispatchEvent(new Event('input'));
+    el(fixture, 'back')!.click();
+    await fixture.whenStable();
+    expect(name().closest('[hidden]')).not.toBeNull();
+    el(fixture, 'next-2')!.click();
+    await fixture.whenStable();
+    expect([name().value, name().closest('[hidden]')]).toEqual(['Kim Muster', null]);
+  });
+});
+
 describe('FilingWizard (Hochladen)', () => {
   it('geht erst weiter, wenn hochgeladene Dateien übernommen oder verworfen sind', async () => {
     const { http, create } = setup(FilingWizard);

@@ -1,0 +1,23 @@
+@let g = guide();
+@if (error(); as e) { <ks-alert data-testid="access-error" (closed)="error.set(null)">{{ e }}</ks-alert> }
+<form (ngSubmit)="next()" autocomplete="off" data-testid="access-steps">
+  <ks-step-frame [heading]="view() === 'get' ? g.get!.heading : g.enter.heading" [lead]="view() === 'get' ? g.get!.lead : g.enter.lead" [key]="view()" [step]="step()" [steps]="steps()">
+    @if (view() === 'get') {
+      <ol class="todo" data-testid="access-todo">@for (t of g.get!.todo; track t) { <li>{{ t }}</li> }</ol>
+      <p class="go"><a matButton="outlined" [href]="g.get!.site.url" target="_blank" rel="noopener noreferrer" data-testid="access-site"><mat-icon iconPositionEnd>open_in_new</mat-icon>{{ g.get!.site.label }}</a></p>
+    } @else {
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>{{ g.enter.label }}</mat-label>
+        <input matInput [type]="g.enter.type" name="access-value" [placeholder]="g.enter.placeholder ?? ''" [ngModel]="value()" (ngModelChange)="value.set($event)" [autocomplete]="g.enter.type === 'email' ? 'email' : 'off'" data-testid="access-value" />
+      </mat-form-field>
+    }
+    @for (f of (view() === 'get' ? g.get!.facts : g.enter.facts); track f) { <p class="safe"><mat-icon aria-hidden="true">info</mat-icon><span>{{ f }}</span></p> }
+    <ng-container ngProjectAs="[stepNav]">
+      @if (view() === 'enter' && g.get) { <button matButton type="button" [disabled]="busy()" (click)="back()" data-testid="back" i18n="@@ways.back">Zurück</button> }
+      @else { <button matButton type="button" [disabled]="busy()" (click)="left.emit()" data-testid="later" i18n="@@ways.later">Später</button> }
+      <span class="grow"></span>
+      @if (view() === 'get') { <button matButton="filled" type="submit" class="next" data-testid="next" i18n="@@ways.next">Weiter</button> }
+      @else { <button matButton="filled" type="submit" class="next" [disabled]="busy() || !value().trim()" data-testid="access-save">{{ busy() ? 'Wird geprüft …' : 'Prüfen und speichern' }}</button> }
+    </ng-container>
+  </ks-step-frame>
+</form>

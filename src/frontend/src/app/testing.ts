@@ -34,3 +34,23 @@ export const emptyOverview: Overview = {
 export function flushOverview(http: HttpTestingController, overview: Partial<Overview> = {}): void {
   http.match('/api/overview').forEach((r) => r.flush({ ...emptyOverview, ...overview }));
 }
+
+/** Das gerade geöffnete Schritt-Fenster; es liegt außerhalb der Seite und lädt erst beim Öffnen. */
+export async function stepWindow() {
+  const window = () => document.querySelector<HTMLElement>('.step-window')!;
+  const find = (id: string) => vi.waitFor(() => {
+    const found = window()?.querySelector<HTMLButtonElement | HTMLInputElement>(`[data-testid="${id}"]`);
+    if (!found || found.disabled) throw new Error(`Fehlt im Fenster: ${id}`);
+    return found;
+  });
+  await vi.waitFor(() => expect(window()).not.toBeNull());
+  return {
+    window,
+    press: async (id: string) => (await find(id)).click(),
+    type: async (value: string) => {
+      const field = (await find('access-value')) as HTMLInputElement;
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+    },
+  };
+}

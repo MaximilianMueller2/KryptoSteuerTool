@@ -1,7 +1,7 @@
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { of } from 'rxjs';
 import { EquitySheet } from '../../../core/api/equities-api';
-import { el, setup, text } from '../../../testing';
+import { el, setup, stepWindow, text } from '../../../testing';
 import { equityCard, equitySheet, missing } from '../testing';
 import { EquityPage } from './equity-page';
 
@@ -46,23 +46,21 @@ describe('EquityPage', () => {
     expect(el(fixture, 'years')).toBeNull();
     expect(el(fixture, 'results')).toBeNull();
     expect(el(fixture, 'stock-ranges')).not.toBeNull();
-    expect(text(fixture, 'sec-setup')).toContain('sonst an niemanden');
-
-    const input = el(fixture, 'sec-contact') as HTMLInputElement;
-    input.value = ' a@b.example ';
-    input.dispatchEvent(new Event('input'));
-    fixture.detectChanges();
-    (el(fixture, 'sec-save') as HTMLButtonElement).click();
+    el(fixture, 'sec-open')!.click();
+    const { window, press, type } = await stepWindow();
+    expect(window().textContent).toContain('sonst an niemanden');
+    await type(' a@b.example ');
+    await press('access-save');
     const first = http.expectOne('/api/equities/contact');
     expect(first.request.body).toEqual({ contact: 'a@b.example' });
     first.flush({ detail: 'Die SEC hat die Anfrage mit dieser Adresse abgelehnt.' }, { status: 400, statusText: 'x' });
-    fixture.detectChanges();
-    expect(text(fixture, 'sec-error')).toContain('abgelehnt');
-
-    (el(fixture, 'sec-save') as HTMLButtonElement).click();
-    http.expectOne('/api/equities/contact').flush(null);
     await fixture.whenStable();
-    http.expectOne('/api/equities/muster').flush(equitySheet());
+    expect(window().textContent).toContain('abgelehnt');
+
+    await press('access-save');
+    http.expectOne('/api/equities/contact').flush(null);
+    await press('done');
+    await vi.waitFor(() => http.expectOne('/api/equities/muster').flush(equitySheet()));
     fixture.detectChanges();
     expect(el(fixture, 'years')).not.toBeNull();
   });

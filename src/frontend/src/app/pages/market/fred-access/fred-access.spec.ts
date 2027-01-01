@@ -1,6 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { stepWindow } from '../../../testing';
 import { FRED, FredStatus } from '../../../core/api/fred-api';
 import { FredAccess } from './fred-access';
 
@@ -32,20 +33,16 @@ describe('FredAccess', () => {
     expect(el('fred-setup')?.textContent).toMatch(/aktualisiert\.\s+Ein kostenloser Schlüssel behebt das\./);
     expect(el('fred-retry')).not.toBeNull();
 
-    const input = el('fred-key') as HTMLInputElement;
-    input.value = ' abc ';
-    input.dispatchEvent(new Event('input'));
-    await fixture.whenStable();
-    (el('fred-save') as HTMLButtonElement).click();
-    const wrong = http.expectOne('/api/fred/key');
-    expect(wrong.request.body).toEqual({ key: 'abc' });
-    wrong.flush({ detail: 'FRED kennt diesen Schlüssel nicht.' }, { status: 400, statusText: 'Bad Request' });
-    await fixture.whenStable();
-    expect(el('fred-error')?.textContent).toContain('kennt diesen Schlüssel nicht');
-
-    (el('fred-save') as HTMLButtonElement).click();
-    http.expectOne('/api/fred/key').flush(null);
-    http.expectOne('/api/fred').flush({ hasKey: true, rejected: false, retryAtUtc: null });
+    el('fred-open')!.click();
+    const { press, type } = await stepWindow();
+    await press('next');
+    await type(' abc ');
+    await press('access-save');
+    const sent = http.expectOne('/api/fred/key');
+    expect(sent.request.body).toEqual({ key: 'abc' });
+    sent.flush(null);
+    await press('done');
+    await vi.waitFor(() => http.expectOne('/api/fred').flush({ hasKey: true, rejected: false, retryAtUtc: null }));
     await fixture.whenStable();
     expect(changed).toBe(1);
     expect(el('fred-setup')).toBeNull();
@@ -57,9 +54,9 @@ describe('FredAccess', () => {
     expect(fixture.nativeElement.textContent.trim()).toBe('');
   });
 
-  it('meldet einen abgelehnten Schlüssel und öffnet die Einrichtung', async () => {
+  it('meldet einen abgelehnten Schlüssel und führt zur Einrichtung', async () => {
     await open({ hasKey: true, rejected: true });
-    expect(el('fred-setup')?.hasAttribute('open')).toBe(true);
+    expect(el('fred-open')).not.toBeNull();
     expect(el('fred-setup')?.textContent).toContain('nimmt deinen Schlüssel nicht mehr an');
   });
 });

@@ -1,4 +1,3 @@
-<h2 i18n="@@dataStep.year">Welches Jahr?</h2>
 <div class="years" data-testid="years">
   @for (y of years(); track y) {
     <button type="button" class="year" [class.selected]="y === draft.year()" [attr.aria-pressed]="y === draft.year()" (click)="draft.year.set(y)" [attr.data-testid]="'year-' + y">

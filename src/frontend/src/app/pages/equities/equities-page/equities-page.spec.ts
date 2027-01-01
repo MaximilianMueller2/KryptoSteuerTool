@@ -25,7 +25,7 @@ describe('EquitiesPage', () => {
     expect(text(fixture, 'equity-muster')).toContain('1,5 % der Weltbörse');
     expect(text(fixture, 'equity-muster')).toContain('80,00');
     expect(text(fixture, 'equity-klein')).not.toContain('Weltbörse');
-    expect(el(fixture, 'sec-setup')?.hasAttribute('open')).toBe(false);
+    expect(el(fixture, 'sec-open')).not.toBeNull();
   });
 
   it('sucht nach dem Tippen und erklärt, wenn nichts passt', async () => {

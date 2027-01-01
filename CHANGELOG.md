@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Alles Schritt für Schritt, überall gleich:** Auch die Zugänge für KI, US-Notenbank, Börsenaufsicht und X, „Krypto prüfen“ und die Steuererklärung nutzen jetzt denselben Aufbau: oben der Fortschritt, eine Frage, unten links „Zurück“, rechts „Weiter“. Ob die KI auch bei deinen eigenen Finanzen helfen darf, ist eine eigene Frage am Ende.
 - **Konten neu gestaltet:** Auf jeder Karte steht jetzt, ob es eine Kryptobörse, ein Broker mit Depot, ein Bankkonto oder eine Wallet ist; die App erkennt das selbst. Erklärungen stehen auf einer eigenen Hilfeseite statt zum Aufklappen auf der Karte.
 - **Verbinden geht überall gleich:** Der Knopf oben rechts an der Karte öffnet ein Fenster, das dich wie die Steuererklärung Schritt für Schritt führt, egal ob Bank, Börse, Broker, Wallet oder Datei. Die App schlägt den bequemsten Weg vor.
 - **Scalable ohne Befehle:** Eine Datei laden und doppelt anklicken, den Rest erledigt sie. Das geht weiter nur an einem Windows-Rechner; am Handy sagt die App das und bietet die Datei mit deinen Buchungen an. „Trennen“ beendet auch den stündlichen Abruf.

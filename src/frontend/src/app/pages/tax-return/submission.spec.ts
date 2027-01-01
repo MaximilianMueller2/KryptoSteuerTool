@@ -168,6 +168,8 @@ describe('Von vorn anfangen', () => {
     http.expectOne('/api/tax-returns/r1').flush(view({ inputs: { donations: 50 } }));
     http.expectOne('/api/tax-profiles/p1').flush(person);
     await fixture.whenStable();
+    el(fixture, 'part-2')!.click();
+    await fixture.whenStable();
     const ask = vi.spyOn(window, 'confirm').mockReturnValue(false);
     el(fixture, 'reset')!.click();
     http.expectNone('/api/tax-returns/r1/reset');

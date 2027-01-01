@@ -1,0 +1,8 @@
+:host { display: block; }
+p { margin: 0 0 16px; max-width: 70ch; }
+.todo { margin: 0 0 20px; padding-left: 24px; display: grid; gap: 12px; max-width: 70ch; }
+.todo li::marker { font-weight: 500; }
+.go { margin: 0 0 20px; }
+.safe { display: flex; gap: 10px; align-items: flex-start; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-medium); }
+.safe mat-icon { flex: none; }
+mat-form-field { width: 100%; margin-bottom: 20px; }
