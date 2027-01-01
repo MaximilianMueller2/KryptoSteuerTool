@@ -4,7 +4,8 @@ using KryptoSteuer.Application.Bitcoin;
 namespace KryptoSteuer.Application.Assets;
 
 /// <param name="Extra">Bekommt eine Prognose und ein eigenes Zeugnis, prägt aber weder Verteilung noch Anstieg der Gruppe.</param>
-public sealed record OutlookMarket(string Id, IReadOnlyList<SeriesPoint> Points, bool Extra = false);
+/// <param name="Stocks">Wirkung der Lager auf diesen Wert; <c>null</c>, wo sie die Prognose nicht belegt besser macht.</param>
+public sealed record OutlookMarket(string Id, IReadOnlyList<SeriesPoint> Points, bool Extra = false, StockEffects? Stocks = null);
 
 /// <param name="Trend">Die Mitte steigt so, wie alle Märkte zusammen bisher stiegen; sonst bleibt sie beim heutigen Kurs.</param>
 /// <param name="Pull">Weit über oder unter dem Schnitt von 200 Wochen zieht es den Kurs zurück, so stark wie bisher gemessen.</param>
@@ -55,12 +56,20 @@ public sealed record AssetDip(int Months, double Half, double Quarter, double Te
 /// <param name="Shift">So viel verschiebt das die Mitte in einem Jahr.</param>
 public sealed record OutlookPull(double Distance, double Shift);
 
+/// <param name="Known">Seit diesem Tag ist der Stand bekannt.</param>
+/// <param name="Percent">Abstand der Lager zum Üblichen der Jahreszeit.</param>
+/// <param name="Shift">So viel verschiebt das die Mitte in sechs Monaten.</param>
+public sealed record OutlookStocks(DateOnly Known, double Percent, double Shift);
+
 /// <param name="Day">Tag des Kurses, von dem aus gerechnet wird.</param>
 /// <param name="Growth">Angenommener Anstieg je Jahr, vor allen Einflüssen.</param>
 /// <param name="Swing">Schwankung der letzten 60 Handelstage (bei Monatswerten zwölf Monate), aufs Jahr gerechnet.</param>
 /// <param name="UsualSwing">Übliche Schwankung.</param>
 public sealed record AssetForecast(DateOnly Day, double Growth, double? Swing, double? UsualSwing, OutlookPull? Pull, IReadOnlyList<OutlookHorizon> Horizons, IReadOnlyList<AssetDip> Dips)
 {
+    /// <summary>Stand der Lager und seine Wirkung; <c>null</c>, wenn er nicht zählt.</summary>
+    public OutlookStocks? Stocks { get; init; }
+
     /// <summary>Chance, dass der Kurs bis dahin mindestens einmal so weit fällt; <c>null</c> ohne genug Geschichte.</summary>
     /// <param name="change">Veränderung gegenüber heute, −0,1 = 10 % tiefer.</param>
     public delegate double? Reached(double change, int months);
@@ -138,6 +147,7 @@ public static class AssetOutlook
             var pull = rules.Pull && market.Mark(grid.Last) is { } distance && year?.ShiftOf(k) is { } shift ? new OutlookPull(Change(distance), Change(shift)) : null;
             found[market.Id] = new(market.Day, Change(growth), market.FastAt(grid.Last), market.SlowAt(grid.Last), pull, horizons, [.. dips.Select(d => DipOf(grid, k, d.Months, d.Lows, d.Cases)).OfType<AssetDip>()])
             {
+                Stocks = market.Stocks?.Latest(market.Day) is { } stock && market.Stocks.ShiftAt(market.Day, StockEffects.FromMonths) is { } moved ? new(stock.Known, Math.Round(stock.Percent, 1), Change(moved)) : null,
                 Reach = (change, months) => change >= 0 ? 1 : lows.TryGetValue(months, out var past) && past.Length >= MinOutcomes && market.Spread(grid.Last, months) is { } spread
                     ? Math.Round(past.Count(l => l * spread <= Math.Log(1 + change)) / (double)past.Length, 3) : null,
                 Corrected = (months, shift, scale) => results.TryGetValue(months, out var r) ? r.Now?.RangeOf(k, shift, scale) : null,
@@ -237,7 +247,8 @@ public static class AssetOutlook
         public (double Low, double Mid, double High)? BandOf(int k)
         {
             if (Grid.Markets[k].Spread(Month, Months) is not { } spread) return null;
-            double At(double q) => Growth * Months / 12 + (Quantile(Scores, q) + Shift(k)) * spread;
+            var stocks = Grid.Markets[k].StockShift(Month, Months);
+            double At(double q) => Growth * Months / 12 + (Quantile(Scores, q) + Shift(k)) * spread + stocks;
             return (At(0.1), At(0.5), At(0.9));
         }
 
@@ -246,7 +257,8 @@ public static class AssetOutlook
         public OutlookRange? RangeOf(int k, double move = 0, double scale = 1)
         {
             if (Grid.Markets[k].Spread(Month, Months) is not { } spread) return null;
-            double Plain(double score) => Growth * Months / 12 + (score + Shift(k)) * spread;
+            var stocks = Grid.Markets[k].StockShift(Month, Months);
+            double Plain(double score) => Growth * Months / 12 + (score + Shift(k)) * spread + stocks;
             var middle = Plain(Quantile(Scores, 0.5));
             double Log(double score) => scale == 1 ? Plain(score) + move : middle + move + (Plain(score) - middle) * scale;
             double Share(Func<double, bool> hit) => Math.Round(Scores.Count(s => hit(Log(s))) / (double)Scores.Count, 3);
@@ -390,7 +402,7 @@ public static class AssetOutlook
     private sealed class Row
     {
         private readonly double?[] _close, _low, _fast, _slow, _mark;
-        private readonly int _first;
+        private readonly int _first, _start;
         private readonly ConcurrentDictionary<int, (double?[] Lowest, double?[] Spread)> _spans = new();
 
         public Row(OutlookMarket market, int first, int last, bool monthly)
@@ -407,7 +419,7 @@ public static class AssetOutlook
                 return Math.Sqrt(Math.Max(0, (squares[i] - squares[i - count]) / count - mean * mean) * (monthly ? 12 : DaysPerYear));
             }
 
-            (Id, Day, Extra) = (market.Id, points[^1].Day, market.Extra);
+            (Id, Day, Extra, Stocks, _start) = (market.Id, points[^1].Day, market.Extra, market.Stocks, first);
             (_close, _low, _fast, _slow, _mark) = (new double?[last + 1], new double?[last + 1], new double?[last + 1], new double?[last + 1], new double?[last + 1]);
             _first = Grid.Month(points[0].Day) - first;
             for (var i = 0; i < points.Length; i++)
@@ -427,6 +439,13 @@ public static class AssetOutlook
         public string Id { get; }
         public DateOnly Day { get; }
         public bool Extra { get; }
+        public StockEffects? Stocks { get; }
+
+        /// <summary>Bis zu diesem Tag war in diesem Monat etwas bekannt: im laufenden der letzte Kurs, sonst das Monatsende.</summary>
+        public DateOnly DayAt(int t) => new DateOnly((_start + t) / 12, (_start + t) % 12 + 1, 1).AddMonths(1).AddDays(-1) is var end && end < Day ? end : Day;
+
+        /// <summary>Wirkung der Lager auf die Mitte, logarithmisch; 0, wenn sie nicht zählt.</summary>
+        public double StockShift(int t, int months) => Stocks?.ShiftAt(DayAt(t), months) ?? 0;
         public double? FastAt(int t) => _fast[t];
         public double? SlowAt(int t) => _slow[t];
 

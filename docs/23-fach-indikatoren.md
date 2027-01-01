@@ -94,7 +94,7 @@ Balken zeigen jeden Monat in beiden Zeiträumen. Darüber steht, wie viele Monat
 - **VIX und Sentiment** schlagen in denselben Krisen an und sind keine zwei unabhängigen Belege.
 - Ohne Kosten und Steuern gerechnet, Rohstoffe zum Kassapreis; ein Fonds kann deutlich schlechter laufen.
 
-**Fehlt noch:** ein Zeugnis für Lagerbestände (die Marktlage zeigt sie, siehe [11](11-markt.md)), Marktbreite (keine freie Quelle mit Geschichte), ein Zeugnis für Frühindikatoren der OECD je Land (ebenfalls in der Marktlage; frühere Werte rechnet die OECD laufend neu), europäischer Gaspreis. Die günstigen Zonen der Kursprognose nutzen den Real Price nicht; das wäre erst zurückzurechnen.
+**Fehlt noch:** ein Zeugnis für Lagerbestände (die Marktlage zeigt sie, siehe [11](11-markt.md); ihre Wirkung auf die Kursprognose steht in [38](38-faktoren.md)), Marktbreite (keine freie Quelle mit Geschichte), ein Zeugnis für Frühindikatoren der OECD je Land (ebenfalls in der Marktlage; frühere Werte rechnet die OECD laufend neu), europäischer Gaspreis. Die günstigen Zonen der Kursprognose nutzen den Real Price nicht; das wäre erst zurückzurechnen.
 
 ## Quellen
 

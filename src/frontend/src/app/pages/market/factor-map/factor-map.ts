@@ -12,13 +12,12 @@ export class FactorMap {
   readonly kind = input.required<'stocks' | 'commodities'>();
 
   protected readonly study = computed(() => studyOf(this.kind()));
-  protected readonly count = computed(() => this.study().groups.reduce((n, g) => n + g.factors.length, 0));
   protected readonly situation = computed(() => (this.kind() === 'stocks' ? '/markt/aktien/lage' : '/markt/rohstoffe/lage'));
   protected readonly indicators = computed(() => (this.kind() === 'stocks' ? '/markt/aktien/indikatoren' : '/markt/rohstoffe/indikatoren'));
   protected readonly groups = computed(() => this.study().groups.map((g) => ({ title: g.title, rows: g.factors.map((f) => this.row(f)) })));
 
   private row(f: MeasuredFactor) {
     const verdict = verdictOf(f);
-    return { name: f.name, about: f.about, first: change(f.first), second: change(f.second), verdict, word: WORDS[verdict] };
+    return { name: f.name, about: f.about, first: change(f.first), second: change(f.second), use: f.use, verdict, word: WORDS[verdict] };
   }
 }

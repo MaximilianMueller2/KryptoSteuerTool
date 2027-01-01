@@ -46,9 +46,11 @@ public static class AssetAiPrompt
 
     private static readonly (string Id, string About)[] Commodities =
     [
-        ("supply", "Förderung und Angebot: Beschlüsse der OPEC+, Ausfälle, neue Minen oder Felder, Anbauflächen, Streiks"),
+        ("supply", "Förderung und Angebot: Beschlüsse der OPEC+, Ausfälle, neue Minen oder Felder, Bohrtürme, Raffinerien, Anbauflächen, Streiks"),
+        ("costs", "Förderkosten: Bei welchem Preis verdienen die teuersten Anbieter nichts mehr (Breakeven, AISC), kürzen oder erhöhen sie ihre Investitionen, wie entwickeln sich Energie und Dünger"),
+        ("curve", "Terminkurve: Contango oder Backwardation, wie stark, und was sich zuletzt daran änderte"),
         ("inventories", "Lagerbestände an Börsen und in großen Verbraucherländern gegenüber dem Üblichen, Knappheit bei sofortiger Lieferung"),
-        ("china", "Nachfrage aus China: Industrie, Bau, Einfuhren, staatliche Vorräte und Förderprogramme"),
+        ("china", "Nachfrage: China (Industrie, Bau, Einfuhren, staatliche Vorräte), dazu Stromnetze, E-Autos, Solar und Rechenzentren, soweit sie diesen Rohstoff brauchen"),
         ("weather", "Wetter und Ernte: El Niño oder La Niña, Dürren, Fröste, Ernteschätzungen, bei Energie die Temperaturen"),
         ("shipping", "Sanktionen und Seewege: Einfuhr- und Ausfuhrverbote, Zölle, gesperrte Meerengen und Häfen"),
         ("dollar", "US-Dollar und Zinsen: Richtung des Dollars, Realzinsen, erwartete Schritte der Fed"),
@@ -150,7 +152,7 @@ public static class AssetAiPrompt
             Line($"{h.Months}: {Signed(r.Low)} bis {Signed(r.High)}, Mitte {Signed(r.Mid)} | {Share(r.Up)}, {Share(r.Rise)}, {Share(r.Fall)}{(h.Record is { } c ? $" | {Share(c.Inside)} ({c.Periods} seit {c.From})" : "")}");
         }
 
-        Text($"Schon eingerechnet: {(o.Growth == 0 ? "kein" : Signed(o.Growth) + " im Jahr als")} gemeinsamer Anstieg der Gruppe und die aktuelle Schwankung{(o.Pull is { } pull ? $", dazu {Signed(pull.Shift)} auf ein Jahr, weil der Preis {Signed(pull.Distance)} zum 200-Week MA steht" : "")}. Rechne das nicht doppelt.");
+        Text($"Schon eingerechnet: {(o.Growth == 0 ? "kein" : Signed(o.Growth) + " im Jahr als")} gemeinsamer Anstieg der Gruppe und die aktuelle Schwankung{(o.Pull is { } pull ? $", dazu {Signed(pull.Shift)} auf ein Jahr, weil der Preis {Signed(pull.Distance)} zum 200-Week MA steht" : "")}{(o.Stocks is { } stocks ? $", ab sechs Monaten dazu {Signed(stocks.Shift)}, weil die US-Lager für Rohöl, Diesel und Benzin {Signed(stocks.Percent / 100)} neben dem Üblichen der Jahreszeit liegen; nach vollen Lagern stieg der Preis früher eher, nach üblichen und knappen weniger" : "")}. Rechne das nicht doppelt.");
         if (o.Dips.Count > 0) Text($"Mindestens einmal so tief mit {string.Join("/", new[] { 50, 25, 10 })} % Chance: {string.Join("; ", o.Dips.Select(d => $"bis in {Span(d.Months)} {Signed(d.Half)}, {Signed(d.Quarter)}, {Signed(d.Tenth)}"))}.");
         if (facts.Record is { Checks: > 0 } own)
             Text($"Deine bisherige Bilanz in dieser Klasse: Von {own.Checks} abgelaufenen Spannen enthielten deine {own.AiInside} den späteren Kurs, die der App {own.AppInside}. Deine Mitte lag im Schnitt {Share(own.AiError)} daneben, die der App {Share(own.AppError)}.");

@@ -43,7 +43,7 @@ Krypto, Aktien und Rohstoffe, klar getrennt und jeweils mit eigener Marktlage. Z
 | Tagesschluss von Platin und Palladium, laufende Kurse von Indizes und Rohstoffen | Terminkontrakte bei OKX, `www.okx.com` | 6 Stunden; laufend höchstens alle 15 Sekunden | `Market:OkxUrl` |
 | Preise von Erdgas (täglich), Kupfer, Aluminium, Weizen, Mais, Soja, Kaffee, Kakao, Zucker (Monatsmittel des IWF) | FRED | 12 Stunden | `Bitcoin:FredUrl`, `Bitcoin:FredApiUrl` |
 | Frühindikator, Inflation, Zinsen, Arbeitslosigkeit je Land | OECD, `sdmx.oecd.org`, zwei Anfragen (CC BY 4.0, höchstens 60 Abrufe je Stunde) | 12 Stunden | `Market:OecdUrl` |
-| Lager für Rohöl (ohne strategische Reserve) und Erdgas in den USA, je Woche | US-Energiebehörde EIA, `www.eia.gov`, öffentliche Tabellen ohne Schlüssel | 12 Stunden | `Market:EiaUrl` |
+| Lager für Rohöl (ohne strategische Reserve), Diesel, Benzin und Erdgas in den USA, je Woche; Erdgas dazu je Monat seit 1973 | US-Energiebehörde EIA, `www.eia.gov`, öffentliche Tabellen ohne Schlüssel | 12 Stunden | `Market:EiaUrl` |
 | Vorrat im Verhältnis zum Verbrauch: Weizen, Mais, Sojabohnen, Kaffee, Zucker, je Erntejahr | US-Landwirtschaftsministerium, `apps.fas.usda.gov` (PSD, ohne Schlüssel) | 2 Tage | `Market:UsdaUrl` |
 | Größte Firmen, Branchen und Länder der Fonds | dieselbe Fondsdatei wie die Kurse | 6 Stunden | `Market:IsharesUrl` |
 | Wechselkurs Dollar je Euro seit 1999, dazu 13 Landeswährungen | Europäische Zentralbank | 6 Stunden | wie bei der Steuer |

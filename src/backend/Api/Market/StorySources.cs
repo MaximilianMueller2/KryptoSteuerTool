@@ -61,11 +61,14 @@ public sealed class OecdCountries(HttpClient http) : IMarketSource
     }
 }
 
-/// <summary>Lager an Rohöl und Erdgas in den USA, je Woche; frei verwendbare Daten der US-Energiebehörde (EIA).</summary>
+/// <summary>Lager an Rohöl, Diesel, Benzin und Erdgas in den USA, je Woche; frei verwendbare Daten der US-Energiebehörde (EIA).</summary>
 public sealed partial class EnergyStocks(HttpClient http) : IMarketSource
 {
     private static readonly (string Path, string Series)[] Pages =
-        [("/dnav/pet/hist/LeafHandler.ashx?n=PET&s=WCESTUS1&f=W", StoryIds.OilStocks), ("/dnav/ng/hist/nw2_epg0_swo_r48_bcfw.htm", StoryIds.GasStocks)];
+    [
+        ("/dnav/pet/hist/LeafHandler.ashx?n=PET&s=WCESTUS1&f=W", StoryIds.OilStocks), ("/dnav/ng/hist/nw2_epg0_swo_r48_bcfw.htm", StoryIds.GasStocks),
+        ("/dnav/pet/hist/LeafHandler.ashx?n=PET&s=WDISTUS1&f=W", StoryIds.DieselStocks), ("/dnav/pet/hist/LeafHandler.ashx?n=PET&s=WGTSTUS1&f=W", StoryIds.PetrolStocks),
+    ];
 
     [GeneratedRegex(@"<td class='B6'>(?:&nbsp;|\s)*(\d{4})-[A-Z][a-z]{2}</td>(.*?)</tr>", RegexOptions.Singleline)]
     private static partial Regex Month();
@@ -96,6 +99,38 @@ public sealed partial class EnergyStocks(HttpClient http) : IMarketSource
     }
 
     private static int Number(Group group) => int.Parse(group.Value, CultureInfo.InvariantCulture);
+}
+
+/// <summary>Erdgas unter der Erde in den USA, je Monat seit 1973, für die Rückrechnung der Kursprognose; frei verwendbare Daten der US-Energiebehörde (EIA).</summary>
+public sealed partial class GasStorage(HttpClient http) : IMarketSource
+{
+    [GeneratedRegex(@"<td class='B4'>(?:&nbsp;|\s)*(\d{4})</td>(.*?)</tr>", RegexOptions.Singleline)]
+    private static partial Regex Year();
+
+    [GeneratedRegex(@"<td class='B3'>([^<]*)</td>")]
+    private static partial Regex Cell();
+
+    public string Id => "eia-storage";
+    public string Provider => "U.S. Energy Information Administration";
+    public string Website => "https://www.eia.gov/naturalgas/storage/";
+    public IReadOnlyList<string> Series => [StoryIds.GasStorage];
+    public TimeSpan MaxAge => TimeSpan.FromDays(3);
+
+    public async Task<IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>>> FetchAsync(DateOnly? lastKnown, CancellationToken cancellationToken)
+    {
+        // Die Behörde berichtigt Monatswerte noch lange danach.
+        var from = lastKnown?.AddYears(-2) ?? DateOnly.MinValue;
+        return new Dictionary<string, IReadOnlyList<SeriesPoint>> { [StoryIds.GasStorage] = [.. Parse(await http.GetStringAsync("/dnav/ng/hist/n5020us2m.htm", cancellationToken)).Where(p => p.Day >= from)] };
+    }
+
+    /// <summary>Eine Zeile je Jahr mit zwölf Monaten; fehlende sind leer.</summary>
+    public static IReadOnlyList<SeriesPoint> Parse(string html)
+    {
+        var points = Year().Matches(html).SelectMany(y => Cell().Matches(y.Groups[2].Value).Take(12)
+            .Select((c, i) => (Month: i + 1, Known: decimal.TryParse(c.Groups[1].Value.Replace("&nbsp;", "", StringComparison.Ordinal), NumberStyles.Number, CultureInfo.InvariantCulture, out var v), Value: v))
+            .Where(c => c.Known).Select(c => new SeriesPoint(new(int.Parse(y.Groups[1].Value, CultureInfo.InvariantCulture), c.Month, 1), c.Value))).ToArray();
+        return points.Length > 0 ? points : throw new FormatException("Die Seite der US-Energiebehörde enthält keine Monatswerte.");
+    }
 }
 
 /// <summary>Weltweite Vorräte an Weizen, Mais, Sojabohnen, Kaffee und Zucker im Verhältnis zum Verbrauch, aus der freien Datenbank des US-Landwirtschaftsministeriums (USDA, PSD). Neue Schätzungen gibt es einmal im Monat.</summary>

@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Kursprognose für Öl berücksichtigt die Lager:** Wie voll die Öllager der USA sind, machte frühere Prognosen für sechs Monate bis zwei Jahre genauer. Deshalb zählt es jetzt mit, und die Seite sagt, wie viel es gerade ausmacht.
+- **Rohstoffe gründlich geprüft:** Förderung, Bohrtürme, Raffinerien, Förderkosten, Terminkurve, Dünger, El Niño und die Wetten der Spekulanten stehen jetzt mit ihrem Ergebnis in der Liste der geprüften Faktoren. Was früher nicht verlässlich half, verschiebt die Prognose nicht. Die KI sieht auf Wunsch auch Förderkosten, Terminkurve und die Nachfrage für Stromnetze und Rechenzentren nach.
 - **Aufgeräumte Seiten:** Unter den Überschriften schweben keine losen Sätze mehr. Neben jeder Überschrift steht ein kleines Info-Zeichen: Zeig darauf oder tippe es an, dann erklärt es die Seite und ihre Ansichten. Im Finanzplan stehen deine Bankkonten und dein Hauptkonto jetzt als feste Zeile.
 - **Markt im Überblick geordnet:** links die Kurse, rechts die Lage der Märkte, jede Zeile gleich aufgebaut. Die Schlagzeilen sind jetzt einzeln getrennt wie die Meldungen, und die Satzzeichen darin stimmen.
 - **„KI“ leichter zu finden:** Der Knopf oben rechts trägt jetzt das übliche Zeichen für KI und einen Rahmen.

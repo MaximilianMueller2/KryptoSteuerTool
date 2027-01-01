@@ -73,8 +73,19 @@ public class StorySourceTests
         var web = new Web(_ => new StringContent(Stocks(("1982-Aug", "08/20", "338,764"), ("2026-Dec", "12/11", "420,100"), ("2026-Dec", "12/18", "419,000"))));
         var series = await new EnergyStocks(Client(web)).FetchAsync(new(2026, 12, 11), CancellationToken.None);
         series[StoryIds.OilStocks].Should().Equal(new SeriesPoint(new(2026, 12, 11), 420_100), new SeriesPoint(new(2026, 12, 18), 419_000));
-        series.Keys.Should().BeEquivalentTo(StoryIds.OilStocks, StoryIds.GasStocks);
+        series.Keys.Should().BeEquivalentTo(StoryIds.OilStocks, StoryIds.GasStocks, StoryIds.DieselStocks, StoryIds.PetrolStocks);
         FluentActions.Invoking(() => EnergyStocks.Parse("<html>Wartung</html>")).Should().Throw<FormatException>("eine leere Seite ist kein leeres Lager");
+    }
+
+    [Fact]
+    public async Task Erdgas_unter_der_Erde_kommt_aus_der_Tabelle_mit_einer_Zeile_je_Jahr()
+    {
+        static string Row(int year, params string[] months) => $"<tr><td class='B4'>&nbsp;&nbsp;{year}</td>{string.Concat(months.Select(m => $"<td class='B3'>{m}</td>"))}</tr>";
+        var web = new Web(_ => new StringContent("<table>" + Row(2020, "1,000", "NA", "3,000") + Row(2026, "7,000", "8,000", "&nbsp;") + "</table>"));
+        var source = new GasStorage(Client(web));
+        (await source.FetchAsync(null, CancellationToken.None))[StoryIds.GasStorage].Should().Equal(new SeriesPoint(new(2020, 1, 1), 1000), new SeriesPoint(new(2020, 3, 1), 3000), new SeriesPoint(new(2026, 1, 1), 7000), new SeriesPoint(new(2026, 2, 1), 8000));
+        (await source.FetchAsync(new(2026, 1, 1), CancellationToken.None))[StoryIds.GasStorage].Should().HaveCount(2, "berichtigt werden nur die letzten Jahre");
+        FluentActions.Invoking(() => GasStorage.Parse("<html>Wartung</html>")).Should().Throw<FormatException>();
     }
 
     [Fact]

@@ -53,6 +53,10 @@ public static class StoryIds
 
     /// <summary>Lager an Rohöl (ohne strategische Reserve, in 1.000 Fass) und an Erdgas (in Milliarden Kubikfuß) in den USA, je Woche; der Tag ist der Stichtag.</summary>
     public const string OilStocks = "eia-oil", GasStocks = "eia-gas";
+    /// <summary>Lager an Diesel samt Heizöl und an Benzin in den USA, je Woche wie beim Rohöl.</summary>
+    public const string DieselStocks = "eia-diesel", PetrolStocks = "eia-petrol";
+    /// <summary>Erdgas unter der Erde in den USA, je Monat seit 1973 (in Millionen Kubikfuß); die Wochenwerte beginnen erst 2010.</summary>
+    public const string GasStorage = "eia-gas-storage";
     /// <summary>Vorrat am Ende des Erntejahrs in Prozent des Jahresverbrauchs, weltweit (USDA); der Tag ist der 1. Januar des Erntejahrs.</summary>
     public static string Reserves(string asset) => "usda-" + asset;
     public static readonly IReadOnlyList<string> Crops = ["wheat", "corn", "soy", "coffee", "sugar"];
