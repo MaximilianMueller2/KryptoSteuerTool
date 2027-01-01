@@ -85,7 +85,7 @@ Der Server beantwortet nur Anfragen an `localhost`, `127.0.0.1` und `[::1]` und 
 
 ### Vorwärmen nach dem Start
 
-Nach dem Start rechnet `WarmUp` im Hintergrund vor, was sonst der erste Besuch einer Seite abwarten müsste. Die Bitcoin-Prognose beginnt allein, danach laufen zwei Aufträge zugleich, jeder mit eigenem Datenbankkontext. Das lastet den Rechner kurz stark aus; abschaltbar mit `WarmUp__Enabled=false`. nginx liefert Skripte und Daten gepackt aus (`gzip`); Dateien mit Prüfsumme im Namen behält der Browser.
+Nach dem Start rechnet `WarmUp` im Hintergrund vor, was sonst der erste Besuch einer Seite abwarten müsste. Die Bitcoin-Prognose beginnt allein, danach laufen zwei Aufträge zugleich, jeder mit eigenem Datenbankkontext. Bei den übrigen Coins liegt danach nur die Rückrechnung bereit, und sie gilt den ganzen Tag, auch nach einem Neustart (Abschnitt „Neustart, Finanzplan und Speicher“). Das lastet den Rechner kurz stark aus; abschaltbar mit `WarmUp__Enabled=false`. nginx liefert Skripte und Daten gepackt aus (`gzip`); Dateien mit Prüfsumme im Namen behält der Browser.
 
 ### Tempo
 
@@ -280,11 +280,53 @@ Die Rechenzeit sank im selben Verhältnis. 63 Antworten verglichen: Der Finanzpl
 
 **Was nichts brachte oder bewusst bleibt:**
 
-- Bankumsätze auf mehreren Kernen entschlüsseln: 30 bis 40 ms schneller, aber 15 bis 20 % mehr Rechenzeit. Entschlüsseln ist jetzt der größte Posten; Entschlüsseltes bleibt trotzdem nie im Speicher.
+- Bankumsätze auf mehreren Kernen entschlüsseln: 30 bis 40 ms schneller, aber 15 bis 20 % mehr Rechenzeit. Entschlüsseln war danach der größte Posten (seit #183 gelöst); Entschlüsseltes bleibt trotzdem nie im Speicher.
 - Den Blick ins Depot (rund 60 ms) merken: Der Gewinn ist nicht zu spüren.
 - `/api/overview` und die Tafel der Indikatoren fragt der Browser auf einigen Seiten zweimal ab, je unter 30 ms. Der zweite Abruf hält den Stand frisch.
 
 **Beim Messen beachten:** Nach dem Start übersetzt .NET noch und braucht bis zu doppelt so viel Rechenzeit. Erst zwei bis drei Durchläufe verwerfen, dann vergleichen.
+
+#### Neustart, Finanzplan und Speicher (#183)
+
+**Rückrechnungen überstehen den Neustart.** Wie oft frühere Prognosen stimmten, kostet am meisten Rechenzeit und ändert sich nur mit einem neuen Tag. Das Ergebnis liegt jetzt in der Tabelle `Calculations` (`ICalculationStore`, 19 Zeilen, rund 100 kB).
+
+- Es gilt nur, solange die Kennung seiner Angaben passt (`OutlookHistory.InputsOf`): alle Kurse bis gestern, die Marktreihen, der Coin und die Fassung des Programms. Ändert sich ein früherer Kurs oder eine Regel, rechnet die App neu.
+- Werte der Einflüsse aus den letzten 28 Tagen zählen nicht zur Kennung, weil keine geprüfte Prognose sie kennt. Wer den Abstand der jüngsten geprüften Prognose (30 Tage) verkürzt, passt `UnusedDays` an; ein Test hält das fest.
+- Die Spannen der 18 anderen Coins rechnet die App erst, wenn jemand sie ansieht. Das dauert einmal 0,5 bis 0,8 s, danach unter 10 ms.
+
+**Bankumsätze öffnen sich in einem Zug.** Das Entschlüsseln Zeile für Zeile war der größte Posten im Finanzplan. Umsätze werden nie geändert, nur hinzugefügt oder gelöscht. Deshalb hält die App ihre Angaben als ein einziges **verschlüsseltes** Paket im Speicher (`BankMoveBundle`), gebunden an genau diese Umsätze. Klartext bleibt weiter nirgends liegen. Kommt ein Umsatz dazu, passt das Paket nicht mehr und entsteht neu; löscht der Nutzer alles, verschwindet es. Wer Umsätze änderbar macht, muss das Paket verwerfen.
+
+**Verträge finden:** `Recurring` prüft zuerst nur die Tage. Erst wenn ein Empfänger überhaupt einen festen Abstand haben kann, werden Zahlungen kopiert und sortiert.
+
+**Ruhe räumt auf** (`IdleTidy`): Nach Berichten und großen Auswertungen behält .NET viel ungenutzten Speicher. Ist die App eine Minute ruhig und der Zuwachs seit dem letzten Mal über 100 MB, gibt sie ihn einmal zurück. Das kostet rund 0,15 s Rechenzeit. Solange jemand arbeitet, geschieht nichts.
+
+Gemessen am 01.01.2027 wie bei #172: erfundene Daten, fremde Quellen gesperrt, vier Kerne, Mitte aus zehn Läufen, alt und neu direkt hintereinander.
+
+| | vorher | nachher |
+|---|---|---|
+| Neustart: Rechenzeit | 45–54 s | 11–12 s |
+| Neustart: alles bereit nach | 25–31 s | 10–11 s |
+| Neustart: Speicher in der Spitze | 586–609 MB | 485–490 MB |
+| Erster Start eines Tages oder einer neuen Fassung: Rechenzeit | 45–54 s | 34–36 s |
+| Hinweise des Finanzplans | 432 ms | 263 ms |
+| Plan mit Vorausschau | 290 ms | 148 ms |
+| Finanzberater | 283 ms | 151 ms |
+| Vorschläge | 275 ms | 179 ms |
+| Ausgaben | 208 ms | 132 ms |
+| Geldfluss | 152 ms | 46 ms |
+| Speicher zwei Minuten nach Gebrauch aller Seiten | 740 MB | 485 MB |
+| Rechenzeit in Ruhe, 20 s | 10 ms | 10 ms |
+
+Alle 63 Antworten stimmen mit dem alten Stand überein. Anders sind nur Uhrzeiten und das Erstelldatum in PDF und Excel. Die Zahlen schwanken zwischen zwei Messungen um etwa ein Zehntel.
+
+**Im Browser war nichts zu holen.** 18 Seiten geprüft: In Ruhe zeichnet und rechnet der Browser nichts, und nach fünf Runden durch sechs Seiten bleibt die Zahl der Elemente gleich.
+
+**Was nichts brachte oder bewusst bleibt:**
+
+- Einstellungen der Speicherverwaltung (`GCgen0size` mit 32 und 64 MB, `GCConserveMemory` 8 statt 6 oder aus, ohne Aufräumen im Hintergrund, `EnableWriteXorExecute` aus): höchstens 4 % weniger Speicher, meist mehr. Ohne vorübersetzte Dateien (`ReadyToRun=0`) dauert der Start länger.
+- Die Prognose aller Coins nach jedem Neustart vorrechnen: Rund 8 s Rechenzeit, die nur nützt, wer alle ansieht.
+
+**Beim Messen beachten:** `dotnet-trace` zeigt im Abtastprofil einen Finalizer-Thread mit 40 % der Zeit. Das ist ein Messfehler, in Wirklichkeit sind es 20 ms.
 
 ### Automatischer Abruf der Börsen
 

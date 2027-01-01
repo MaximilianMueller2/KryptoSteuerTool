@@ -6,8 +6,10 @@ using System.Text;
 using System.Text.Json;
 using KryptoSteuer.Application.Bitcoin;
 using KryptoSteuer.Application.Market;
+using KryptoSteuer.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 
@@ -203,6 +205,33 @@ public sealed class MarketEndpointTests : IAsyncLifetime
         (await _client.GetAsync("/api/market/indicators/crypto/NIX")).StatusCode.Should().Be(HttpStatusCode.NotFound);
         (await _client.GetAsync("/api/market/indicators/stocks/world")).StatusCode.Should().Be(HttpStatusCode.NotFound, "noch keine Kurse");
         (await _client.GetAsync("/api/market/indicators/anderes")).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Nach_einem_Neustart_gilt_die_gespeicherte_Rueckrechnung_bis_sich_ein_Kurs_aendert()
+    {
+        using var scope = _factory.Services.CreateScope();
+        var (store, results) = (scope.ServiceProvider.GetRequiredService<IMarketSeriesStore>(), scope.ServiceProvider.GetRequiredService<ICalculationStore>());
+        SeriesPoint[] Days(Func<int, double> value) => [.. Enumerable.Range(0, 1700).Select(i => new SeriesPoint(Today.AddDays(i - 1699), (decimal)value(i)))];
+        await store.SaveAsync(MarketSeries.History, Days(i => 50000 + 9000 * Math.Sin(i / 50d)), CancellationToken.None);
+        var coin = ForecastService.CoinOf("BTC")!;
+        // Ein leerer Zwischenspeicher ist, was ein Neustart hinterlässt.
+        Task<ForecastView?> Restarted() => ActivatorUtilities.CreateInstance<ForecastService>(scope.ServiceProvider, new ForecastCache()).GetAsync(coin, CancellationToken.None);
+        async Task<(string Inputs, string Result)> Stored() => await scope.ServiceProvider.GetRequiredService<AppDbContext>().Calculations.Where(c => c.Key == "outlook:BTC").Select(c => new ValueTuple<string, string>(c.Inputs, c.Result)).SingleAsync();
+
+        var first = await Restarted();
+        var (inputs, result) = await Stored();
+        JsonSerializer.Serialize(await Restarted()).Should().Be(JsonSerializer.Serialize(first));
+
+        // Eine erkennbar andere Rückrechnung erscheint, also wurde sie gelesen und nicht neu gerechnet.
+        var checks = first!.Outlook.Walk.Horizons[0].Checks;
+        checks.Should().BeGreaterThan(0);
+        await results.SaveAsync("outlook:BTC", inputs, result.Replace($"\"Count\":{checks},", "\"Count\":4711,"), CancellationToken.None);
+        (await Restarted())!.Outlook.Walk.Horizons[0].Checks.Should().Be(4711);
+
+        await store.SaveAsync(MarketSeries.History, [new(Today.AddDays(-500), 12345m)], CancellationToken.None);
+        (await Restarted())!.Outlook.Walk.Horizons[0].Checks.Should().Be(checks);
+        (await Stored()).Inputs.Should().NotBe(inputs);
     }
 
     [Fact]

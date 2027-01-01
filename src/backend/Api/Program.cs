@@ -26,6 +26,7 @@ builder.Services.AddMarketSources();
 builder.Services.AddAi();
 builder.Services.AddSocial();
 builder.Services.AddHostedService<WarmUp>();
+builder.Services.AddHostedService<IdleTidy>();
 builder.Services.AddQuietDebugging(builder.Configuration);
 builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter()));

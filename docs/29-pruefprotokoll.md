@@ -8,6 +8,14 @@ So sieht ein Eintrag aus: Datum, Aufgabe mit Nummer, Zahl der Tests je Suite, Li
 
 ## Einträge
 
+### 01.01.2027: Tempo, Rechenzeit und Arbeitsspeicher der ganzen App (#183)
+
+- **Anlass:** Wunsch, die ganze App schneller und sparsamer zu machen, ohne eine Funktion zu verlieren.
+- **Gebaut:** gespeicherte Rückrechnungen (`Calculations`), Bankumsätze als ein verschlüsseltes Paket (`BankMoveBundle`), schnellere Suche nach Verträgen, Rängen und günstigen Zonen, Aufräumen in Ruhe (`IdleTidy`). Messwerte und Verworfenes in `docs/07-betrieb.md`.
+- **Geprüft:** 63 Antworten gegen den alten Stand, gleich bis auf Uhrzeiten und das Erstelldatum in PDF und Excel; die Prognosen von 19 Coins Wert für Wert gleich. Neue Tests: Die gespeicherte Rückrechnung ergibt dieselbe Prognose und verfällt mit einem geänderten Kurs, Umsätze bleiben nur verschlüsselt im Speicher, aufgeräumt wird nur in Ruhe. Alle Backend- und Frontend-Tests, Lint, Build. Im Browser 18 Seiten auf Abfragen, Rechenzeit und Speicher.
+- **Beim Prüfen gefunden:** Mit leerer Datenbank brach die Prognose ab, weil es noch keinen ersten Tag gab. Vor dem Zusammenführen behoben, mit eigenem Test.
+- **Grenze:** mit erfundenen Daten und gesperrten Quellen auf vier Kernen gemessen, nicht auf dem Rechner des Nutzers.
+
 ### 01.01.2027: Rohstoff-Prognose mit der Liste des Nutzers abgeglichen (#182)
 
 - **Anlass:** eine Liste, was den Preis von Rohstoffen bestimmt: Lager, Förderkosten, Terminkurve, Wetter, Dollar, Spekulanten und ein Vorgehen in vier Schritten.

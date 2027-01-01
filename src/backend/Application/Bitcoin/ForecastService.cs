@@ -30,8 +30,11 @@ public interface ICoinCloseSource
 public sealed class ForecastCache
 {
     /// <summary>Marktreihen und Bitcoin-Kurse für alle Coins; <see cref="Stamp"/> ändert sich mit jedem neuen Wert.</summary>
-    internal sealed record Shared(IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>> Series, DateOnly Start, double[] Bitcoin, IReadOnlyList<PeerSeries> Peers, string Stamp)
+    internal sealed record Shared(IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>> Series, DateOnly Start, double[] Bitcoin, IReadOnlyList<PeerSeries> Peers, string Stamp, string Group = "")
     {
+        /// <summary>Kennung dessen, was davon in die Rückrechnungen eingeht.</summary>
+        public Lazy<string> Inputs { get; } = new(() => OutlookHistory.InputsOf(Series.OrderBy(s => s.Key, StringComparer.Ordinal).Select(s => s.Value), Bitcoin, Start, Group));
+
         /// <summary>Ob beide auf denselben Werten beruhen. Unveränderte Reihen liegen als dasselbe Objekt im Speicher.</summary>
         public bool Same(IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>> series, DateOnly start, double[] bitcoin, IReadOnlyList<PeerSeries> peers) =>
             Start == start && Bitcoin.AsSpan().SequenceEqual(bitcoin) && Series.Count == series.Count && Series.All(s => ReferenceEquals(series.GetValueOrDefault(s.Key), s.Value))
@@ -62,15 +65,12 @@ public sealed class ForecastCache
 
         /// <summary>Zuletzt gerechneter Stand, auch wenn es inzwischen neuere Kurse gibt.</summary>
         public ForecastView? Last => _result?.View;
-        private sealed record Result((DateOnly Start, int Count, double Last, string Stamp) Key, ForecastView? View);
+        /// <param name="Inputs">Kennung der Angaben, aus denen die Rückrechnung entstand.</param>
+        internal sealed record Result((DateOnly Start, int Count, double Last, string Stamp) Key, string Inputs, ForecastView? View);
         private volatile Result? _result;
 
-        public ForecastView? Get(DateOnly start, double[] closes, string stamp, Func<OutlookHistory?, ForecastView?> calculate)
-        {
-            var key = (start, closes.Length, closes.LastOrDefault(), stamp);
-            if (_result is not { } known || known.Key != key) _result = known = new(key, calculate(_result is { } r && (r.Key.Start, r.Key.Count, r.Key.Stamp) == (start, closes.Length, stamp) ? r.View?.Outlook.History : null));
-            return known.View;
-        }
+        /// <summary>Jüngster Stand; <c>null</c>, solange nichts gerechnet ist.</summary>
+        public Result? Known { get => _result; set => _result = value; }
     }
 
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, Entry> _entries = new();
@@ -81,7 +81,7 @@ public sealed class ForecastCache
 }
 
 /// <summary>Kursspannen, Szenarien und günstige Zonen aus Tageskursen. Nur Anzeige, keine Empfehlung.</summary>
-public sealed class ForecastService(IMarketSeriesStore store, ForecastCache cache, ICoinCloseSource history, ICandleSource candles, MarketState market, TimeProvider clock)
+public sealed class ForecastService(IMarketSeriesStore store, ForecastCache cache, ICoinCloseSource history, ICandleSource candles, MarketState market, ICalculationStore calculations, TimeProvider clock)
 {
     internal const string Prefix = "usd-day:";
     private const string Bitcoin = "BTC";
@@ -99,7 +99,12 @@ public sealed class ForecastService(IMarketSeriesStore store, ForecastCache cach
 
     /// <summary><c>null</c>, solange nicht mehr als vier Jahre Kurse vorliegen.</summary>
     /// <exception cref="HttpRequestException">Noch nichts gespeichert und keine Quelle erreichbar.</exception>
-    public async Task<ForecastView?> GetAsync(ChartCoin coin, CancellationToken cancellationToken)
+    public Task<ForecastView?> GetAsync(ChartCoin coin, CancellationToken cancellationToken) => RunAsync(coin, prepare: false, cancellationToken);
+
+    /// <summary>Sorgt dafür, dass die Rückrechnung bereitliegt. Die Prognose selbst entsteht dann beim ersten Besuch in Sekundenbruchteilen, und wer sie nicht ansieht, zahlt nichts dafür.</summary>
+    public Task PrepareAsync(ChartCoin coin, CancellationToken cancellationToken) => RunAsync(coin, prepare: true, cancellationToken);
+
+    private async Task<ForecastView?> RunAsync(ChartCoin coin, bool prepare, CancellationToken cancellationToken)
     {
         var entry = cache.Of(coin.Symbol);
         await entry.Gate.WaitAsync(cancellationToken);
@@ -109,7 +114,16 @@ public sealed class ForecastService(IMarketSeriesStore store, ForecastCache cach
             // Bitcoin pflegt der Bereich „Indikatoren“, die übrigen Coins lädt die Prognose selbst.
             var (start, closes, _) = bitcoin ? await BitcoinAsync(cancellationToken) : await LoadAsync(coin.Symbol, entry, cancellationToken);
             var shared = await SharedAsync(cancellationToken);
-            return entry.Get(start, closes, shared.Stamp, history => Calculate(coin, start, closes, shared, history));
+            var key = (start, closes.Length, closes.LastOrDefault(), shared.Stamp);
+            if (entry.Known is { } known && known.Key == key) return known.View;
+            // Ein neuer Kurs ändert nur die Spannen, nicht die Rückrechnung: Die gilt den ganzen Tag, auch nach einem Neustart.
+            var (name, inputs) = ("outlook:" + coin.Symbol, OutlookHistory.InputsOf(coin.Symbol, start, closes, shared.Inputs.Value));
+            var history = entry.Known is { } before && before.Inputs == inputs ? before.View?.Outlook.History : await calculations.ReadAsync(name, inputs, cancellationToken) is { } stored ? OutlookHistory.Read(stored) : null;
+            if (prepare && history is not null) return null;
+            var view = Calculate(coin, start, closes, shared, history);
+            entry.Known = new(key, inputs, view);
+            if (history is null && view?.Outlook.History is { } fresh) await calculations.SaveAsync(name, inputs, fresh.Write(), cancellationToken);
+            return view;
         }
         finally
         {
@@ -143,7 +157,7 @@ public sealed class ForecastService(IMarketSeriesStore store, ForecastCache cach
                 return old.Data;
             }
 
-            var data = new ForecastCache.Shared(series, start, closes, peers, string.Join('|', series.Values.Select(p => p.Count == 0 ? "" : $"{p.Count}:{p[^1].Value}").Append(group)));
+            var data = new ForecastCache.Shared(series, start, closes, peers, string.Join('|', series.Values.Select(p => p.Count == 0 ? "" : $"{p.Count}:{p[^1].Value}").Append(group)), group);
             cache.Known = (now, version, data);
             return data;
         }
