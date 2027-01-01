@@ -37,6 +37,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<MarketSeriesPoint> MarketSeries => Set<MarketSeriesPoint>();
     public DbSet<EquityDocument> EquityDocuments => Set<EquityDocument>();
     public DbSet<StoredFundReport> FundReports => Set<StoredFundReport>();
+    public DbSet<SourceCheckpoint> SourceCheckpoints => Set<SourceCheckpoint>();
     public DbSet<Possession> Possessions => Set<Possession>();
     public DbSet<WealthSnapshot> WealthSnapshots => Set<WealthSnapshot>();
     public DbSet<FinanceDocument> FinanceDocuments => Set<FinanceDocument>();

@@ -55,7 +55,11 @@ Krypto, Aktien und Rohstoffe, klar getrennt und jeweils mit eigener Marktlage. Z
 | Beiträge von X (nur mit eigenem Schlüssel) | offizielle Schnittstelle, `api.x.com` | 30 Minuten je Konto | `Social:XUrl` |
 
 - Der Abruf läuft im Hintergrund (`MarketRefresher`). `POST /api/market/refresh` antwortet sofort mit dem bisherigen Stand und `refreshing: true`; die Seite fragt dann alle vier Sekunden nach.
-- Reihen liegen in der Tabelle `MarketSeries`. Fällt eine Quelle aus, bleibt ihr letzter Stand, und die Seite nennt sie. Nach einem Fehler wird frühestens nach fünf Minuten erneut gefragt.
+- Reihen liegen in der Tabelle `MarketSeries`. Fällt eine Quelle aus, bleibt ihr letzter Stand.
+- **Abrufstand** (`SourceChecks`, Tabelle `SourceCheckpoints`, #179): Wann welche Quelle gefragt wurde und was herauskam, übersteht einen Neustart. Vorher lud jeder Start alles neu. Kommt bei einer Quelle eine Reihe dazu oder fehlen ihre Werte, gilt der gespeicherte Stand nicht. Nachrichten und die Bestände der Unternehmen liegen nur im Arbeitsspeicher und kommen nach jedem Start neu.
+- **Pausen nach Fehlern:** 5 Minuten, 15 Minuten, 1 Stunde, danach alle 6 Stunden. „Jetzt versuchen“ (`?again=true`) fragt gestörte Quellen sofort und nur sie.
+- **Hinweis erst, wenn es zählt:** Eine Störung erscheint, sobald die letzte Antwort länger als das übliche Alter der Quelle plus einen Tag zurückliegt (`IsOutdated`) oder es nie eine gab.
+- **`refreshing` heißt „gleich kommt etwas Neues“:** Quellen, die zuletzt schon ausfielen oder länger als 20 Sekunden brauchen, halten den Ladebalken nicht auf, sofern schon Werte da sind (`MarketRefresher.Loading`).
 - **FRED** fragt die App höchstens einmal je Sekunde, mit und ohne Schlüssel (`FredClient.WaitAsync`).
 - **FRED** lässt Programme beim CSV-Abruf der Website nach wenigen Anfragen ohne Antwort hängen (gemessen am 27.12.2026: Die erste Anfrage kam durch, die folgenden nicht). Der dafür
   vorgesehene Weg ist die offizielle Schnittstelle `api.stlouisfed.org` mit kostenlosem, eigenem Schlüssel (höchstens 120 Anfragen je Minute). `FredClient` nutzt sie, sobald ein Schlüssel hinterlegt

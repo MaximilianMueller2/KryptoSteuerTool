@@ -1,8 +1,20 @@
-<div class="banner warn" role="status" data-testid="broken-sources">
-  <mat-icon>cloud_off</mat-icon>
+<div class="note" role="status" data-testid="broken-sources">
+  <mat-icon aria-hidden="true">cloud_off</mat-icon>
   <div class="grow">
-    <ng-container i18n="@@sources.broken">Ein Teil der Daten ist nicht von heute. Du siehst dort den letzten gespeicherten Stand.</ng-container>
-    <details><summary>@if (names().length === 1) { <ng-container i18n="@@sources.one">Eine Quelle antwortet nicht</ng-container> } @else { <ng-container i18n="@@sources.many">{{ names().length }} Quellen antworten nicht</ng-container> }</summary><p class="small">{{ names().join(', ') }}</p></details>
+    @if (gaps().length === 1) {
+      <p class="what"><ng-container i18n="@@sources.gap">Gerade ohne neue Daten:</ng-container>&ngsp;<strong>{{ first().what }}</strong></p>
+      <p class="why">{{ first().provider }}: {{ first().reason }}. @if (!waiting()) { <ng-container [ngTemplateOutlet]="times" [ngTemplateOutletContext]="{ $implicit: first() }" /> }</p>
+    } @else {
+      <p class="what"><strong i18n="@@sources.gaps">{{ gaps().length }} Bereiche bekommen gerade keine neuen Daten</strong></p>
+      <details><summary i18n="@@sources.which">Welche und warum?</summary>
+        <ul>@for (g of gaps(); track g.what + g.provider) { <li><span>{{ g.what }}</span><span class="why">{{ g.provider }}: {{ g.reason }}. <ng-container [ngTemplateOutlet]="times" [ngTemplateOutletContext]="{ $implicit: g }" /></span></li> }</ul>
+      </details>
+    }
+    @if (tried() && !waiting()) { <p class="result" data-testid="sources-result" i18n="@@sources.still">Eben geprüft: weiterhin keine Antwort. Die App versucht es von selbst weiter.</p> }
   </div>
-  <button matButton (click)="retry.emit()" [disabled]="busy()" i18n="@@app.retry">Erneut versuchen</button>
+  <button matButton (click)="again()" [disabled]="waiting()" data-testid="sources-again">{{ waiting() ? 'Wird geprüft …' : 'Jetzt versuchen' }}</button>
 </div>
+
+<ng-template #times let-g>
+  @if (g.checkedAtUtc) { <ng-container i18n="@@sources.checked">Geprüft um {{ g.checkedAtUtc | date: 'HH:mm' }} Uhr</ng-container>@if (g.nextAtUtc) {<ng-container i18n="@@sources.next">, nächster Versuch um {{ g.nextAtUtc | date: 'HH:mm' }} Uhr</ng-container>}. }
+</ng-template>

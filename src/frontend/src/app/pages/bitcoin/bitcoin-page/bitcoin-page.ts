@@ -9,6 +9,7 @@ import { ViewTabs } from '../../../core/navigation/view-tabs/view-tabs';
 import { poll } from '../../../core/live/poll';
 import { remembered } from '../../../core/live/remembered';
 import { BrokenSources } from '../../market/broken-sources/broken-sources';
+import { gapsOf } from '../../market/broken-sources/source-topics';
 import { FredAccess } from '../../market/fred-access/fred-access';
 import { FRED } from '../../../core/api/fred-api';
 import { ChartAnalysis } from '../../market/chart-analysis/chart-analysis';
@@ -87,7 +88,7 @@ export class BitcoinPage implements OnInit {
   /** Quellen, die beim letzten Abruf nicht geantwortet haben. FRED hat einen eigenen Hinweis. */
   /** Jede Quelle einmal, auch wenn sie mehrere Reihen liefert. */
   protected readonly priceSources = computed(() => [...new Map((this.view()?.sources ?? []).filter((s) => s.id.startsWith('btc')).map((s) => [s.provider, s])).values()]);
-  protected readonly broken = computed(() => [...new Set((this.view()?.sources ?? []).filter((s) => s.error && s.provider !== FRED).map((s) => s.provider))]);
+  protected readonly gaps = computed(() => gapsOf((this.view()?.sources ?? []).filter((s) => s.provider !== FRED)));
 
   constructor() {
     poll(PRICE_MS, () => (this.ready() ? this.api.price() : null), (p) => this.price.set(p));
@@ -107,10 +108,10 @@ export class BitcoinPage implements OnInit {
     this.waiting = setTimeout(() => this.api.view().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ next: (n) => this.take(n), error: () => this.loading.set(false) }), LOADING_MS);
   }
 
-  protected refresh(): void {
+  protected refresh(again = false): void {
     if (this.loading()) return;
     this.loading.set(true);
-    this.api.refresh().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.api.refresh(again).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (v) => this.take(v),
       error: () => {
         this.failed.set(true);

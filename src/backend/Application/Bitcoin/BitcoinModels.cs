@@ -82,7 +82,13 @@ public interface IMarketSeriesStore
 /// <param name="Change24h">Veränderung in 24 Stunden in Prozent.</param>
 public sealed record BitcoinPrice(decimal Usd, decimal? Eur, double? Change24h, DateTimeOffset AtUtc);
 
-public sealed record SourceStatus(string Id, string Provider, string Website, DateTimeOffset? CheckedAtUtc, string? Error);
+/// <param name="Error">Grund des letzten Fehlschlags; <c>null</c>, wenn die Quelle geantwortet hat.</param>
+/// <param name="WorkedAtUtc">Letzte brauchbare Antwort.</param>
+/// <param name="NextAtUtc">Dann fragt die App von selbst wieder.</param>
+/// <param name="Outdated">Die Störung dauert schon so lange, dass Werte fehlen oder spürbar zurückliegen.</param>
+/// <param name="Checking">Wird gerade gefragt.</param>
+public sealed record SourceStatus(string Id, string Provider, string Website, DateTimeOffset? CheckedAtUtc, string? Error,
+    DateTimeOffset? WorkedAtUtc = null, DateTimeOffset? NextAtUtc = null, bool Outdated = false, bool Checking = false);
 
 /// <summary>Tageswerte passend zu <see cref="BitcoinView.Closes"/>; <c>null</c>, solange das Fenster noch nicht gefüllt ist.</summary>
 public sealed record BitcoinLines(

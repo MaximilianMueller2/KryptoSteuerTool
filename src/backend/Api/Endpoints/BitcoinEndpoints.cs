@@ -10,7 +10,7 @@ public static class BitcoinEndpoints
         var group = app.MapGroup("/api/bitcoin").WithTags("Bitcoin");
         group.MapGet("", async (BitcoinService bitcoin, CancellationToken cancellationToken) => Results.Ok(await bitcoin.GetAsync(cancellationToken)))
             .WithName("Bitcoin").WithSummary("Gespeicherter Stand: Kurse, Durchschnitte, Rainbow, Zyklen, Fear & Greed, Leitzins").Produces<BitcoinView>();
-        group.MapPost("/refresh", async (BitcoinService bitcoin, CancellationToken cancellationToken) => Results.Ok(await bitcoin.RefreshAsync(cancellationToken)))
+        group.MapPost("/refresh", async (BitcoinService bitcoin, CancellationToken cancellationToken, bool again = false) => Results.Ok(await bitcoin.RefreshAsync(cancellationToken, again)))
             .WithName("RefreshBitcoin").WithSummary("Fällige Marktdaten nachladen und neuen Stand liefern").Produces<BitcoinView>();
         group.MapGet("/price", async (BitcoinService bitcoin, CancellationToken cancellationToken) => await bitcoin.GetPriceAsync(cancellationToken) is { } price ? Results.Ok(price) : Results.NoContent())
             .WithName("BitcoinPrice").WithSummary("Aktueller Kurs, für die laufende Anzeige").Produces<BitcoinPrice>().Produces(StatusCodes.Status204NoContent);

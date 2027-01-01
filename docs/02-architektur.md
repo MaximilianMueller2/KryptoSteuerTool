@@ -129,7 +129,7 @@ pages/<bereich>/<seite>/     start, tax-overview, wealth (Vermögen), bitcoin (A
 - **Umschalter** (`mat-button-toggle-group`) brechen in `styles.scss` zentral um, statt aus dem Bild zu laufen. Umrandete Suchfelder mit Symbol davor bekommen `floatLabel="always"`, sonst sitzt ihre Beschriftung auf dem Fernseher falsch.
 - **Nachfragen enden mit der Seite:** Wer nach einer Antwort die nächste Anfrage plant, bestellt beim Verlassen auch die laufende ab (`takeUntilDestroyed` oder gemerktes Abo), sonst fragt die verlassene Seite endlos weiter. Wartezeiten über `poll`, `followUp` oder `pauseOf`, damit das verborgene Fenster ruht.
 - **Fachwörter** erklärt `ks-market-words` (`core/navigation/market-words`) in einem Satz: „positiv“ und „negativ“, mit `coins` auch OG-Coins und Altcoins. Überall einbinden, wo die Wörter ohne Erklärung stehen.
-- **Störungen** meldet `ks-broken-sources`: zuerst die Folge für den Nutzer, die Namen der Quellen aufklappbar. Deutsche Zahlen kommen aus `core/german.ts` (Minuszeichen statt Bindestrich).
+- **Störungen** meldet `ks-broken-sources` als ruhige Zeile, kein Warnkasten: was gerade fehlt, warum, wann geprüft und wann wieder. Was eine Quelle liefert und auf welchen Seiten das jemanden betrifft, steht in `source-topics.ts`; jede neue Marktquelle dort eintragen. Deutsche Zahlen kommen aus `core/german.ts` (Minuszeichen statt Bindestrich).
 - Gemeinsame Bausteine (Panel, Banner, Chip, Tabelle, Schrittleiste) stehen in `src/styles.scss`.
 
 ### Fehlermeldungen
