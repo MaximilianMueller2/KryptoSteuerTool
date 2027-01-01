@@ -2,6 +2,7 @@ import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { WealthHistoryView, WealthView } from '../../../core/api/wealth-api';
+import { changeTone, signedEur, signedPercent } from '../../../core/charts/change';
 import { formatEur, formatPercent } from '../../../core/charts/scales';
 import { LiveBadge } from '../../../core/live/live-badge/live-badge';
 import { classInfo, courseOf, isComparable, isKnown, isLive, periods, valueOf } from '../wealth-classes';
@@ -23,8 +24,7 @@ export class WealthSummary {
   protected readonly changes = computed(() => {
     const history = this.history();
     return (history && isComparable(history, this.view()) ? periods(courseOf(history, 'all', this.view())) : []).map((c) => ({
-      label: c.label, up: c.eur >= 0, text: `${c.eur >= 0 ? '+' : '−'}${formatEur(Math.abs(c.eur))}`,
-      percent: c.percent === null ? '' : `(${c.percent >= 0 ? '+' : '−'}${formatPercent(Math.abs(c.percent))})`,
+      label: c.label, tone: changeTone(c.eur), text: signedEur(c.eur), percent: c.percent === null ? '' : signedPercent(c.percent),
     }));
   });
   protected readonly withoutValue = computed(() => this.view().groups.flatMap((g) => g.withoutValue));

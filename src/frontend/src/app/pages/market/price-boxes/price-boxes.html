@@ -35,7 +35,7 @@
         <p class="muted small" data-testid="box-record" i18n="@@box.record">Rückrechnung für 18 Coins seit 2018, nur mit damals Bekanntem. Hoch: Rot sollte in 70 % der Fälle erreicht werden und wurde es in 79 %, Gelb 42 % und 40 %, Grün 20 % und 16 %. Tief: Rot 76 % und 67 %, Gelb 51 % und 37 %, Grün 25 % und 11 %. Die Tiefs setzte die Rechnung also eher zu tief an, vor allem Jahre im Voraus. Dahinter stehen nur zwei bis drei Zyklen.</p>
       </details>
     } @else {
-    <p class="tip" data-testid="box-tip"><mat-icon inline aria-hidden="true">lightbulb</mat-icon><span i18n="@@box.tip">Rot und Gelb wurden seit 2018 jedes Mal erreicht, Grün selten.</span></p>
+    <p class="tip" data-testid="box-tip"><mat-icon inline aria-hidden="true">info</mat-icon><span i18n="@@box.tip">Rot und Gelb wurden seit 2018 jedes Mal erreicht, Grün selten.</span></p>
     @if (tops(); as t) { <details class="more"><summary i18n="@@box.past">Hat das früher gestimmt?</summary><p class="muted small" data-testid="box-tops"><ng-container i18n="@@box.tops">So lag der Zyklus bei früheren Hochs:</ng-container> {{ t }}. <ng-container i18n="@@box.few">Aus so wenigen Fällen (drei Tiefs, zwei Hochs) folgt keine sichere Regel.</ng-container></p></details> }
     }
   } @else if (failed()) {

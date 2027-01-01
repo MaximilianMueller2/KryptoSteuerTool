@@ -16,7 +16,7 @@ export class RiskStress {
     if (!w) return null;
     const left = (Math.round((EXAMPLE * (1 + w.shares)) / 100) * 100).toLocaleString('de-DE');
     return {
-      tiles: [{ id: 'shares', name: 'US-Aktien', icon: 'show_chart', value: w.shares }, { id: 'bonds', name: 'US-Staatsanleihen', icon: 'account_balance', value: w.bonds }, { id: 'gold', name: 'Gold', icon: 'savings', value: w.gold }, { id: 'oil', name: 'Öl', icon: 'oil_barrel', value: w.oil }]
+      tiles: [{ id: 'shares', name: 'US-Aktien', icon: 'show_chart', value: w.shares }, { id: 'bonds', name: 'US-Staatsanleihen', icon: 'account_balance', value: w.bonds }, { id: 'gold', name: 'Gold', icon: 'diamond', value: w.gold }, { id: 'oil', name: 'Öl', icon: 'oil_barrel', value: w.oil }]
         .map((t) => ({ ...t, text: moveText(t.value), loss: (t.value ?? 0) < -0.005 })),
       example: `Aus ${EXAMPLE.toLocaleString('de-DE')} $ in US-Aktien würden etwa ${left} $. Bis zum Tief dauerte es im längsten Fall ${spanText(w.fall)}, danach bis zum alten Stand noch einmal ${spanText(w.recovery)}.`,
     };

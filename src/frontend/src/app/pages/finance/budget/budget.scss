@@ -16,7 +16,7 @@ li strong { font: var(--mat-sys-title-medium); font-variant-numeric: tabular-num
 li .muted { display: block; }
 .name { font: var(--mat-sys-body-large); }
 .sum .name { font-weight: 500; }
-.dot { flex: none; width: 12px; height: 12px; border-radius: 3px; }
+.dot { flex: none; width: 12px; height: 12px; border-radius: 4px; }
 .income button { margin: -8px -12px -8px -8px; }
 form { display: grid; gap: 8px; width: 100%; }
 mat-form-field { width: 100%; max-width: 320px; }

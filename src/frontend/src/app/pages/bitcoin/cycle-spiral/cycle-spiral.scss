@@ -52,7 +52,7 @@ text { font-family: Roboto, sans-serif; fill: var(--mat-sys-on-surface-variant);
 .dot.top { background: var(--ks-high); }
 .dot.open { background: none; border: 3px solid var(--mat-sys-on-surface-variant); }
 .dot.now { background: var(--mat-sys-on-surface); width: 10px; height: 10px; }
-.dot.window { border-radius: 3px; background: color-mix(in srgb, var(--ks-low) 25%, transparent); }
+.dot.window { border-radius: 4px; background: color-mix(in srgb, var(--ks-low) 25%, transparent); }
 .turns { display: block; margin-bottom: 8px; }
 @media (max-width: 600px) {
   .quarter { font-size: 36px; }

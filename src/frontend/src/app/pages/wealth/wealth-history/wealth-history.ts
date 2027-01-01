@@ -3,7 +3,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { WealthClass, WealthHistoryView, WealthView } from '../../../core/api/wealth-api';
-import { addDays, formatDay, formatEur, formatEurShort, formatPercent } from '../../../core/charts/scales';
+import { changeTone, signedEur, signedPercent } from '../../../core/charts/change';
+import { addDays, formatDay, formatEur, formatEurShort } from '../../../core/charts/scales';
 import { Span } from '../../../core/charts/span';
 import { ChartArea, ChartLine, TimeChart } from '../../../core/charts/time-chart/time-chart';
 import { WEALTH_CLASSES, changeIn, classInfo, courseOf, returnIn } from '../wealth-classes';
@@ -57,14 +58,12 @@ export class WealthHistory {
     const change = changeIn(course, from <= 0 ? null : from, to);
     const main = change.gain ?? change.value;
     const rate = returnIn(course, from <= 0 ? null : from, to);
-    const percent = (v: number) => `${v < 0 ? '−' : '+'}${formatPercent(Math.abs(v))}`;
-    const signed = (v: number) => `${v < 0 ? '−' : '+'}${formatEur(Math.abs(v))}`;
     return {
-      up: main >= 0,
+      tone: changeTone(main),
       // Über mehrere Jahre passt die Rendite des ganzen Zeitraums nicht zu Gewinn und Einzahlung daneben, weil spätes Geld kaum zählt; sie steht deshalb erklärt im Aufklapper.
-      rate: rate && (rate.yearly === null ? `Rendite ${percent(rate.percent)}` : `Rendite im Schnitt ${percent(rate.yearly)} im Jahr`),
-      whole: rate && rate.yearly !== null ? percent(rate.percent) : null,
-      text: signed(main),
+      rate: rate && (rate.yearly === null ? `Rendite ${signedPercent(rate.percent)}` : `Rendite im Schnitt ${signedPercent(rate.yearly)} im Jahr`),
+      whole: rate && rate.yearly !== null ? signedPercent(rate.percent) : null,
+      text: signedEur(main),
       word: change.gain === null ? 'Veränderung' : main < 0 ? 'Verlust' : 'Gewinn',
       paid: change.gain === null || Math.abs(change.paid) < 0.5 ? null : `${formatEur(Math.abs(change.paid))} ${change.paid < 0 ? 'ausgezahlt' : 'eingezahlt'}`,
       from: formatDay(addDays(course.start, Math.max(0, from))),

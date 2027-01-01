@@ -4,6 +4,6 @@ mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
 h3 { margin: 0; font: var(--mat-sys-title-medium); }
 span { color: var(--mat-sys-on-surface-variant); }
 button { min-height: 40px; margin-left: auto; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--mat-sys-primary); font: var(--mat-sys-label-large); cursor: pointer; }
-button:hover { background: var(--mat-sys-surface-container-high); }
+button:hover { background: var(--ks-hover); }
 button:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
 @media (max-width: 600px) { section { padding-left: 16px; } span { flex: 1 1 60%; } }

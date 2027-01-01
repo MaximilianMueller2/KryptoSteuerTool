@@ -1,5 +1,5 @@
 @if (state() === 'possible') {
-  <button type="button" class="badge possible" (click)="connect.emit()" data-testid="connection-badge" data-state="possible"><mat-icon>bolt</mat-icon><ng-container i18n="@@conn.possible">Verbinden</ng-container></button>
+  <button type="button" class="badge possible" (click)="connect.emit()" data-testid="connection-badge" data-state="possible"><mat-icon>sync</mat-icon><ng-container i18n="@@conn.possible">Verbinden</ng-container></button>
 } @else {
 <span class="badge" [class]="state()" data-testid="connection-badge" [attr.data-state]="state()">
   @switch (state()) {

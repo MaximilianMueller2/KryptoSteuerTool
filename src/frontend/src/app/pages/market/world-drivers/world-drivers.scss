@@ -2,7 +2,7 @@ details, .empty { border-top: 1px solid var(--mat-sys-outline-variant); }
 summary, .empty { display: grid; grid-template-columns: minmax(150px, 220px) minmax(120px, 1fr) 84px 24px; align-items: center; gap: 8px 24px; margin: 0; padding: 14px 0; }
 summary { cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
-summary:hover .name { text-decoration: underline; text-underline-offset: 3px; }
+summary:hover { background: var(--ks-hover); box-shadow: var(--ks-row); }
 summary:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; border-radius: 8px; }
 .name { font: var(--mat-sys-title-medium); color: var(--mat-sys-on-surface); }
 .word { font: var(--mat-sys-label-large); }

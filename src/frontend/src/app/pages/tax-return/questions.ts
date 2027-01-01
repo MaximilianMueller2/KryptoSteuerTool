@@ -152,7 +152,7 @@ export const CHAPTERS: Chapter[] = [
     ],
   },
   {
-    title: 'Geldanlage und Krypto', icon: 'savings',
+    title: 'Geldanlage und Krypto', icon: 'show_chart',
     questions: [
       {
         id: 'broker', kind: 'yesno', title: 'Hast du eine Jahressteuerbescheinigung von Bank oder Broker?', short: 'Zinsen, Aktien, ETF', lead: 'Sie liegt nach dem Jahresende bei deinen Dokumenten. Die Zeilen stehen auf der Bescheinigung; bei mehreren bitte addieren.', when: has('Securities'),

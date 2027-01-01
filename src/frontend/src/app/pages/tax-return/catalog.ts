@@ -43,7 +43,7 @@ export interface InputGroup {
 export const AREAS: Record<ReturnArea, { title: string; icon: string }> = {
   CryptoSpot: { title: 'Coins und Gold: Käufe und Verkäufe', icon: 'currency_bitcoin' },
   Futures: { title: 'Krypto-Futures', icon: 'candlestick_chart' },
-  CryptoIncome: { title: 'Staking, Lending, Boni', icon: 'savings' },
+  CryptoIncome: { title: 'Staking, Lending, Boni', icon: 'payments' },
   Securities: { title: 'Aktien und ETF', icon: 'show_chart' },
   Employment: { title: 'Job', icon: 'work' },
   Expenses: { title: 'Private Ausgaben', icon: 'receipt' },

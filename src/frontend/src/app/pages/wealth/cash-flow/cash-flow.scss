@@ -6,7 +6,7 @@ dl { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0 0 8px; }
 dt { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); display: flex; align-items: center; gap: 6px; }
 dd { margin: 0; font: var(--mat-sys-title-large); font-variant-numeric: tabular-nums; }
 .average dd { font: var(--mat-sys-body-large); line-height: 28px; }
-.key { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.key { width: 10px; height: 10px; border-radius: 4px; flex: none; }
 .gap { display: flex; gap: 8px; margin: 8px 0; color: var(--mat-sys-on-surface-variant); }
 .gap mat-icon { flex: none; font-size: 18px; width: 18px; height: 18px; }
 .scroll { overflow-x: auto; }

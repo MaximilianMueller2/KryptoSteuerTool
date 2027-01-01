@@ -22,7 +22,7 @@
   <p class="muted" data-testid="saving-early">{{ v.income === null ? 'Dafür braucht es dein Einkommen und drei volle Monate mit Umsätzen deiner Bank.' : 'Für diesen Zeitraum fehlen noch volle Monate mit Umsätzen deiner Bank.' }}</p>
 }
 
-@if (view().automatic && !editing()) { <p class="small muted" data-testid="saving-auto"><mat-icon inline aria-hidden="true">auto_awesome</mat-icon>&ngsp;<ng-container i18n="@@saving.auto">Dieses Ziel hat die App an deinen regelmäßigen Überweisungen erkannt. Ändern sie sich, ändert es sich mit.</ng-container></p> }
+@if (view().automatic && !editing()) { <p class="small muted" data-testid="saving-auto"><ng-container i18n="@@saving.auto">Dieses Ziel hat die App an deinen regelmäßigen Überweisungen erkannt. Ändern sie sich, ändert es sich mit.</ng-container></p> }
 
 @if (editing()) {
   <form (ngSubmit)="save()" autocomplete="off" data-testid="saving-form">

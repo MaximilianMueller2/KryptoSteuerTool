@@ -23,7 +23,7 @@ export class VenueFinder {
     { id: 'crypto', label: 'Krypto', icon: 'currency_bitcoin' }, { id: 'stocks', label: 'Aktien und ETFs', icon: 'show_chart' }, { id: 'both', label: 'Beides in einer App', icon: 'join_full' },
   ];
   protected readonly priorities: { id: Priority; label: string; icon: string }[] = [
-    { id: 'balanced', label: 'Ausgewogen', icon: 'balance' }, { id: 'cost', label: 'Günstig', icon: 'savings' }, { id: 'safety', label: 'Schutz bei Pleite', icon: 'shield' }, { id: 'stress', label: 'Auch im Ansturm erreichbar', icon: 'bolt' },
+    { id: 'balanced', label: 'Ausgewogen', icon: 'balance' }, { id: 'cost', label: 'Günstig', icon: 'payments' }, { id: 'safety', label: 'Schutz bei Pleite', icon: 'shield' }, { id: 'stress', label: 'Auch im Ansturm erreichbar', icon: 'speed' },
   ];
   protected readonly amounts = [100, 1000, 10_000];
 

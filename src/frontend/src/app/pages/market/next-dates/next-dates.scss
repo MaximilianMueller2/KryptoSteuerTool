@@ -1,9 +1,9 @@
 details { border-top: 1px solid var(--mat-sys-outline-variant); }
 summary { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto 24px; align-items: center; gap: 8px 16px; padding: 12px 0; cursor: pointer; list-style: none; }
 summary::-webkit-details-marker { display: none; }
-summary:hover .name { text-decoration: underline; text-underline-offset: 3px; }
+summary:hover { background: var(--ks-hover); box-shadow: var(--ks-row); }
 summary:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; border-radius: 8px; }
-.tile { display: grid; justify-items: center; padding: 6px 0; border-radius: 10px; background: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface); font: var(--mat-sys-label-small); }
+.tile { display: grid; justify-items: center; padding: 6px 0; border-radius: 8px; background: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface); font: var(--mat-sys-label-small); }
 .tile strong { font: var(--mat-sys-title-medium); }
 .tile.soon { background: var(--mat-sys-primary-container); color: var(--mat-sys-on-primary-container); }
 .what { display: grid; min-width: 0; }

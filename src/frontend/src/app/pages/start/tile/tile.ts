@@ -6,7 +6,6 @@ import { RouterLink } from '@angular/router';
 @Component({ selector: 'ks-tile', imports: [MatIconModule, RouterLink], templateUrl: './tile.html', styleUrl: './tile.scss' })
 export class Tile {
   readonly name = input.required<string>();
-  readonly icon = input.required<string>();
   readonly link = input.required<string>();
   readonly fragment = input<string>();
   readonly query = input<Record<string, string>>();
