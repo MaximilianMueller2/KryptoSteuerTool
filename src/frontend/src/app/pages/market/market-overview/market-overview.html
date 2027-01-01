@@ -9,6 +9,7 @@
   @if (current() === 'meldungen') {
     <ks-social-feed /><ks-news-list [view]="v" />
   } @else if (ready()) {
+    <div class="chart-head end"><ks-chart-style /></div>
     <div class="cards">@for (c of classes; track c.id) { <ks-class-card [kind]="c" [worlds]="v.worlds" /> }</div>
     <ks-market-words class="words" [coins]="true" />
     <ks-market-bars [worlds]="v.worlds" />

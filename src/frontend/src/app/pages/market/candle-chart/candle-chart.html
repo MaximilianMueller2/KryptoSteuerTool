@@ -1,8 +1,11 @@
+<div class="tools">
 @if (!compact()) {
 <mat-button-toggle-group class="range" [value]="preset()" (change)="zoom($event.value)" hideSingleSelectionIndicator aria-label="Anzahl der Kerzen" i18n-aria-label="@@ca.range">
   @for (p of presets; track p.name) { <mat-button-toggle [value]="p.count">{{ p.name }}</mat-button-toggle> }
 </mat-button-toggle-group>
 }
+<ks-chart-style usual="candles" />
+</div>
 <div class="box" #box>
   <svg [attr.width]="width()" [attr.height]="height" [attr.viewBox]="'0 0 ' + width() + ' ' + height" role="img" [attr.aria-label]="label()" tabindex="0"
     (pointerdown)="gestures.down($event)" (pointermove)="gestures.move($event)" (pointerup)="gestures.up($event)" (pointercancel)="gestures.release($event)" (pointerleave)="gestures.leave($event)"
@@ -19,8 +22,10 @@
       @for (z of zones(); track $index) { <rect class="zone" data-testid="zone" [class.top]="z.top" [class.broken]="z.broken" [attr.x]="z.x" [attr.y]="z.y" [attr.width]="z.width" [attr.height]="z.height" rx="2" /> }
       @for (l of levels(); track $index) { <line class="level" data-testid="level" [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="l.y" [attr.y2]="l.y" /> }
       @if (structure(); as s) { <path class="structure" [attr.d]="s.path" /> }
+      @if (asLine()) { <path class="close" [attr.d]="closeLine()" data-testid="close-line" /> } @else {
       <path class="candle up" [class.hollow]="bodies().hollow" [attr.d]="bodies().up" data-testid="candles-up" />
       <path class="candle down" [attr.d]="bodies().down" />
+      }
       @for (s of shapes(); track s.key) {
         @for (d of s.lines; track $index) { <path class="shape" data-testid="shape" [class.strong]="s.strong" [attr.d]="d" /> }
         @if (s.entry; as e) { <circle class="entry" [attr.cx]="e.x" [attr.cy]="e.y" r="4" /> }

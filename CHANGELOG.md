@@ -7,6 +7,7 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Kurse als Kerzen:** Jedes Schaubild mit einem Kurs lässt sich jetzt zwischen „Linie“ und „Kerzen“ umschalten, bei Coins, Aktien und Rohstoffen, auch die kleinen Verläufe in den Listen. Die Wahl gilt überall und bleibt gemerkt. Unter dem Schaubild steht, wie lang eine Kerze ist und woher Hoch und Tief kommen.
 - **Markt lädt viel schneller:** Die App merkt sich jetzt, was sie schon geholt hat. Nach einem Neustart lädt sie nur noch, was wirklich fällig ist, statt alles von vorn.
 - **„Jetzt versuchen“ wirkt:** Antwortet eine Quelle nicht, fragt der Knopf sie sofort noch einmal und sagt, was dabei herauskam. Statt des gelben Kastens steht dort eine ruhige Zeile: was gerade fehlt, warum und wann die App es von selbst wieder versucht. Sie erscheint nur auf Seiten, die es betrifft, und hält das Laden nicht mehr auf.
 - **Keine leeren Flächen mehr:** Karten nebeneinander enden überall auf derselben Höhe, und große Lücken darin sind weg. Im Überblick füllt jetzt der Verlauf deines Vermögens den Platz und zeigt gestrichelt, wie viel du eingezahlt hast. „Zu erledigen“ nennt zu jedem Punkt den Grund. Unter „Sparen und Ziele“ und „Dein Stand“ nimmt jede Karte die ganze Breite.

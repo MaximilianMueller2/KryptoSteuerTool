@@ -8,6 +8,8 @@ import { bandWord, calmText, crossSince, lastClose, latest, rsiWord, standing, v
 export interface ValueChart {
   id: string; view: 'trend' | 'momentum' | 'bewertung' | 'stimmung' | 'makro'; heading: string; reading: string; help: string; signals: string[];
   lines: ChartLine[]; areas?: ChartArea[]; guides?: ChartGuide[]; domain?: [number, number]; log?: boolean; days: number | null; format: (v: number) => string; note?: string;
+  /** Die erste Linie ist ein Kurs und lässt sich auch als Kerzen zeigen. */
+  price?: boolean;
   /** Eigener Beginn, wenn die Reihe nicht zum Kurs gehört. */
   start?: string; source?: { provider: string; website: string }; later?: LaterReturns;
 }
@@ -37,7 +39,7 @@ export function chartsOf(v: IndicatorView): ValueChart[] {
   const note = v.unit === null ? 'Der letzte Kurs ist auf 100 gesetzt, Ausschüttungen sind eingerechnet.' : undefined;
   const all: (ValueChart | false)[] = [
     has(v, v.monthly ? 'month10' : 'ma50') && {
-      id: 'ma', view: 'trend', heading: 'Moving Averages', reading: averageReading(v), signals: ['ma200', 'ma50', 'week200', 'month10'], log: true, days: v.monthly ? 10 * YEAR : 4 * YEAR, format: money, note,
+      id: 'ma', price: true, view: 'trend', heading: 'Moving Averages', reading: averageReading(v), signals: ['ma200', 'ma50', 'week200', 'month10'], log: true, days: v.monthly ? 10 * YEAR : 4 * YEAR, format: money, note,
       lines: [price, ...([['50-Day MA', 'ma50', 'var(--ks-c1)'], ['200-Day MA', 'ma200', 'var(--ks-c2)'], ['200-Week MA', 'week200', 'var(--ks-c4)'], ['10-Month MA', 'month10', 'var(--ks-c2)']] as const).filter(([, id]) => has(v, id)).map(([name, id, color]) => line(name, id, color))],
       help: 'Ein Moving Average (MA) ist der Durchschnitt der letzten Kurse. Liegt der Kurs darüber, zeigt der Trend nach oben, darunter nach unten. Kreuzt der 50-Day MA den 200-Day MA nach oben, heißt das Golden Cross, nach unten Death Cross. Das bestätigt einen Trend erst, wenn er schon eine Weile läuft: Wer danach handelt, begrenzt lange Verluste, kauft und verkauft aber oft zu spät. „200 Tage“ sind Handelstage.',
     },
@@ -62,7 +64,7 @@ export function chartsOf(v: IndicatorView): ValueChart[] {
       help: 'Abstand zwischen einem schnellen und einem langsamen Durchschnitt (12 und 26 Tage), hier in Prozent des Kurses. Liegt der MACD über seiner Signallinie (Durchschnitt aus 9 Tagen), nimmt der Schwung zu. Er wechselt oft die Seite und sagt wenig über die nächsten Monate.',
     },
     has(v, 'bandUpper') && {
-      id: 'bands', view: 'momentum', heading: 'Bollinger Bands', reading: bandReading(v), signals: ['bandPosition'], days: YEAR, format: money, note,
+      id: 'bands', price: true, view: 'momentum', heading: 'Bollinger Bands', reading: bandReading(v), signals: ['bandPosition'], days: YEAR, format: money, note,
       lines: [price], areas: [{ name: 'Band', color: 'color-mix(in srgb, var(--ks-c1) 30%, transparent)', lower: spread(v, v.lines.bandLower), upper: spread(v, v.lines.bandUpper) }],
       help: 'Das Band liegt zwei übliche Schwankungen über und unter dem Durchschnitt der letzten 20 Tage. Ist es eng, war der Kurs ruhig. Verlässt der Kurs das Band, war die Bewegung ungewöhnlich stark; das kann eine Übertreibung sein oder der Beginn eines Trends.',
     },

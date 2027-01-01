@@ -8,6 +8,13 @@ So sieht ein Eintrag aus: Datum, Aufgabe mit Nummer, Zahl der Tests je Suite, Li
 
 ## Einträge
 
+### 01.01.2027: Kurse als Linie oder Kerzen (#180)
+
+- **Anlass:** Wunsch, jeden Kurs der App auch als Kerzen zu sehen und jederzeit zu wechseln.
+- **Gebaut:** ein Umschalter für alle Schaubilder mit Kursen samt Chartanalyse und den kleinen Verläufen in Listen; Tageshoch und -tief der Coins über einen neuen Endpunkt.
+- **Geprüft:** Tests für die Bildung der Kerzen (Wochenenden, Wochengrenzen, Umrechnung), den Umschalter, das Merken der Wahl und den Endpunkt samt Störung; alle Backend- und Frontend-Tests, Lint, Build. Im Browser mit echten Kursen auf 16 Ansichten, hell am Rechner und dunkel auf dem Handy: keine ungültigen Werte, kein Überstand.
+- **Grenze:** Für Aktien, Fonds und Rohstoffe gibt es kein freies Tageshoch und -tief. Ihre Kerzen entstehen aus Schlusskursen; das steht unter jedem dieser Schaubilder.
+
 ### 01.01.2027: Gestörte Quellen im Markt, schnelleres Laden (#179)
 
 - **Anlass:** Bei jedem Besuch des Markts erschien nach langem Laden ein gelber Kasten, weil das US-Landwirtschaftsministerium nicht antwortete, und „Erneut versuchen“ tat nichts.

@@ -123,6 +123,15 @@ a {
 
 // ---- Bausteine, die alle Seiten nutzen ----
 
+/* Überschrift einer Liste mit dem Umschalter für Linie und Kerzen daneben. */
+.chart-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px;
+
+  h2 { margin: 0; }
+
+  &.end { justify-content: flex-end; }
+}
+
 .page-head {
   margin: 8px 0 24px;
 

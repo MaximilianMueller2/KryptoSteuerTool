@@ -18,7 +18,7 @@
     @case ('vergleich') {
       @if (w.assets.length) {
         <section class="panel" data-testid="asset-table">
-          <h2>{{ def.list }}</h2>
+          <div class="chart-head"><h2>{{ def.list }}</h2><ks-chart-style /></div>
           <ks-asset-list [assets]="w.assets" [live]="live()" />
           <details>
             <summary i18n="@@assets.listHow">Wie lese ich das?</summary>
