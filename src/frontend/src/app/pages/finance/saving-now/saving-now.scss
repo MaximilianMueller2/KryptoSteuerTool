@@ -1,5 +1,7 @@
-.columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 0 16px; align-items: start; }
+.sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 24px 48px; }
 h3 { margin: 0 0 4px; font: var(--mat-sys-title-large); }
+h4 { margin: 0 0 4px; font: var(--mat-sys-title-medium); overflow-wrap: anywhere; }
+ks-split-bar { margin: 12px 0; }
 .figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0; }
 .figure strong { font: var(--mat-sys-display-small); font-variant-numeric: tabular-nums; }
 .figure > span { font: var(--mat-sys-title-medium); color: var(--mat-sys-on-surface-variant); }

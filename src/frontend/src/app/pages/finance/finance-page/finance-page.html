@@ -25,19 +25,16 @@
         @case ('ausgaben') { <ks-spending [view]="view()!" [wanted]="month()" [busy]="busy()" (assigned)="assign($event)" /> }
         @case ('regelmaessig') { <ks-regular [view]="regular()!" [wanted]="entry()" [busy]="busy()" (dismissed)="dismiss($event)" /> }
         @case ('sparrate') {
-          <ks-saving-now [plan]="plan()!" [saving]="view()!.saving ?? null" [accounts]="store.overview()?.accountStats ?? []">
-            @if (view()!.saving; as s) { <ks-saving-rate [view]="s" [busy]="busy()" (agreed)="saveRate($event)" /> }
-          </ks-saving-now>
+          <ks-saving-now [plan]="plan()!" [saving]="view()!.saving ?? null" [accounts]="store.overview()?.accountStats ?? []" />
+          @if (view()!.saving; as s) { <ks-saving-rate [view]="s" [busy]="busy()" (agreed)="saveRate($event)" /> }
         }
         @case ('sparen') {
           @if (plan(); as b) { <ks-saving-forecast [plan]="b" [saving]="view()!.saving ?? null" [ideas]="ideas()" [off]="off() ?? []" /> }
           @if (ideas(); as i) { <ks-ideas [view]="i" [wanted]="entry()" [counting]="!!plan()?.forecast" [habits]="!!plan()" [off]="off() ?? []" (offChange)="off.set([...$event])" (added)="addHabit($event)" (removed)="deleteHabit($event)" [accounts]="store.overview()?.accountStats ?? []" [busy]="busy()" (accepted)="accept($event)" (dismissed)="dismiss($event)" /> }
         }
         @case ('ziele') {
-          <div class="pair">
-            <ks-goals [view]="plan()!" [busy]="busy()" (saved)="saveGoal($event)" (removed)="deleteGoal($event)" />
-            @if (plan()!.steps.length) { <ks-money-steps [view]="plan()!" [saving]="view()!.saving ?? null" /> }
-          </div>
+          <ks-goals [view]="plan()!" [busy]="busy()" (saved)="saveGoal($event)" (removed)="deleteGoal($event)" />
+          @if (plan()!.steps.length) { <ks-money-steps [view]="plan()!" [saving]="view()!.saving ?? null" /> }
           @if (advice()?.protection?.debts?.length) { <ks-debts [debts]="advice()!.protection.debts" [free]="plan()?.free ?? null" /> }
         }
         @case ('leisten') { <ks-planning [view]="plan()!" /> }

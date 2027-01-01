@@ -1,7 +1,9 @@
 :host { display: block; }
 ks-tile { height: 100%; }
-ol { list-style: none; display: grid; gap: 10px; margin: 0; padding: 0; }
-li { display: flex; gap: 12px; }
+/* Die Zeilen teilen sich die Höhe der Karte. */
+ol { list-style: none; display: flex; flex: 1; flex-direction: column; margin: 0; padding: 0; }
+li { display: flex; flex: 1 0 auto; align-items: center; gap: 12px; padding: 8px 0; box-sizing: border-box; }
+li + li { border-top: 1px solid var(--mat-sys-outline-variant); }
 li > span { display: grid; min-width: 0; }
 li > mat-icon { flex: none; color: var(--mat-sys-outline); }
 .done > mat-icon { color: var(--ks-ok); }

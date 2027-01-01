@@ -72,6 +72,18 @@ describe('Rückblick auf einen Monat', () => {
     expect([yearOf(months, 'm14').length, yearOf(months, 'm14')[0], yearOf(months, 'm1')[0], yearOf(['a', 'b'], 'a')]).toEqual([12, 'm3', 'm1', ['a', 'b']]);
   });
 
+  it('zeigt neben den Unterschieden gleich viele größte Ausgaben und ohne Unterschiede alles untereinander', async () => {
+    const fixture = setup(Review).create();
+    const show = async (extra: Payment[]) => { fixture.componentRef.setInput('view', viewOf(extra)); await fixture.whenStable(); };
+    const rows = (id: string) => el(fixture, id)?.querySelectorAll(':scope > li').length ?? 0;
+    const stacked = () => el(fixture, 'review-different')!.closest('.pair')!.classList.contains('stacked');
+    await show([]);
+    expect([stacked(), rows('review-changes'), rows('review-largest')]).toEqual([true, 0, 2]);
+    const more = (['Shopping', 'Travel', 'EatingOut'] as const).map((c, i) => pay(`2026-05-1${i}`, -700 - i, c, `Laden ${i}`));
+    await show(more);
+    expect([stacked(), rows('review-changes'), rows('review-largest')]).toEqual([false, 3, 3]);
+  });
+
   it('beginnt mit dem letzten vollen Monat; der gewählte bleibt bei neuen Daten stehen', async () => {
     const { create } = setup(Review);
     const fixture = create();

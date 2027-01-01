@@ -1,9 +1,18 @@
 .page-head { margin-bottom: 16px; }
-.grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
-.grid > * { grid-column: span 2; }
-.grid > .main { grid-column: span 4; grid-row: span 2; }
-.grid > .main.wide { grid-row: auto; }
-.grid > .wide, .grid > .market { grid-column: 1 / -1; }
+/* Karten einer Reihe enden immer auf derselben Höhe, und keine Reihe bleibt halb leer. Den Platz dazwischen füllt der Verlauf des Vermögens. */
+.grid { display: grid; gap: 16px; }
+.top { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.top > ks-wealth-tile { grid-column: span 2; }
+.side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.side > ks-todo { flex: 1; }
+.top.flat { grid-template-columns: minmax(0, 1fr); }
+.top.flat > ks-wealth-tile { grid-column: auto; }
+.flat .side { flex-direction: row; }
+.flat .side > * { flex: 1 1 0; }
+/* Ein, zwei oder drei Kacheln teilen sich die ganze Breite. */
+.row-of-tiles { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 16px; }
+.row-of-tiles:empty { display: none; }
+.row-of-tiles > * { flex: 1 1 300px; }
 .group { margin-top: 32px; }
 .group:first-child { margin-top: 0; }
 .group header { margin-bottom: 12px; }
@@ -23,5 +32,9 @@
 .links mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
 .links a > span { display: grid; min-width: 0; }
 .links strong { font: var(--mat-sys-title-small); }
-@media (max-width: 1000px) { .grid > * { grid-column: span 3; } .grid > .main { grid-column: 1 / -1; } }
-@media (max-width: 760px) { .grid { grid-template-columns: minmax(0, 1fr); } .grid > *, .grid > .main, .grid > .wide, .grid > .market { grid-column: auto; } }
+@media (max-width: 1000px) {
+  .top { grid-template-columns: minmax(0, 1fr); }
+  .top > ks-wealth-tile { grid-column: auto; }
+  .side > ks-todo { flex: none; }
+}
+@media (max-width: 760px) { .flat .side { flex-direction: column; } .flat .side > * { flex: none; } }

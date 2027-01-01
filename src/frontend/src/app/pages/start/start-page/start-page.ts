@@ -33,6 +33,9 @@ const WORLDS_MS = 5_000;
 /** So lange wartet der erste Aufbau auf alle Kacheln. */
 const PATIENCE_MS = 1_000;
 
+/** So viele Zeilen brauchen Finanzplan und Offenes zusammen, um neben dem Vermögen die Höhe zu füllen. */
+const BESIDE_ROWS = 4;
+
 /** Startseite: das Wichtigste aus allen Bereichen auf einen Blick. Jede Kachel führt zu ihren Einzelheiten; ohne Daten steht hier der Einstieg. */
 @Component({
   selector: 'ks-start-page',
@@ -76,6 +79,11 @@ export class StartPage {
   });
   /** Offenes aus allen Bereichen; ohne Buchungen steht der Einstieg da. */
   protected readonly todo = computed(() => (this.fresh() || !this.store.overview() ? null : todoItems({ year: this.year, steps: this.steps(), holdings: this.holdings() ?? [], stale: this.freshness.stale(), hints: this.planned() })));
+  /** Finanzplan und Offenes stehen nur neben dem Vermögen, wenn sie zusammen etwa so hoch sind; sonst bliebe dort ein Loch. Dann stehen sie nebeneinander darunter. */
+  protected readonly flat = computed(() => {
+    const plan = this.planned();
+    return !this.wealth() || (plan?.saving ? 1 : 0) + (plan?.last ? 1 : 0) + (this.todo()?.length ?? 0) < BESIDE_ROWS;
+  });
   /** Beim ersten Öffnen erscheinen die Kacheln zusammen, sonst schöbe jede neue die anderen weg. Fehlt nach einer Sekunde noch etwas, geht es ohne weiter. */
   protected readonly ready = signal(this.storedWealth() !== null);
   private readonly open = signal(0);

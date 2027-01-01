@@ -109,9 +109,42 @@ describe('Ausgaben und Sparrate', () => {
     fixture.componentRef.setInput('view', view());
     await fixture.whenStable();
     expect(text(fixture, 'spending-title')).toBe('April 2026');
-    await click('all-months');
+    (el(fixture, 'all-months')!.querySelector('button') as HTMLElement).click();
+    await fixture.whenStable();
     expect(text(fixture, 'shares-of')).toBe('Anteil am Einkommen, aus 3 vollen Monaten');
     expect(text(fixture, 'year-table')).toContain('Mai 20262.000 €1.700 €15 %Knapp verfehlt');
+  });
+
+  it('lassen in der Karte selbst jeden Monat wählen, auch zurück von allen Monaten zusammen', async () => {
+    const { fixture, click } = await show(Spending, view());
+    const choose = async (id: string) => { (el(fixture, id)!.querySelector('button') as HTMLElement).click(); await fixture.whenStable(); };
+    const title = () => text(fixture, 'spending-title');
+    expect((el(fixture, 'month-after') as HTMLButtonElement).disabled).toBe(true);
+    await click('month-before');
+    expect(title()).toBe('Mai 2026');
+    await choose('all-months');
+    expect(title()).toBe('Alle 5 Monate');
+    expect(el(fixture, 'month-before')).toBeNull();
+    await choose('one-month');
+    expect(title(), 'der Monat von vorhin').toBe('Mai 2026');
+    // Noch einmal auf dieselbe Säule getippt bleibt es bei diesem Monat.
+    await click('bar-2026-05');
+    expect(title()).toBe('Mai 2026');
+    await choose('all-months');
+    await click('bar-2026-04');
+    expect(title()).toBe('April 2026');
+    await click('month-after');
+    expect(title()).toBe('Mai 2026');
+  });
+
+  it('blättern in der Karte auch über die zwölf gezeigten Monate hinaus', async () => {
+    const months = Array.from({ length: 15 }, (_, i) => spent(`${2025 + Math.floor((i + 3) / 12)}-${String(((i + 3) % 12) + 1).padStart(2, '0')}`, { Groceries: 100 }));
+    const { fixture, click } = await show(Spending, view({ months }));
+    for (let i = 0; i < 13; i++) await click('month-before');
+    expect(text(fixture, 'spending-title')).toBe('Mai 2025');
+    expect(el(fixture, 'bar-2025-05')).not.toBeNull();
+    for (let i = 0; i < 13; i++) await click('month-after');
+    expect(text(fixture, 'spending-title')).toBe('Juni 2026 (bisher)');
   });
 
   it('sagen, was im laufenden Monat noch geht', async () => {
