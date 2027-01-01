@@ -9,7 +9,7 @@ namespace KryptoSteuer.Application.Tax;
 /// Coins, die laut Rohzeile <paramref name="RawRecordId"/> da waren, ohne dass die Quelle einen Zugang nennt: vor der ersten Buchung oder später
 /// (dann seit der Zeile <paramref name="PreviousRawRecordId"/>). Eine negative Menge ist verschwunden, ohne dass eine Buchung es nennt.
 /// </summary>
-/// <param name="AllAreas">Die Quelle kennt alle Bereiche, in denen der Coin lag (Spot und Futures); ihre Kontostände gehen zusammen genau auf.</param>
+/// <param name="AllAreas">Die Quelle hat alle Bereiche des Coins (Spot und Futures) und alle anderen Buchungen schon verrechnet; die Menge gilt, wie sie ist.</param>
 public sealed record CoinOpening(
     Guid RawRecordId, string Symbol, decimal Quantity, OpeningOrigin Origin = OpeningOrigin.BeforeExport, Guid? PreviousRawRecordId = null, bool AllAreas = false);
 
@@ -21,12 +21,20 @@ public interface IOpeningBalanceReader
     /// <summary>Anfang der externen ID der Zeilen, die einen Bestand nennen.</summary>
     string ExternalIdPrefix { get; }
 
+    /// <summary>Weitere Quellen, deren Rohzeilen dieselben Konten beschreiben (z. B. der Abruf neben der Datei); <see cref="Read"/> bekommt sie mit.</summary>
+    IReadOnlyList<(string Source, string ExternalIdPrefix)> Companions => [];
+
     /// <summary>Anfangsbestände und spätere Zugänge ohne Buchung eines Kontos aus allen seinen Dateien zusammen; ein älterer Export ersetzt so automatisch den späteren Anfangsbestand.</summary>
-    IReadOnlyList<CoinOpening> Read(IEnumerable<RawRecord> records);
+    /// <param name="records">Rohzeilen dieser Quelle und der <see cref="Companions"/>.</param>
+    /// <param name="moves">Was gültige Buchungen aus allen anderen Quellen auf dem Konto bewegten.</param>
+    IReadOnlyList<CoinOpening> Read(IReadOnlyCollection<RawRecord> records, IReadOnlyList<CoinMove> moves);
 
     /// <summary>Alle Zeilen eines Kontos aus allen seinen Dateien, älteste zuerst, mit dem genannten Bestand (für die Spur eines Coins).</summary>
     IReadOnlyList<SourceRow> Rows(IEnumerable<RawRecord> records);
 }
+
+/// <summary>Bewegung eines Coins durch eine gültige Buchung: Zugang positiv, Abgang negativ.</summary>
+public sealed record CoinMove(string Source, string? ExternalId, TransactionType Type, DateTimeOffset TimestampUtc, string Symbol, decimal Amount);
 
 /// <summary>Rohzeile mit dem Konto, zu dem sie gehört.</summary>
 public sealed record AccountRawRecord(Guid AccountId, RawRecord Record);
@@ -46,10 +54,15 @@ public static class OpeningBalances
             .GroupBy(a => a.Symbol, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().Id, StringComparer.OrdinalIgnoreCase);
         var result = new List<OpeningBalance>();
         foreach (var reader in readers)
-            foreach (var account in records.Where(r => r.Record.Source == reader.Source).GroupBy(r => r.AccountId))
+        {
+            bool Reads(RawRecord r) => r.Source == reader.Source || reader.Companions.Any(c => c.Source == r.Source && r.ExternalId?.StartsWith(c.ExternalIdPrefix, StringComparison.Ordinal) == true);
+            foreach (var account in records.Where(r => Reads(r.Record)).GroupBy(r => r.AccountId).Where(a => a.Any(r => r.Record.Source == reader.Source)))
             {
-                var complete = new List<OpeningBalance>();
-                foreach (var o in reader.Read(account.Select(r => r.Record)))
+                // Ignorierte Buchungen (Umbuchungen, doppelt gespeicherte) bewegen nichts.
+                var moves = transactions.Where(t => t.AccountId == account.Key && t.Source != reader.Source && t.Status != TransactionStatus.Ignored)
+                    .SelectMany(t => t.Legs.Where(l => assets.ContainsKey(l.AssetId)).Select(l =>
+                        new CoinMove(t.Source, t.ExternalId, t.Type, t.TimestampUtc, assets[l.AssetId].Symbol, l.Direction == LegDirection.In ? l.Amount : -l.Amount))).ToList();
+                foreach (var o in reader.Read([.. account.Select(r => r.Record)], moves))
                 {
                     if (!byRaw.TryGetValue(o.RawRecordId, out var first)) continue;
                     var leg = first.Legs.FirstOrDefault(l => assets.TryGetValue(l.AssetId, out var a) && a.Symbol.Equals(o.Symbol, StringComparison.OrdinalIgnoreCase));
@@ -60,7 +73,7 @@ public static class OpeningBalances
                     var after = o.PreviousRawRecordId is { } p && byRaw.TryGetValue(p, out var previous) ? previous.TimestampUtc : (DateTimeOffset?)null;
                     if (o.AllAreas)
                     {
-                        complete.Add(new OpeningBalance(account.Key, asset, quantity, held, null, o.Origin, after));
+                        Add(result, new OpeningBalance(account.Key, asset, quantity, held, null, o.Origin, after));
                         continue;
                     }
 
@@ -76,17 +89,15 @@ public static class OpeningBalances
                     {
                         // Dollar-Stablecoins wandern ständig zwischen Spot und Futures, samt Gewinnen: Das ist kein fehlender Kauf.
                         if (IsAutomatic(assets[asset])) continue;
-                        quantity = Rest(quantity, transactions.Where(t => t.AccountId == account.Key && t.Source != reader.Source && t.TimestampUtc <= held
+                        quantity = Rest(quantity, transactions.Where(t => t.AccountId == account.Key && t.Source != reader.Source && t.Status != TransactionStatus.Ignored && t.TimestampUtc < SecondAfter(held)
                             && (after is null || t.TimestampUtc >= after)), asset);
                     }
 
                     if (quantity <= 0) continue;
                     Add(result, new OpeningBalance(account.Key, asset, quantity, held, null, o.Origin, after));
                 }
-
-                foreach (var coin in complete.GroupBy(o => o.AssetId))
-                    foreach (var o in Unexplained(coin, transactions.Where(t => t.AccountId == account.Key && t.Source != reader.Source).ToList())) Add(result, o);
             }
+        }
 
         // Bestätigte Buchungen wertet die Engine nicht aus. Brachten sie Coins, dürfen die nicht einfach verschwinden.
         var acknowledged = (reviewed ?? []).Where(d => d.Kind == ReviewDecisionKind.Acknowledged).Select(d => d.TransactionId).ToHashSet();
@@ -108,21 +119,8 @@ public static class OpeningBalances
         ];
     }
 
-    /// <summary>
-    /// Kennt die Quelle alle Bereiche, bleibt nur abzuziehen, was andere Quellen bis dahin belegen (z. B. der Abruf für die Zeit vor dem Export), und das je Buchung nur einmal.
-    /// </summary>
-    private static IEnumerable<OpeningBalance> Unexplained(IGrouping<Guid, OpeningBalance> coin, IReadOnlyList<Transaction> others)
-    {
-        var legs = others.SelectMany(t => t.Legs.Where(l => l.AssetId == coin.Key).Select(l => (t.TimestampUtc, Amount: l.Direction == LegDirection.In ? l.Amount : -l.Amount))).ToList();
-        var used = 0m;
-        foreach (var o in coin.OrderBy(o => o.HeldAtUtc))
-        {
-            var known = legs.Where(l => l.TimestampUtc < o.HeldAtUtc).Sum(l => l.Amount) - used;
-            var explained = o.Quantity > 0 ? Math.Clamp(known, 0m, o.Quantity) : Math.Clamp(known, o.Quantity, 0m);
-            used += explained;
-            if (Math.Abs(o.Quantity - explained) > Math.Abs(o.Quantity) * 0.000001m) yield return o with { Quantity = o.Quantity - explained };
-        }
-    }
+    /// <summary>Dateien nennen nur ganze Sekunden, der Abruf auch Bruchteile: Was in derselben Sekunde geschah, zählt als davor.</summary>
+    private static DateTimeOffset SecondAfter(DateTimeOffset at) => at.Ticks % TimeSpan.TicksPerSecond == 0 ? at.AddSeconds(1) : at.AddTicks(1);
 
     /// <summary>Was nach den bekannten Buchungen von der Menge unerklärt bleibt; Rundungsreste zählen nicht.</summary>
     private static decimal Rest(decimal quantity, IEnumerable<Transaction> known, Guid asset)

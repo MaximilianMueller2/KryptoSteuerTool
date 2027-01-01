@@ -34,14 +34,14 @@ describe('PriceBoxes', () => {
     const phases = fixture.nativeElement.querySelectorAll('.box-area.soft').length;
     expect(phases).toBeGreaterThanOrEqual(3);
     expect(count()).toBe(6 + phases);
-    el(fixture, 'box-phases')!.querySelector('button')!.click();
+    el(fixture, 'box-phases')!.click();
     fixture.detectChanges();
     expect(count()).toBe(6);
 
     el(fixture, 'box-low')!.querySelector('button')!.click();
     fixture.detectChanges();
     expect(count()).toBeLessThan(6);
-    el(fixture, 'box-averages')!.querySelector('button')!.click();
+    el(fixture, 'box-averages')!.click();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('ks-ma-picker')).not.toBeNull();
   });
@@ -56,7 +56,7 @@ describe('PriceBoxes', () => {
     expect(el(fixture, 'box-tip')).toBeNull();
     expect(plain(fixture)).toContain('Seit 2023');
     expect(plain(fixture).match(/Zermürbende Phase(?!n)/g)).toHaveLength(1);
-    el(fixture, 'box-grind')!.querySelector('button')!.click();
+    el(fixture, 'box-grind')!.click();
     fixture.detectChanges();
     expect(plain(fixture)).not.toMatch(/Zermürbende Phase(?!n)/);
   });

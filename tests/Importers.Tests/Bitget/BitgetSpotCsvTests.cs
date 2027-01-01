@@ -253,7 +253,7 @@ public class BitgetSpotCsvTests
             Row("2026-02-02T10:00:00", 1, "XRP", "Sell", "-79.95", "0", "0"),
             Row("2026-02-02T10:00:00", 2, "USDT", "Buy", "160", "-0.16", "309.84")));
 
-        reader.Read(_store.RawRecords.Where(r => r.Source == reader.Source && r.ExternalId!.StartsWith(reader.ExternalIdPrefix, StringComparison.Ordinal)))
+        reader.Read([.. _store.RawRecords.Where(r => r.Source == reader.Source && r.ExternalId!.StartsWith(reader.ExternalIdPrefix, StringComparison.Ordinal))], [])
             .Should().BeEquivalentTo([new { Symbol = "USDT", Quantity = 250m }, new { Symbol = "XRP", Quantity = 30m }]);
 
         await Import(File(
@@ -261,10 +261,10 @@ public class BitgetSpotCsvTests
             Row("2026-01-02T10:00:00", 1, "USDT", "Sell", "-50", "0", "250"),
             Row("2026-01-02T10:00:00", 2, "XRP", "Buy", "30", "0", "30")));
 
-        reader.Read(_store.RawRecords).Should().BeEmpty("der ältere Export erklärt beide Bestände");
+        reader.Read(_store.RawRecords, []).Should().BeEmpty("der ältere Export erklärt beide Bestände");
     }
 
-    private IReadOnlyList<CoinOpening> Openings() => new BitgetOpeningBalances().Read(_store.RawRecords);
+    private IReadOnlyList<CoinOpening> Openings() => new BitgetOpeningBalances().Read(_store.RawRecords, []);
 
     [Fact]
     public async Task Steigt_der_Bestand_zwischen_zwei_Zeilen_fehlt_dort_ein_Zugang()

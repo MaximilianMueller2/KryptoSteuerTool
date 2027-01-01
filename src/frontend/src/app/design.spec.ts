@@ -30,6 +30,11 @@ describe('Design', () => {
     expect(round).toEqual([]);
   });
 
+  it('nutzt für mehrere Antworten überall dieselbe Auswahl mit Kästchen', () => {
+    const own = /mat-button-toggle-group[^>]*\bmultiple\b|mat-chip-listbox|selected \? 'check_circle'/g;
+    expect(files('.html').flatMap((f) => [...f.text.matchAll(own)].map((m) => `${f.name}: ${m[0]}`))).toEqual([]);
+  });
+
   // Das Zeichen für KI steht nur am Knopf in der Kopfzeile, dort auf ausdrücklichen Wunsch.
   it('verzichtet auf verspielte Symbole', () => {
     const playful = /(?:<mat-icon[^>]*>|icon: ?'|icon=")(savings|auto_awesome|lightbulb|celebration|rocket\w*|emoji_\w+|bolt|local_fire_department|star|favorite)\b/g;

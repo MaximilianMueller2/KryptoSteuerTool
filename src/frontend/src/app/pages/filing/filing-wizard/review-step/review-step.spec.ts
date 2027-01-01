@@ -338,4 +338,19 @@ describe('ReviewStep', () => {
     expect(text(fixture, 'data-hint')).toContain('Ein Teil deiner Futures-Geschichte fehlt');
     expect(fixture.nativeElement.querySelector('section.group')).toBeNull();
   });
+
+  it('fasst viele Stellen zu einem Hinweis zum Aufklappen zusammen', async () => {
+    const { http, fixture } = create();
+    await fixture.whenStable();
+    http.expectOne('/api/accounts').flush(accounts);
+    const spans = Array.from({ length: 30 }, (_, n) => ({ fromUtc: n === 0 ? null : '2026-03-01T10:00:00+00:00', untilUtc: '2026-03-02T10:00:00+00:00', quantity: 0.5 }));
+    review(http).flush({ open: [{ ...item('MissingFutures', [], 't1'), symbol: 'USDT', account: 'Bitget', spans }], decisions: [], openings: [] });
+    await fixture.whenStable();
+    const hints = (fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid=data-hint]');
+    expect(hints.length).toBe(1);
+    const details = el(fixture, 'data-hint-spans') as HTMLDetailsElement;
+    expect([details.open, details.querySelector('summary')!.textContent!.trim(), details.querySelectorAll('li').length]).toEqual([false, 'Alle 30 Stellen', 30]);
+    expect(details.querySelector('li')!.textContent).toContain('0,5 USDT');
+    expect(details.querySelectorAll('li')[1].textContent!.replace(/\s+/g, ' ')).toContain('01.03.2026, 11:00 bis 02.03.2026, 11:00');
+  });
 });

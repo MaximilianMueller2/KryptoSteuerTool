@@ -19,6 +19,9 @@ public static class BitgetOrderId
             ? Epoch.AddMilliseconds(number >> 22)
             : null;
 
+    /// <summary>Kleinste Nummer zu einem Zeitpunkt, um Buchungen ohne eigene Nummer einzuordnen.</summary>
+    public static string At(DateTimeOffset time) => ((long)(time - Epoch).TotalMilliseconds << 22).ToString(CultureInfo.InvariantCulture);
+
     /// <summary>Verschiebung zu UTC, wenn mindestens 90 % der Zeilen dieselbe ergeben; sonst <c>null</c> (z. B. andere Nummernart).</summary>
     public static TimeSpan? DetectOffset(IReadOnlyCollection<(string Id, DateTime Local)> rows)
     {

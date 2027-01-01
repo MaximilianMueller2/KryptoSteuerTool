@@ -1,6 +1,7 @@
 :host { display: block; }
 .controls { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
 mat-button-toggle-group { max-width: 100%; overflow-x: auto; }
+.extras { margin-bottom: 12px; }
 .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px 24px; margin-top: 16px; }
 h3 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; }
 h3 .small { font-weight: 400; }

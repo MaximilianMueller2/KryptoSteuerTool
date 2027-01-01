@@ -1,12 +1,4 @@
-<div class="tiles" role="group" aria-label="Einnahmen" i18n-aria-label="@@income.group">
-  @for (t of tiles(); track t.id) {
-    <button type="button" class="tile" [class.on]="t.selected" [attr.aria-pressed]="t.selected" (click)="toggle(t)" [attr.data-testid]="'income-' + t.id">
-      <mat-icon>{{ t.icon }}</mat-icon>
-      <span class="grow"><strong>{{ t.title }}</strong><span class="muted">{{ t.text }}</span></span>
-      <mat-icon class="tick">{{ t.selected ? 'check_circle' : 'radio_button_unchecked' }}</mat-icon>
-    </button>
-  }
-</div>
+<ks-choice prefix="income" look="tile" label="Einnahmen" i18n-label="@@income.group" [multiple]="true" [options]="tiles()" [chosen]="chosen()" (picked)="toggle($event)" />
 @if (minijob()) {
   <p class="muted" data-testid="minijob" i18n="@@income.minijob">Einen Minijob versteuert meist der Arbeitgeber pauschal. Dann gehört er nicht in die Steuererklärung.</p>
 }

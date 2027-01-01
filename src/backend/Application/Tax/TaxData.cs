@@ -170,7 +170,8 @@ public sealed class TaxDataCache(IEnumerable<IOpeningBalanceReader> readers)
             var transactions = await store.GetTransactionsAsync(cancellationToken);
             var assets = await store.GetAssetsAsync(cancellationToken);
             var records = new List<AccountRawRecord>();
-            foreach (var reader in _readers) records.AddRange(await store.GetRawRecordsAsync(reader.Source, reader.ExternalIdPrefix, cancellationToken));
+            foreach (var (source, prefix) in _readers.SelectMany(r => r.Companions.Prepend((r.Source, r.ExternalIdPrefix))).Distinct())
+                records.AddRange(await store.GetRawRecordsAsync(source, prefix, cancellationToken));
             var decisions = await store.GetDecisionsAsync(cancellationToken);
             var openings = OpeningBalances.Build(_readers, records, transactions, assets.ToDictionary(a => a.Id), await store.GetOpeningDecisionsAsync(cancellationToken), decisions);
             var data = new TaxData(transactions, assets, await store.GetPricesAsync(cancellationToken), decisions, openings);

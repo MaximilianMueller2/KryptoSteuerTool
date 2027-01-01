@@ -2,11 +2,8 @@ h2 { font: var(--mat-sys-title-large); margin: 24px 0 8px; }
 .panel h2 { margin-top: 0; }
 .ask { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 12px 24px; }
 .ask strong { font: var(--mat-sys-title-small); }
-.pills { display: flex; flex-wrap: wrap; gap: 8px; }
-.pills button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; background: none; color: inherit; font: var(--mat-sys-label-large); cursor: pointer; }
-.pills button:hover { background: var(--ks-hover); }
-.pills .on, .pills button.on:hover { background: var(--mat-sys-secondary-container); border-color: transparent; color: var(--mat-sys-on-secondary-container); }
-.pills mat-icon { width: 18px; height: 18px; font-size: 18px; }
+.amount { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.amount mat-form-field { width: 11rem; max-width: 100%; }
 .tied { display: flex; gap: 10px; margin: 12px 0 0; font: var(--mat-sys-body-medium); }
 .tied mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
 .tied .warn, .facts .warn { color: var(--ks-warn); }
@@ -31,6 +28,7 @@ details.panel + details.panel { margin-top: 0; }
 .asof mat-icon { flex: none; width: 20px; height: 20px; font-size: 20px; }
 @media (max-width: 760px) {
   .ask { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .ask .pills { margin-bottom: 10px; }
+  .ask ks-choice, .ask .amount { margin-bottom: 10px; }
+  .amount ks-choice { margin-bottom: 0; }
   .cases { grid-template-columns: minmax(0, 1fr); }
 }

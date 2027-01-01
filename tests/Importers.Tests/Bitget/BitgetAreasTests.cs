@@ -187,4 +187,182 @@ public class BitgetAreasTests
         result.Findings.Should().ContainSingle().Which.Quantity.Should().Be(600m);
         result.Openings.Should().ContainSingle().Which.Should().BeEquivalentTo(new { Quantity = 300m, Origin = OpeningOrigin.FuturesWallet });
     }
+
+    // ---- Abruf und Datei desselben Kontos: Jede Buchung ist nur einmal gespeichert, teils aus dem Abruf, teils aus der Datei ----
+
+    private sealed record Bill(string Id, DateTimeOffset At, string Type, decimal Amount, decimal Fee, decimal Balance);
+
+    private string Line(Bill b) => string.Create(CultureInfo.InvariantCulture,
+        $"\t{b.Id},{b.At.AddHours(1):yyyy-MM-dd HH:mm:ss},USDT,ABCUSDT,Crossed,{b.Type},{b.Amount},{b.Fee},{b.Balance}");
+
+    private async Task FetchAsync(IEnumerable<Bill> bills, int digits = 8)
+    {
+        string Text(decimal value) => decimal.Round(value, digits, MidpointRounding.ToZero).ToString(CultureInfo.InvariantCulture);
+        var items = bills.Select(b => new { billId = b.Id, symbol = "ABCUSDT", amount = Text(b.Amount), fee = Text(b.Fee), businessType = b.Type, coin = "USDT", cTime = b.At.ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture) });
+        var json = System.Text.Json.JsonSerializer.Serialize(new { format = "bitget-api-bundle/1", from = "2026-01-01T00:00:00Z", to = "2026-03-01T00:00:00Z", symbols = Array.Empty<object>(), sections = new[] { new { kind = "futures-bills", items } } });
+        var run = await _service.PreviewAsync(new ImportInput("abruf.json", Encoding.UTF8.GetBytes(json)), _store.AccountId, null, CancellationToken.None);
+        (await _service.CommitAsync(run.Id, CancellationToken.None)).Report.Errors.Should().BeEmpty();
+    }
+
+    /// <summary>Viele Ausführungen je Sekunde, wie bei einer Order, die in Teilen ausgeführt wird; dazwischen Umbuchungen in beide Richtungen.</summary>
+    private List<Bill> Trading(Random random, int orders)
+    {
+        Buy("2026-01-05T10:00:00", "5000", "5000");
+        var (bills, spot, balance) = (new List<Bill>(), 5000m, 0m);
+        var at = Utc("2026-01-05T11:00:00");
+        void Book(string type, decimal amount, decimal fee)
+        {
+            at = at.AddMilliseconds(random.Next(1, 90));
+            balance += amount + fee;
+            bills.Add(new Bill((((at - BitgetOrderId.Epoch).Ticks / TimeSpan.TicksPerMillisecond << 22) + ++_seq).ToString(CultureInfo.InvariantCulture), at, type, amount, fee, balance));
+        }
+
+        void ToFutures(decimal amount)
+        {
+            spot -= amount;
+            Spot(at.ToString("yyyy-MM-ddTHH:mm:ss.fff", CultureInfo.InvariantCulture), "USDT", "Transfer out", (-amount).ToString(CultureInfo.InvariantCulture), spot.ToString(CultureInfo.InvariantCulture));
+            Book("trans_from_exchange", amount, 0);
+        }
+
+        ToFutures(1500);
+        for (var i = 0; i < orders; i++)
+        {
+            at = at.AddMinutes(random.Next(5, 300));
+            for (var fill = random.Next(1, 7); fill > 0; fill--) Book("open_long", 0, -random.Next(1_000_000, 4_000_000) / 100_000_000m);
+            at = at.AddMinutes(random.Next(1, 90));
+            for (var fill = random.Next(1, 7); fill > 0; fill--) Book("close_long", random.Next(-900_000_000, 900_000_000) / 100_000_000m, -random.Next(1_000_000, 4_000_000) / 100_000_000m);
+            if (i % 9 == 4) ToFutures(50);
+            if (i % 9 != 8) continue;
+            Book("trans_to_exchange", -20, 0);
+            spot += 20;
+            Spot(at.AddMilliseconds(300).ToString("yyyy-MM-ddTHH:mm:ss.fff", CultureInfo.InvariantCulture), "USDT", "Transfer in", "20", spot.ToString(CultureInfo.InvariantCulture));
+        }
+
+        return bills;
+    }
+
+    private decimal End(List<Bill> bills) => bills[^1].Balance + decimal.Parse(_spot[^1].Line.Split(',')[^1], CultureInfo.InvariantCulture);
+
+    [Theory]
+    [InlineData(1, 8)]
+    [InlineData(2, 8)]
+    [InlineData(3, 4)] // Der Abruf nennt weniger Nachkommastellen als die Datei.
+    [InlineData(4, 6)]
+    public async Task Was_der_Abruf_schon_brachte_ist_keine_Luecke(int seed, int digits)
+    {
+        var random = new Random(seed);
+        var bills = Trading(random, 60);
+        await FetchAsync(bills.Where(_ => random.Next(2) == 0), digits);
+        _futures.AddRange(bills.Select(b => ("", Line(b))));
+        await ImportAsync();
+
+        var (held, result) = Held();
+        result.Findings.Should().BeEmpty("jede Buchung ist da, mal aus dem Abruf, mal aus der Datei");
+        result.Openings.Where(o => o.Origin != OpeningOrigin.BeforeExport).Should().BeEmpty();
+        held.Should().BeApproximately(End(bills), 0.05m);
+    }
+
+    [Fact]
+    public async Task Doppelt_gespeicherte_Zeilen_aus_Abruf_und_Datei_erklaeren_nichts_zweimal()
+    {
+        // Ältere Fassungen speicherten beide; die Buchung des Abrufs ist seither als doppelt gekennzeichnet.
+        var bills = Trading(new Random(5), 20);
+        _futures.AddRange(bills.Select(b => ("", Line(b))));
+        await ImportAsync();
+        foreach (var t in _store.Transactions.Where(t => t.ExternalId!.StartsWith("futures:", StringComparison.Ordinal)).ToList())
+            _store.Transactions.Add(new Transaction { Id = Guid.NewGuid(), Type = t.Type, Status = TransactionStatus.Ignored, TimestampUtc = t.TimestampUtc, AccountId = t.AccountId, Source = "bitget-api",
+                ExternalId = t.ExternalId!.Replace("futures:", "futures-bills:", StringComparison.Ordinal), Legs = [.. t.Legs.Select(l => new TransactionLeg { AssetId = l.AssetId, Direction = l.Direction, Amount = l.Amount, IsFee = l.IsFee })] });
+
+        var (held, result) = Held();
+        result.Findings.Should().BeEmpty();
+        held.Should().Be(End(bills));
+    }
+
+    [Fact]
+    public async Task Echte_Luecken_stehen_zusammen_in_einem_Hinweis()
+    {
+        var bills = Trading(new Random(6), 60);
+        var lost = bills.Where(b => b.Type == "close_long" && b.Amount < -4).Where((_, i) => i % 4 == 0).Take(5).ToList();
+        lost.Should().HaveCount(5);
+        await FetchAsync(bills.Except(lost).Where((_, i) => i % 2 == 0));
+        _futures.AddRange(bills.Except(lost).Select(b => ("", Line(b))));
+        await ImportAsync();
+
+        var (held, result) = Held();
+        var hint = result.Findings.Should().ContainSingle("fünfmal derselbe Satz untereinander hilft niemandem").Subject;
+        hint.Kind.Should().Be(FindingKind.MissingFutures);
+        hint.Quantity.Should().Be(lost.Sum(b => -b.Amount - b.Fee));
+        hint.Spans.Should().HaveCount(5);
+        hint.Message.Should().Contain("an 5 Stellen");
+        held.Should().Be(End(bills));
+    }
+
+    [Fact]
+    public async Task Buchungen_derselben_Sekunde_in_anderer_Reihenfolge_sind_keine_Luecke()
+    {
+        Buy("2026-01-05T10:00:00", "1000", "1000");
+        Spot("2026-01-05T11:00:00", "USDT", "Transfer out", "-1000", "0");
+        Futures("2026-01-05T11:00:01", "trans_from_exchange", "1000", "1000");
+        Futures("2026-01-06T11:00:00", "open_long", "0", "997", "-1"); // war die zweite
+        Futures("2026-01-06T11:00:00", "open_long", "0", "998", "-2"); // war die erste
+        Futures("2026-01-06T12:00:00", "close_long", "3", "1000");
+        await ImportAsync();
+
+        Openings().Should().BeEmpty();
+        Held().Held.Should().Be(1000m);
+    }
+
+    [Fact]
+    public async Task Viele_zufaellige_Verlaeufe_ergeben_nie_eine_falsche_Luecke()
+    {
+        for (var seed = 100; seed < 140; seed++)
+        {
+            var test = new BitgetAreasTests();
+            var random = new Random(seed);
+            var bills = test.Trading(random, 30);
+            var share = random.Next(1, 10);
+            await test.FetchAsync(bills.Where(_ => random.Next(10) < share));
+            test._futures.AddRange(bills.Select(b => ("", test.Line(b))));
+            await test.ImportAsync();
+            var (held, result) = test.Held();
+            result.Findings.Should().BeEmpty($"Verlauf {seed}");
+            held.Should().Be(test.End(bills), $"Verlauf {seed}");
+        }
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task Fehlt_die_Umbuchung_in_Spot_stimmt_der_Bestand_trotzdem(int seed)
+    {
+        // Ältere Fassungen verwarfen die Zeile aus Spot, wenn der Abruf in derselben Sekunde die Ankunft in Futures brachte.
+        var bills = Trading(new Random(seed), 60);
+        await FetchAsync(bills);
+        _futures.AddRange(bills.Select(b => ("", Line(b))));
+        Futures("2026-01-05T10:30:00", "trans_from_exchange", "0", "0");
+        await ImportAsync();
+        _store.RawRecords.RemoveAll(r => r.Payload.Contains("Transfer out", StringComparison.Ordinal)).Should().BePositive();
+
+        Openings().Should().BeEmpty();
+        Held().Held.Should().Be(End(bills));
+    }
+
+    [Fact]
+    public async Task Umbuchung_und_gleich_hohe_Ausfuehrungen_derselben_Sekunde_sind_nicht_doppelt()
+    {
+        Buy("2026-01-05T10:00:00", "1000", "1000");
+        Spot("2026-01-05T11:00:00", "USDT", "Transfer out", "-800", "200");
+        Futures("2026-01-05T11:00:00", "trans_from_exchange", "800", "800");
+        Futures("2026-01-06T11:00:00", "open_long", "0", "799", "-1");
+        Futures("2026-01-06T11:00:00", "open_long", "0", "798", "-1");
+        Bill Known(int row, string type, decimal amount, decimal fee) => new(_futures[row].Line.Split(',')[0].Trim(), Utc(_futures[row].Time), type, amount, fee, 0);
+        await FetchAsync([Known(0, "trans_from_exchange", 800, 0), Known(1, "open_long", 0, -1)]);
+        await ImportAsync();
+
+        _store.RawRecords.Count(r => r.Payload.Contains("Transfer out", StringComparison.Ordinal)).Should().Be(1);
+        _store.Transactions.Count(t => t.Type == TransactionType.Fee).Should().Be(2, "zwei Ausführungen mit gleicher Gebühr bleiben zwei");
+        Openings().Should().BeEmpty();
+        Held().Held.Should().Be(998m);
+    }
 }

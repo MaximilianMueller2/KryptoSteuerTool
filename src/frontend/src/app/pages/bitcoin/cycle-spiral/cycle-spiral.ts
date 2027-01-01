@@ -1,7 +1,7 @@
 import { Component, computed, input, signal } from '@angular/core';
-import { MatChipsModule } from '@angular/material/chips';
 import { BitcoinPrice, BitcoinView } from '../../../core/api/bitcoin-api';
 import { formatDay, formatUsd, formatUsdShort } from '../../../core/charts/scales';
+import { ChoiceOption, ChoicePicker } from '../../../core/choice/choice';
 import { ChartCard } from '../chart-card/chart-card';
 import { cycleYears, extremeLabel, formatRange, lastIndex, lastPrice, strengthLabel, theoryReading } from '../bitcoin-readings';
 import { CycleYearCards } from '../cycle-years/cycle-years';
@@ -13,7 +13,7 @@ const shareOf = (p: { x: number; y: number }) => ({ left: ((p.x - MARGIN) / (SIZ
 /** Vierjahreszyklus als Spirale: jedes Viertel ist ein Jahr des Zyklus, die Farbe zeigt, wie stark der Kurs lief, große Punkte sind Hochs und Tiefs. */
 @Component({
   selector: 'ks-cycle-spiral',
-  imports: [ChartCard, CycleYearCards, MatChipsModule],
+  imports: [ChartCard, ChoicePicker, CycleYearCards],
   templateUrl: './cycle-spiral.html',
   styleUrl: './cycle-spiral.scss',
 })
@@ -43,6 +43,9 @@ export class CycleSpiral {
 
   private readonly geometry = computed(() => new SpiralGeometry(this.view()));
   protected readonly turns = computed(() => this.geometry().turns());
+  protected readonly turnOptions = computed<ChoiceOption<number>[]>(() => [
+    { id: 0, label: 'All Cycles' }, ...this.turns().map((t) => ({ id: t.from, label: `${t.from}–${t.to}` })),
+  ]);
   protected readonly rings = computed(() => this.geometry().rings().map((r) => ({ radius: r.radius, label: formatUsdShort(10 ** r.exp) })));
   protected readonly reading = computed(() => theoryReading(this.view()));
   protected readonly window = computed(() => {

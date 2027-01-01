@@ -190,7 +190,7 @@ public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore
         }
 
         // Dieselbe Buchung aus einer anderen Quelle (z. B. Bitget-CSV und Bitget-API) nicht doppelt zählen.
-        var crossSource = await RemoveCrossSourceDuplicatesAsync(run, importer, assets, raws, transactions, cancellationToken);
+        var crossSource = await RemoveCrossSourceDuplicatesAsync(run, importer, assets, raws, transactions, parsed.Where(r => r.ExternalId is not null).SelectMany(r => importer.TwinsOf(r.ExternalId!)).ToHashSet(), cancellationToken);
         if (crossSource > 0)
         {
             duplicates += crossSource;
@@ -285,14 +285,17 @@ public sealed class ImportService(IEnumerable<IImporter> importers, IImportStore
     };
 
     private async Task<int> RemoveCrossSourceDuplicatesAsync(
-        ImportRun run, IImporter importer, AssetCatalog assets, List<RawRecord> raws, List<Transaction> transactions, CancellationToken cancellationToken)
+        ImportRun run, IImporter importer, AssetCatalog assets, List<RawRecord> raws, List<Transaction> transactions, HashSet<SourceId> twins, CancellationToken cancellationToken)
     {
         if (transactions.Count == 0)
             return 0;
 
         var from = transactions.Min(t => t.TimestampUtc - ToleranceOf(t));
         var to = transactions.Max(t => t.TimestampUtc + ToleranceOf(t));
-        var others = await store.FindOtherSourcesAsync(run.AccountId, run.Source, from, to, cancellationToken);
+        // Ohne Mengen gibt es nichts zu vergleichen: Zwei Umbuchungen in derselben Sekunde (Spot gibt ab, Futures nimmt auf) sind nicht dieselbe Buchung.
+        // Und was diese Datei selbst unter derselben Nummer nennt, ist schon abgeglichen; sonst verschwände dafür eine andere Ausführung mit gleichem Betrag.
+        var others = (await store.FindOtherSourcesAsync(run.AccountId, run.Source, from, to, cancellationToken))
+            .Where(o => o.Legs.Count > 0 && (o.ExternalId is null || !twins.Contains(new SourceId(o.Source, o.ExternalId)))).ToList();
         if (others.Count == 0)
             return 0;
 

@@ -2,11 +2,6 @@
 .find, .want { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
 .search { width: min(260px, 100%); }
 .group { width: min(220px, 100%); }
-.pills { display: flex; flex-wrap: wrap; gap: 8px; }
-.pills button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; background: none; color: inherit; font: var(--mat-sys-label-large); cursor: pointer; }
-.pills button:hover { background: var(--ks-hover); }
-.pills .on { background: var(--mat-sys-secondary-container); border-color: transparent; color: var(--mat-sys-on-secondary-container); }
-.pills mat-icon { width: 18px; height: 18px; font-size: 18px; }
 .list { border-radius: 12px; background: var(--mat-sys-surface-container); box-shadow: var(--ks-card); overflow: clip; }
 .row { display: grid; grid-template-columns: minmax(0, 1fr) 112px 476px; align-items: center; gap: 16px; padding: 8px 20px; border-top: 1px solid var(--mat-sys-outline-variant); color: inherit; text-decoration: none; }
 a.row:hover { background: var(--ks-hover); }

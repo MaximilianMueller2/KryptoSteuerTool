@@ -1,9 +1,6 @@
 <ks-chart-card heading="4-Year Cycle Spiral" i18n-heading="@@btc.spiral" [reading]="reading()" i18n-help="@@btc.spiralHelp"
   help="Eine Umdrehung im Uhrzeigersinn sind vier Jahre, jedes Viertel ist ein Kalenderjahr. Je weiter außen die Linie läuft, desto höher war der Kurs; jeder Ring ist das Zehnfache des vorigen. Die Farbe vergleicht den Kurs mit dem 155-Day MA: grün liegt er darüber, rot darunter. Alle vier Jahre halbiert sich die Zahl neu entstehender Bitcoin, das nennt man Halving. Bisher folgte auf das Jahr des Halvings ein Hoch, danach ein kräftiger Rückgang. Das helle Feld zeigt, wann nach diesem Muster das nächste Tief läge. Das Muster beruht auf wenigen Zyklen, ob es sich wiederholt, weiß niemand.">
-  <mat-chip-listbox class="turns" [value]="picked()" (change)="picked.set($event.value ?? 0)" aria-label="Zyklus hervorheben" i18n-aria-label="@@btc.pickCycle">
-    <mat-chip-option [value]="0" i18n="@@btc.allCycles">All Cycles</mat-chip-option>
-    @for (t of turns(); track t.from) { <mat-chip-option [value]="t.from" [attr.data-testid]="'turn-' + t.from">{{ t.from }}–{{ t.to }}</mat-chip-option> }
-  </mat-chip-listbox>
+  <ks-choice class="turns" [options]="turnOptions()" [chosen]="[picked()]" prefix="turn" label="Zyklus hervorheben" i18n-label="@@btc.pickCycle" (picked)="picked.set($event)" />
   <div class="wrap">
     <svg [attr.viewBox]="box" role="img" tabindex="0" aria-label="Spirale: Bitcoin-Kurs seit 2010, vier Jahre je Umdrehung"
       (pointermove)="point($event)" (pointerdown)="point($event)" (pointerleave)="hoverIndex.set(null)" (blur)="hoverIndex.set(null)" (keydown)="key($event)">

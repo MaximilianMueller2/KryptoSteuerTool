@@ -5,7 +5,7 @@
 .name { display: grid; flex: 1 1 180px; min-width: 0; }
 .name strong { font: var(--mat-sys-title-medium); }
 .best .name strong { font: var(--mat-sys-headline-small); }
-.cost { display: grid; justify-items: end; font-variant-numeric: tabular-nums; }
+.cost { display: grid; justify-items: end; text-align: right; font-variant-numeric: tabular-nums; }
 .best .cost strong { font: var(--mat-sys-title-large); }
 summary { cursor: pointer; }
 .card > summary { display: flex; align-items: center; gap: 12px; list-style: none; }
@@ -29,7 +29,12 @@ dd { margin: 0; font: var(--mat-sys-body-medium); }
 .bar { display: flex; gap: 3px; }
 .bar i { width: 14px; height: 8px; border-radius: 4px; background: var(--mat-sys-surface-container-highest); }
 .bar .on { background: var(--level); }
-.why { color: var(--mat-sys-on-surface-variant); }
+.why { color: var(--mat-sys-on-surface-variant); min-width: 0; }
+table { border-collapse: collapse; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+th, td { padding: 2px 0 2px 20px; font-weight: 400; text-align: right; white-space: nowrap; }
+th { padding-left: 0; text-align: left; }
+.fee td { color: var(--mat-sys-on-surface); font-weight: 500; }
+td.own { color: var(--mat-sys-on-surface); font-weight: 700; }
 .note { display: flex; gap: 8px; margin: 14px 0 0; font: var(--mat-sys-body-medium); }
 .note mat-icon { flex: none; width: 20px; height: 20px; font-size: 20px; color: var(--mat-sys-on-surface-variant); }
 .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-top: 12px; }
@@ -40,5 +45,9 @@ dd { margin: 0; font: var(--mat-sys-body-medium); }
   .card { padding: 14px 16px; }
   .reason { grid-template-columns: minmax(0, 1fr) auto; }
   .why { grid-column: 1 / -1; }
-  .cost { justify-items: start; }
+  .cost { justify-items: start; text-align: left; }
+  /* Auf dem Handy untereinander: links der Kauf, daneben die Kosten. So passt es auch in großer Schrift. */
+  table { display: flex; flex-wrap: wrap; gap: 0 24px; }
+  tr { display: grid; }
+  th, td { padding-left: 0; }
 }

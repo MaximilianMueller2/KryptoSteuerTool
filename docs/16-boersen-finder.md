@@ -32,6 +32,12 @@ Frage „Was soll das Konto können?“, mehrere Antworten möglich, ohne Auswah
 - **Futures für Privatkunden in der EU** brauchen eine Zulassung nach MiFID II, MiCA reicht nicht. Belegt sind Kraken, OKX und Coinbase, je bis 10-fach. Die ESMA hält solche Futures seit dem 24.2.2026 für wahrscheinliche CFDs; dann gälte 2-fach.
 - **Bitget** bietet weltweit bis 150-fach, führt Deutschland, Österreich und Frankreich aber als gesperrt; die MiCA-Lizenz vom Dezember 2026 gilt für Österreich und deckt Futures nicht ab. Deshalb nur in `LEFT_OUT`.
 
+## Kosten zeigen (#187)
+
+- Gefragt wird, für wie viel man meist auf einmal kauft; die Karte nennt dann die Kosten in Euro für genau diesen Kauf, darunter den Satz („0,25 % vom Kaufbetrag“ oder „1,00 € je Kauf, egal wie groß“).
+- Die Tabelle daneben rechnet 10, 100, 1.000 und 10.000 € vor. Nie wieder ein Betrag „je Kauf“ ohne die Kaufsumme dazu: Er las sich wie eine feste Gebühr.
+- Nennt ein Anbieter seinen Aufschlag auf den Kurs nicht, steht das dabei. Beträge darunter gelten ohne diesen Aufschlag.
+
 ## Maßstab
 
 | Merkmal | gut (3) | mittel (2) | schwach (1) |

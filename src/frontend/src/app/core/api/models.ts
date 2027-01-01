@@ -279,6 +279,8 @@ export interface ReviewItem {
   account?: string | null;
   /** Nur bei einem Anfangsbestand: Wert zum Kurs des ersten bekannten Tags. */
   estimateEur?: number | null;
+  /** Alle Stellen eines zusammengefassten Hinweises, älteste zuerst. */
+  spans?: { fromUtc: string | null; untilUtc: string; quantity: number }[] | null;
 }
 
 /** Eine Bewegung in der Spur eines Coins; `known` ist der Bestand, mit dem die Berechnung danach arbeitet. */

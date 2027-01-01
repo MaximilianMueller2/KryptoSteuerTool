@@ -56,7 +56,7 @@ const src = (title: string, url: string): Source => ({ title, url });
 export const VENUES: Venue[] = [
   {
     name: 'Bitvavo', system: 'Bitvavo', licence: 'MiCA-Lizenz der niederländischen Aufsicht AFM',
-    crypto: { homes: EU, fee: { percent: 0.25 }, how: 'Sofort ausgeführter Auftrag; wartende Aufträge 0,15 %.', wallet: true, can: {
+    crypto: { homes: EU, fee: { percent: 0.25 }, how: 'Gilt für sofortige Käufe. Wer einen Wunschkurs setzt und wartet, zahlt 0,15 %.', wallet: true, can: {
         leverage: f(2, 'Kauf auf Kredit, laut Bitvavo bis 10-fach, an anderer Stelle bis 5-fach. Keine Futures.'),
         orders: f(3, 'Stop-Loss, Take-Profit und beides verknüpft (OCO).'),
         plan: f(3, 'Regelmäßige Käufe, auf Wunsch täglich.'),
@@ -66,14 +66,14 @@ export const VENUES: Venue[] = [
     cash: 'separate', safety: 'Coins liegen in einer eigenen Stiftung, Euro auf einem Treuhandkonto bei einer Bank.',
     stress: { level: 2, text: 'Beim Absturz am 10.10.2025 kamen Auszahlungen verspätet. Am 4.12.2026 ging mit Euro gut dreieinhalb Stunden nichts.' },
     sources: [
-      src('Gebühren', 'https://bitvavo.com/en/fees'), src('MiCA-Lizenz', 'https://bitvavo.com/en/news/bitvavo-obtains-mica-licence'), src('Bedingungen', 'https://bitvavo.com/en/terms'),
+      src('Gebühren', 'https://bitvavo.com/en/fees'), src('Gebühren im Rechenbeispiel', 'https://cryptoticker.io/de/bitvavo-gebuehren-spread/'), src('MiCA-Lizenz', 'https://bitvavo.com/en/news/bitvavo-obtains-mica-licence'), src('Bedingungen', 'https://bitvavo.com/en/terms'),
       src('Störung 10.10.2025', 'https://status.bitvavo.com/incidents/01K785KAS3YF9KVJQ0R7RWF3H1'), src('Störung 4.12.2026', 'https://pingoru.io/providers/bitvavo/incidents/12520905'),
       src('Hebel', 'https://bitvavo.com/en/margin-trading'), src('Stop-Loss', 'https://support.bitvavo.com/hc/en-us/articles/4405191439633-What-is-a-Stop-Limit-and-Stop-market-order-and-how-do-I-place-one'), src('Sparplan im Vergleich', 'https://finanzwissen.de/vergleich/krypto-boersen/sparplan/'), src('Staking im Vergleich', 'https://www.handelsblatt.com/vergleich/krypto-staking-renditen/'), src('Zahl der Coins', 'https://defillama.com/exchange/bitvavo/information'),
     ],
   },
   {
     name: 'Bybit', system: 'Bybit', licence: 'MiCA-Lizenz der österreichischen Aufsicht FMA (Bybit EU)',
-    crypto: { homes: EU, fee: { percent: 0.25 }, how: 'Handel auf bybit.eu bis 100.000 USDC Umsatz.', wallet: true, can: {
+    crypto: { homes: EU, fee: { percent: 0.25 }, how: 'Gilt auf bybit.eu, bis du für 100.000 USDC gehandelt hast; danach wird es günstiger.', wallet: true, can: {
         leverage: f(2, 'Kauf auf Kredit bis 10-fach. Futures gibt es auf bybit.eu nicht, die Zulassung dafür steht aus.'),
         orders: f(3, 'Stop-Loss, Take-Profit und Trailing Stop.'),
         plan: f(3, 'Regelmäßige Käufe, nicht in Österreich.', ['AT']),
@@ -96,7 +96,7 @@ export const VENUES: Venue[] = [
         staking: f(3, 'Rund 40 Coins.'),
         coins: f(3, 'Über 600 Coins.'),
       } },
-    stocks: { homes: ['DE', 'AT'], fee: { fixed: 1 }, how: 'Je Auftrag, kein Depotentgelt.', tax: { DE: true }, can: {
+    stocks: { homes: ['DE', 'AT'], fee: { fixed: 1 }, how: 'Das Depot selbst kostet nichts.', tax: { DE: true }, can: {
         leverage: f(2, 'Kauf auf Kredit bis 20-fach. Du kannst mehr verlieren als deinen Einsatz (Nachschusspflicht).'),
       } },
     cash: 'separate', safety: 'Coins treuhänderisch getrennt. Keine Bank: Euro sind getrennt verwahrt, aber nicht durch die Einlagensicherung geschützt.',
@@ -111,7 +111,7 @@ export const VENUES: Venue[] = [
   },
   {
     name: 'OKX', system: 'OKX', licence: 'MiCA-Lizenz der maltesischen Aufsicht MFSA',
-    crypto: { homes: EU, fee: { percent: 0.35 }, how: 'Sofort ausgeführter Auftrag; wartende Aufträge 0,20 %.', wallet: true, can: {
+    crypto: { homes: EU, fee: { percent: 0.35 }, how: 'Gilt für sofortige Käufe. Wer einen Wunschkurs setzt und wartet, zahlt 0,20 %.', wallet: true, can: {
         leverage: f(3, 'Futures („X-Perps“) bis 10-fach, in der EU zugelassen; vorher prüft OKX dein Wissen.'),
         orders: f(3, 'Stop-Loss, Take-Profit und Trailing Stop.'),
         plan: f(3, 'Regelmäßige Käufe, täglich bis monatlich.'),
@@ -127,7 +127,7 @@ export const VENUES: Venue[] = [
   },
   {
     name: 'Coinbase', system: 'Coinbase', licence: 'MiCA-Lizenz der luxemburgischen Aufsicht CSSF',
-    crypto: { homes: EU, fee: { percent: 0.5 }, how: 'Nur in der Ansicht „Advanced“; wartende Aufträge 0,25 %. Der einfache Kauf ist teurer.', wallet: true, can: {
+    crypto: { homes: EU, fee: { percent: 0.5 }, how: 'Nur in der Ansicht „Advanced“, der einfache Kauf ist teurer. Wer dort einen Wunschkurs setzt und wartet, zahlt 0,25 %.', wallet: true, can: {
         leverage: f(3, 'Futures bis 10-fach auf Bitcoin und Ethereum, auf andere etwa 4- bis 5-fach; in der EU zugelassen.'),
         orders: f(3, 'Stop-Limit und verknüpfte Orders (Bracket) in „Advanced“.'),
         plan: f(3, 'Regelmäßige Käufe.'),
@@ -144,7 +144,7 @@ export const VENUES: Venue[] = [
   },
   {
     name: 'Kraken', system: 'Kraken', licence: 'MiCA-Lizenz der irischen Zentralbank',
-    crypto: { homes: EU, fee: { percent: 0.8 }, how: 'Sofort ausgeführter Auftrag in „Pro“; wartende Aufträge 0,40 %. In der App 1 % plus Kursaufschlag.', wallet: true, can: {
+    crypto: { homes: EU, fee: { percent: 0.8 }, how: 'Gilt für sofortige Käufe in „Pro“. Wer dort einen Wunschkurs setzt und wartet, zahlt 0,40 %. Der einfache Kauf in der App kostet 1 % plus Kursaufschlag.', wallet: true, can: {
         leverage: f(3, 'Futures bis 10-fach, in der EU zugelassen. Gebühr laut Vergleichsseite 0,02 bis 0,05 % je Auftrag.'),
         orders: f(3, 'Stop-Loss, Take-Profit und Trailing Stop in „Pro“.'),
         plan: f(3, 'Regelmäßige Käufe in der App, nicht in „Pro“.'),
@@ -178,13 +178,13 @@ export const VENUES: Venue[] = [
   },
   {
     name: 'Trade Republic', system: 'Trade Republic', licence: 'Deutsche Bank unter Aufsicht der BaFin, Krypto nach MiCA zugelassen',
-    crypto: { homes: ['DE', 'AT'], fee: { fixed: 1 }, spread: true, how: 'Je Auftrag.', wallet: true, can: {
+    crypto: { homes: ['DE', 'AT'], fee: { fixed: 1 }, spread: true, how: '', wallet: true, can: {
         orders: f(1, 'Krypto wird immer sofort zum nächsten Kurs gehandelt; Limit und Stop gibt es dafür nicht.'),
         plan: f(3, 'Kostenloser Sparplan ab 1 €.'),
         staking: f(2, 'Etwa 5 Coins, während der Laufzeit gesperrt.'),
         coins: f(1, 'Rund 50 Coins.'),
       } },
-    stocks: { homes: ['DE', 'AT'], fee: { fixed: 1 }, how: 'Je Auftrag; Sparpläne kostenlos.', tax: { DE: true, AT: true }, can: {
+    stocks: { homes: ['DE', 'AT'], fee: { fixed: 1 }, how: 'Sparpläne sind kostenlos.', tax: { DE: true, AT: true }, can: {
         leverage: f(2, 'Knock-outs, Faktor-Zertifikate und Optionsscheine von vier Emittenten. Keine Futures.'),
         orders: f(3, 'Limit und Stop-Loss.'),
         plan: f(3, 'Kostenlos ab 1 €.'),
@@ -200,7 +200,7 @@ export const VENUES: Venue[] = [
   },
   {
     name: 'Scalable Capital', system: 'Scalable Capital', licence: 'Deutsche Bank unter Aufsicht der BaFin',
-    stocks: { homes: ['DE', 'AT'], fee: { fixed: 0.99 }, how: 'Je Auftrag ohne Abo; mit Abo (4,99 € im Monat) ab 250 € kostenlos. Sparpläne kostenlos.', tax: { DE: true }, can: {
+    stocks: { homes: ['DE', 'AT'], fee: { fixed: 0.99 }, how: 'Gilt ohne Abo. Mit Abo für 4,99 € im Monat sind Käufe ab 250 € kostenlos. Sparpläne sind immer kostenlos.', tax: { DE: true }, can: {
         leverage: f(2, 'Knock-outs und andere Derivate von sieben Emittenten. Keine Futures.'),
         orders: f(3, 'Limit, Stop und Stop-Limit.'),
         plan: f(3, 'Kostenlos ab 1 €.'),
@@ -215,8 +215,8 @@ export const VENUES: Venue[] = [
   },
   {
     name: 'Finanzen invest', system: 'Baader Bank', licence: 'Deutscher Broker, Depot bei der Baader Bank',
-    crypto: { homes: ['DE'], fee: { percent: 1 }, spread: true, how: 'Je Auftrag.', wallet: false },
-    stocks: { homes: ['DE'], fee: { fixed: 0, small: { below: 500, extra: 1 } }, how: 'Ab 500 € kostenlos, darunter 1 €.', tax: { DE: true }, can: {
+    crypto: { homes: ['DE'], fee: { percent: 1 }, spread: true, how: '', wallet: false },
+    stocks: { homes: ['DE'], fee: { fixed: 0, small: { below: 500, extra: 1 } }, how: '', tax: { DE: true }, can: {
         leverage: f(2, 'Derivate, aber keine Futures belegt.'),
         orders: f(3, 'Limit, Stop und Trailing Stop.'),
         plan: f(3, 'Rund 10.000 Sparpläne.'),
@@ -231,7 +231,7 @@ export const VENUES: Venue[] = [
   {
     name: 'Traders Place', system: 'Baader Bank', licence: 'Deutscher Broker, Depot bei der Baader Bank',
     crypto: { homes: ['DE'], fee: { percent: 0.9 }, spread: true, how: 'Die Quellen nennen 0,9 bis etwa 1 %.', wallet: null },
-    stocks: { homes: ['DE'], fee: { fixed: 0, small: { below: 500, extra: 0.95 } }, how: 'Ab 500 € kostenlos, darunter 0,95 €.', tax: { DE: true }, can: {
+    stocks: { homes: ['DE'], fee: { fixed: 0, small: { below: 500, extra: 0.95 } }, how: '', tax: { DE: true }, can: {
         leverage: f(2, 'Derivate, aber keine Futures belegt.'),
         orders: f(3, 'Limit, Stop und Trailing Stop.'),
         plan: f(3, 'Je nach Quelle 2.000 bis 10.800 Sparpläne.'),
@@ -261,7 +261,7 @@ export const VENUES: Venue[] = [
     crypto: { homes: EU, fee: { percent: 0.18, min: 1.75, capPercent: 1 }, how: 'Elf Coins, ohne Kursaufschlag. Mindestens 1,75 US-Dollar, höchstens 1 %.', wallet: null, can: {
         coins: f(1, 'Elf Coins.'),
       } },
-    stocks: { homes: ['DE', 'AT', 'CH', 'EEA'], fee: { percent: 0.05, min: 1.25 }, local: { CH: { percent: 0.05, min: 1.5 } }, how: 'Kein Depotentgelt.', tax: { DE: false }, can: {
+    stocks: { homes: ['DE', 'AT', 'CH', 'EEA'], fee: { percent: 0.05, min: 1.25 }, local: { CH: { percent: 0.05, min: 1.5 } }, how: 'Das Depot selbst kostet nichts.', tax: { DE: false }, can: {
         leverage: f(3, 'Optionen und Futures an vielen Börsen.'),
         orders: f(3, 'Limit, Stop und viele weitere Orderarten.'),
         plan: f(3, 'Regelmäßige Käufe von Aktien und ETFs aus den USA, Kanada und Europa.'),
@@ -304,11 +304,11 @@ export const VENUES: Venue[] = [
   },
   {
     name: 'Yuh', system: 'Swissquote', licence: 'App der Schweizer Bank Swissquote unter Aufsicht der FINMA',
-    crypto: { homes: ['CH'], fee: { percent: 1 }, how: 'Je Auftrag.', wallet: false, can: {
+    crypto: { homes: ['CH'], fee: { percent: 1 }, how: '', wallet: false, can: {
         plan: f(1, 'Sparpläne gibt es nur für Aktien und ETFs.'),
         coins: f(1, 'Rund 35 Coins.'),
       } },
-    stocks: { homes: ['CH'], fee: { percent: 0.5, min: 1 }, how: 'Kein Depotentgelt; Währungswechsel 0,95 %.', can: {
+    stocks: { homes: ['CH'], fee: { percent: 0.5, min: 1 }, how: 'Das Depot selbst kostet nichts, ein Währungswechsel 0,95 %.', can: {
         leverage: f(1, 'Keine Optionen und Futures.'),
         plan: f(3, '31 Sparplan-Produkte ab 10 CHF.'),
       } },
@@ -340,7 +340,7 @@ export const VENUES: Venue[] = [
   },
   {
     name: 'Saxo', system: 'Saxo', licence: 'Schweizer Bank unter Aufsicht der FINMA',
-    stocks: { homes: ['CH'], fee: { percent: 0.08, min: 3 }, how: 'Schweizer Börse, kein Depotentgelt.', can: {
+    stocks: { homes: ['CH'], fee: { percent: 0.08, min: 3 }, how: 'Gilt an der Schweizer Börse. Das Depot selbst kostet nichts.', can: {
         leverage: f(3, 'Futures und CFDs.'),
         orders: f(3, 'Stop-Limit, bei Futures je nach Börse.'),
         plan: f(3, '„AutoInvest“ mit über 100 ETFs, nur ganze Anteile.'),

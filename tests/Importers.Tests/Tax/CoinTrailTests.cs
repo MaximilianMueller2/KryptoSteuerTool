@@ -127,7 +127,7 @@ public class CoinTrailTests
     {
         public string Source => "test";
         public string ExternalIdPrefix => "";
-        public IReadOnlyList<CoinOpening> Read(IEnumerable<RawRecord> records) => openings;
+        public IReadOnlyList<CoinOpening> Read(IReadOnlyCollection<RawRecord> records, IReadOnlyList<CoinMove> moves) => openings;
         public IReadOnlyList<SourceRow> Rows(IEnumerable<RawRecord> records) => [];
     }
 

@@ -135,7 +135,12 @@ public enum FindingKind
 public sealed record ReviewFinding(
     FindingKind Kind, string Message, Guid? TransactionId = null, Guid? AssetId = null, Guid? AccountId = null, int? TaxYear = null,
     /// <summary>Zeitpunkt, für den etwas fehlt (Kurs, Kauf); kann vor der Buchung liegen.</summary>
-    DateTimeOffset? AtUtc = null, decimal? Quantity = null);
+    DateTimeOffset? AtUtc = null, decimal? Quantity = null,
+    /// <summary>Alle Stellen, die dieser eine Hinweis zusammenfasst, älteste zuerst.</summary>
+    IReadOnlyList<MissingSpan>? Spans = null);
+
+/// <summary>Menge, die zwischen zwei bekannten Buchungen verschwand. Ohne <paramref name="FromUtc"/> beginnt die Lücke vor der ersten bekannten Buchung.</summary>
+public sealed record MissingSpan(DateTimeOffset? FromUtc, DateTimeOffset UntilUtc, decimal Quantity);
 
 public sealed record TaxEngineResult(
     IReadOnlyList<LotRecord> Lots,

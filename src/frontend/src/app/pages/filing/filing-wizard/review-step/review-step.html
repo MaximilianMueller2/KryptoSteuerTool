@@ -97,8 +97,20 @@
   }
 
   @for (h of hints(); track h.id) {
-    <div class="banner info" data-testid="data-hint"><mat-icon>info</mat-icon>
-      <span class="grow"><strong>{{ h.title }}</strong><br />{{ h.message }}</span></div>
+    <div class="banner info hint" data-testid="data-hint"><mat-icon>info</mat-icon>
+      <div class="grow"><strong>{{ h.title }}</strong>@if (h.account) { <span class="muted"> · {{ h.account }}</span> }<br />{{ h.message }}
+        @if (h.spans.length > 0) {
+          <details class="more spans" data-testid="data-hint-spans">
+            <summary i18n="@@reviewStep.spans">Alle {{ h.spans.length }} Stellen</summary>
+            <ul>
+              @for (s of h.spans; track $index) {
+                <li><span>@if (s.from) { {{ s.from }} bis } @else { Vor } {{ s.until }}</span>
+                  <span class="num">{{ s.quantity | number: s.digits }} {{ h.symbol }}</span></li>
+              }
+            </ul>
+          </details>
+        }
+      </div></div>
   }
 
   @if (l.openings.length > 0) { <ks-opening-list [openings]="l.openings" (changed)="answered()" /> }

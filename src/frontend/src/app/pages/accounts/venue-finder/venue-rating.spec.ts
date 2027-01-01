@@ -1,6 +1,6 @@
 import { knownProvider } from '../account-catalog';
 import { Feature, Home, LEFT_OUT, Need, VENUES, Venue } from './venues';
-import { NEEDS, Wishes, criteria, feeFor, rank, reserveFor } from './venue-rating';
+import { NEEDS, Wishes, criteria, feeFor, moneyText, rank, rateText, reserveFor } from './venue-rating';
 
 const wishes = (w: Partial<Wishes> = {}): Wishes => ({ home: 'DE', purpose: 'crypto', amount: 1000, priority: 'balanced', wallet: false, needs: [], ...w });
 const venue = (name: string, v: Partial<Venue> = {}): Venue => ({
@@ -17,6 +17,23 @@ describe('Gebühr', () => {
     const small = { fixed: 0, small: { below: 500, extra: 1 } };
     expect(feeFor(small, 499)).toBe(1);
     expect(feeFor(small, 500)).toBe(0);
+  });
+});
+
+describe('Gebühr in Worten', () => {
+  it('sagt, ob es ein Anteil oder ein fester Betrag ist', () => {
+    expect(rateText({ percent: 0.25 }, 'DE')).toBe('0,25 % vom Kaufbetrag');
+    expect(rateText({ fixed: 1 }, 'DE')).toBe('1,00 € je Kauf, egal wie groß');
+    expect(rateText({ fixed: 0 }, 'DE')).toBe('kostenlos');
+    expect(rateText({ fixed: 4.9, percent: 0.25 }, 'DE')).toBe('4,90 € plus 0,25 % vom Kaufbetrag');
+    expect(rateText({ fixed: 0, small: { below: 500, extra: 1 } }, 'DE')).toBe('kostenlos ab 500 €, darunter 1,00 € je Kauf');
+    expect(rateText({ percent: 0.18, min: 1.75, capPercent: 1 }, 'DE')).toBe('0,18 % vom Kaufbetrag, mindestens 1,75 €, höchstens 1 %');
+    expect(rateText({ steps: [{ upTo: 500, fee: 3 }, { upTo: Infinity, fee: 9 }] }, 'CH')).toBe('je nach Kaufbetrag 3,00 CHF bis 9,00 CHF');
+  });
+
+  it('zeigt winzige Beträge nie als 0', () => {
+    expect(moneyText(0.004, 'DE')).toBe('unter 1 Cent');
+    expect(moneyText(0, 'DE')).toBe('0,00 €');
   });
 });
 

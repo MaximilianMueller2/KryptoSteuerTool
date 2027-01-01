@@ -148,6 +148,8 @@ public static class TaxCalculator
             SettleFutures();
             foreach (var opening in openings) SeedOpening(opening);
 
+            foreach (var ((account, asset, year), spans) in _lost) _findings.Add(Lost(account, asset, year, spans));
+
             foreach (var ((asset, year), missing) in _uncovered)
                 _findings.Add(new ReviewFinding(FindingKind.FuturesUncovered,
                     $"Futures-Verluste, Gebühren und Funding nahmen {year} insgesamt {Amount(missing)} {Sym(asset)} mehr vom Konto, als laut den Daten da waren. " +
@@ -623,11 +625,24 @@ public static class TaxCalculator
             SettleFutures();
             var pool = Pool(o.AccountId, o.AssetId);
             _strategy.Consume(Ordered(pool), Math.Min(-o.Quantity, pool.Sum(l => l.Remaining)));
-            var until = Day(o.HeldAtUtc);
-            _findings.Add(new ReviewFinding(FindingKind.MissingFutures,
-                $"{(o.AfterUtc is { } after && Day(after) != until ? $"Zwischen dem {Day(after)} und dem {until}" : $"Bis zum {until}")} gingen im Futures-Bereich {Amount(-o.Quantity)} {Sym(o.AssetId)} ab, " +
-                "zu denen die Buchungen fehlen. Wahrscheinlich sind es Verluste, Gebühren oder Funding. Sie fehlen in der Futures-Summe. Ein älterer Export der Futures-Buchungen schließt die Lücke.",
-                AssetId: o.AssetId, AccountId: o.AccountId, TaxYear: BerlinTime.YearOf(o.HeldAtUtc), AtUtc: o.HeldAtUtc, Quantity: -o.Quantity));
+            var key = (o.AccountId, o.AssetId, BerlinTime.YearOf(o.HeldAtUtc));
+            if (!_lost.TryGetValue(key, out var spans)) _lost[key] = spans = [];
+            spans.Add(new MissingSpan(o.AfterUtc, o.HeldAtUtc, -o.Quantity));
+        }
+
+        private readonly Dictionary<(Guid Account, Guid Asset, int Year), List<MissingSpan>> _lost = [];
+
+        /// <summary>Ein Hinweis je Konto, Coin und Jahr, egal an wie vielen Stellen etwas fehlt; die Stellen stehen dabei.</summary>
+        private ReviewFinding Lost(Guid account, Guid asset, int year, List<MissingSpan> spans)
+        {
+            var (first, last, total) = (spans[0], spans[^1], spans.Sum(s => s.Quantity));
+            var until = Day(last.UntilUtc);
+            var from = first.FromUtc is { } f ? Day(f) : spans.Count > 1 ? Day(first.UntilUtc) : until;
+            return new ReviewFinding(FindingKind.MissingFutures,
+                $"{(from != until ? $"Zwischen dem {from} und dem {until}" : first.FromUtc is null ? $"Bis zum {until}" : $"Am {until}")} gingen im Futures-Bereich " +
+                $"{(spans.Count > 1 ? $"an {spans.Count} Stellen zusammen " : "")}{(total < 1 ? Amount(total) : total.ToString("0.##", German))} {Sym(asset)} ab, zu denen die Buchungen fehlen. Wahrscheinlich sind es Verluste, Gebühren oder Funding. " +
+                "Im Bestand sind sie schon abgezogen, in der Futures-Summe fehlen sie. Ein Export der Futures-Buchungen für diesen Zeitraum schließt die Lücke.",
+                AssetId: asset, AccountId: account, TaxYear: year, AtUtc: last.UntilUtc, Quantity: total, Spans: spans);
         }
 
         private static string Amount(decimal quantity) => quantity.ToString("0.########", German);

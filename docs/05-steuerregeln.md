@@ -100,6 +100,9 @@ Auch in Euro, Dollar oder einem Coin abgerechnete Futures zählen; reine Gebühr
   eine Anschaffung zum Tageskurs (`LotKind.Futures`), ein Minus ein Abgang zum Marktwert nach FIFO, Ergebnis nach § 23. Das ist eine Übertragung der Regel „Bezahlen mit Krypto ist eine Veräußerung“, keine ausdrückliche Aussage der Finanzverwaltung. Bis Dezember 2026 blieben die Coins im Bestand stehen,
   die App zeigte dadurch zu viel USDT.
 - **Reicht der bekannte Bestand eines Stablecoins nicht,** entsteht ein Hinweis je Coin und Jahr (`FuturesUncovered`), der nichts anhält und nicht als offener Punkt zählt. Meist fehlt dann der ältere Export. Bei anderen Coins fragt die App nach der Herkunft. Fehlt ein Abgang laut Kontostand der Datei, heißt der Hinweis `MissingFutures`; diese Coins verlassen den Bestand ohne Gewinn oder Verlust.
+- **Eine Lücke ist nur, was keine Quelle erklärt** (#187, `BitgetAreas.Walk`): Jede Buchung ist nur einmal gespeichert, teils aus dem Abruf, teils aus der Datei. Die Prüfung nimmt deshalb beide, ordnet sie nach ihrer Nummer und nicht nach der Uhrzeit (die Datei nennt ganze Sekunden, der Abruf Millisekunden) und lässt Abweichungen innerhalb von zehn Sekunden sich aufheben.
+  Vorher galten Buchungen derselben Sekunde als fehlend: viele falsche Hinweise und winzige falsche Abzüge vom Bestand.
+- **Ein Hinweis je Konto, Coin und Jahr** (`ReviewFinding.Spans`), die einzelnen Stellen stehen zum Aufklappen darunter. Gezeigt wird er nur im geprüften Jahr.
 - Hinweis zur Methode: Die Summe der Futures-Buchungen ist die Veränderung des Futures-Kontos; interne Umbuchungen (Transfers Spot ↔ Futures, Margin-Umverteilung) sind nicht steuerrelevant und werden ignoriert.
 - **Abgerechnet in einem Coin** (z. B. Bitcoin): Gewinn und Verlust zählen zum Tageskurs. Für den Bestand gilt dasselbe wie bei USDT.
 

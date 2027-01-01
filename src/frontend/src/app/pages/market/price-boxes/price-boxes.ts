@@ -1,4 +1,5 @@
 import { Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChoiceOption, ChoicePicker } from '../../../core/choice/choice';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatIconModule } from '@angular/material/icon';
@@ -28,7 +29,7 @@ const GRIND = 'color-mix(in srgb, var(--mat-sys-on-surface) 18%, transparent)';
 /** Wochenkerzen mit Bereichen für Tief und Hoch des Zyklus, dazu dessen Phasen als Kästen. */
 @Component({
   selector: 'ks-price-boxes',
-  imports: [ChartCard, MaPicker, MatButtonModule, MatButtonToggleModule, MatIconModule, TimeChart],
+  imports: [ChartCard, ChoicePicker, MaPicker, MatButtonModule, MatButtonToggleModule, MatIconModule, TimeChart],
   templateUrl: './price-boxes.html',
   styleUrl: './price-boxes.scss',
 })
@@ -41,6 +42,10 @@ export class PriceBoxes {
   protected readonly failed = signal(false);
   protected readonly axis = formatUsdShort;
   protected readonly extras = signal<Extra[]>(['phases', 'grind']);
+  /** Was sich im Schaubild zusätzlich einblenden lässt. */
+  protected readonly shown = computed<ChoiceOption<Extra>[]>(() => [
+    { id: 'phases', label: 'Zyklusphasen' }, ...(this.view().grind?.past?.length ? [{ id: 'grind' as const, label: 'Zermürbende Phasen' }] : []), { id: 'averages', label: 'Moving Averages' },
+  ]);
   protected readonly range = signal<Range>('cycle');
   /** Selbst gewählter Ausschnitt; er geht dem Knopf vor. */
   protected readonly own = signal<Choice | null>(null);
@@ -152,4 +157,8 @@ export class PriceBoxes {
   }
 
   private readonly at = (day: string): number => daysBetween(this.start(), day);
+
+  protected toggle(id: Extra): void {
+    this.extras.update((e) => (e.includes(id) ? e.filter((x) => x !== id) : [...e, id]));
+  }
 }
