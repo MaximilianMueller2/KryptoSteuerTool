@@ -5,6 +5,7 @@ summary { width: fit-content; color: var(--mat-sys-primary); font: var(--mat-sys
 .more p { margin: 10px 0; }
 .table-wrap { max-width: 720px; }
 th .small { display: block; font-weight: 400; }
+.use { display: block; font: var(--mat-sys-body-small); font-weight: 600; }
 .group th { padding-top: 16px; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-label-large); }
 .word { white-space: nowrap; }
 .rest { display: grid; gap: 10px; margin: 14px 0 0; padding: 0; list-style: none; }

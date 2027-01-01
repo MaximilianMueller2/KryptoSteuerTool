@@ -7,7 +7,7 @@ interface Topic { ids: string[]; what: string; classes: MarketClass[] }
 
 const TOPICS: Topic[] = [
   { ids: ['usda-reserves'], what: 'Vorräte an Getreide, Soja, Kaffee und Zucker', classes: ['commodities'] },
-  { ids: ['eia-stocks'], what: 'Öl- und Gaslager der USA', classes: ['commodities'] },
+  { ids: ['eia-stocks', 'eia-storage'], what: 'Öl- und Gaslager der USA', classes: ['commodities'] },
   { ids: ['worldbank'], what: 'langjährige Rohstoffpreise', classes: ['commodities'] },
   { ids: ['okx-metals', 'iau', 'slv', 'gsg'], what: 'Preise von Edelmetallen und Rohstoffen', classes: ['commodities'] },
   { ids: ['cftc'], what: 'Positionen am Terminmarkt', classes: ['stocks', 'commodities'] },

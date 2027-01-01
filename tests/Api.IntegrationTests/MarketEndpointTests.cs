@@ -64,6 +64,7 @@ public sealed class MarketEndpointTests : IAsyncLifetime
                 "publicreporting.cftc.gov" => Text(FactorSourceTests.Report(("088691", D(12), 200, 100, 40), ("088691", D(5), 200, 90, 40))),
                 "www.ecb.europa.eu" => Text(Rates()),
                 "sdmx.oecd.org" => Text(Oecd(url.AbsolutePath.Contains("DF_KEI", StringComparison.Ordinal))),
+                "www.eia.gov" when url.AbsolutePath.Contains("n5020us2m", StringComparison.Ordinal) => Text("<tr><td class='B4'>&nbsp;&nbsp;2026</td><td class='B3'>7,000</td></tr>"),
                 "www.eia.gov" => Text(StorySourceTests.Stocks([.. Enumerable.Range(0, 320).Reverse().Select(i => Today.AddDays(-4 - 7 * i)).Select(d => (d.ToString("yyyy-MMM", CultureInfo.InvariantCulture), d.ToString("MM'/'dd", CultureInfo.InvariantCulture), d > Today.AddDays(-10) ? "360,000" : "400,000"))])),
                 "apps.fas.usda.gov" => new ByteArrayContent(Crop(url.AbsolutePath)),
                 "www.okx.com" when request.RequestUri!.AbsolutePath.EndsWith("tickers", StringComparison.Ordinal) =>

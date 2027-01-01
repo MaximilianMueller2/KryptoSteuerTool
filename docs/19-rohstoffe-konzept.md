@@ -87,17 +87,17 @@ Seit 2000 stieg US-Erdgas im Mittel im Dezember um 5,8 % und fiel im Februar und
 | US-Dollar | Lage | Lage | Lage | Lage | FRED; noch nicht zurückgerechnet |
 | Realzins | Lage | – | – | – | FRED |
 | Konjunktur, China | – | Lage | Lage, wichtig | – | OECD |
-| Lagerbestände | Lage | **Kandidat**: Öl und Gas in den USA | Lücke: Börsenlager nicht frei belegt | **Kandidat**: Vorrat im Verhältnis zum Verbrauch | EIA, USDA |
-| Terminkurve (Contango, Backwardation) | – | Kandidat | Lücke | Lücke | nur mit Preisen mehrerer Laufzeiten; freie Quelle noch offen |
+| Lagerbestände | Lage | Lage; **Prognose bei Öl** | Lücke: Börsenlager nicht frei belegt, KI | Lage; half in der Prognose nicht | EIA, USDA |
+| Terminkurve (Contango, Backwardation) | – | KI; half in der Rückrechnung, aber keine laufende freie Quelle | KI | KI | Terminpreise der EIA enden im April 2024 |
 | Positionen (COT) | Lage | Lage | Lage | Lage | CFTC |
 | Förderung, OPEC | – | KI und Termine | KI | – | Meldungen |
 | Zentralbankkäufe | Lage | – | – | – | Bedingungen des World Gold Council vor dem Bau lesen |
 | Wetter, Ernte | – | Lage (Heizgradtage) | – | KI und Ernteschätzung | USDA |
 | Krieg, Zölle, Sanktionen | Lage | Lage | Lage | Lage | Meldungen, KI |
 
-Lager und Terminkurve sind laut derselben Forschung die Größen, die am ehesten etwas über künftige Erträge sagen. Sie werden deshalb zuerst geprüft, sobald die Daten da sind.
+Lager und Terminkurve sind laut derselben Forschung die Größen, die am ehesten etwas über künftige Erträge sagen. Beide sind am 01.01.2027 geprüft; Ergebnis in [38](38-faktoren.md).
 
-Die Spalten mit „KI“ sind umgesetzt: acht feste Themen je Rohstoff, siehe [13-ki-analyse.md](13-ki-analyse.md).
+Die Spalten mit „KI“ sind umgesetzt: zehn feste Themen je Rohstoff, siehe [13-ki-analyse.md](13-ki-analyse.md).
 
 ## 5. Seiten
 
@@ -116,7 +116,7 @@ Die Spalten mit „KI“ sind umgesetzt: acht feste Themen je Rohstoff, siehe [1
 | iShares | Gold (IAU), Silber (SLV), Rohstoffkorb (GSG) | Wert je Anteil, nicht je Unze; Gebühren sind abgezogen |
 | Bitget, OKX | laufende Kurse | siehe [17, Abschnitt 7](17-markt-konzept.md) |
 | CFTC | Positionen | Stand Dienstag, veröffentlicht meist am Freitag; die Rückrechnung muss den Tag der Veröffentlichung nehmen |
-| EIA, USDA | Lager, Ernten | abgerufen ohne Schlüssel, in der Marktlage gezeigt; noch nicht zurückgerechnet |
+| EIA, USDA | Lager, Ernten | abgerufen ohne Schlüssel, in der Marktlage gezeigt; zurückgerechnet in [38](38-faktoren.md), Öllager zählen in der Prognose |
 
 ## 7. Grenzen
 
