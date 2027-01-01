@@ -41,6 +41,39 @@ const wanted = (v: Venue, purpose: Purpose) => ({ crypto: purpose === 'stocks' ?
 
 const feeAt = (offer: Offer | undefined, w: Wishes) => (offer ? feeFor(offer.local?.[w.home] ?? offer.fee, w.amount) : null);
 
+export const moneyText = (value: number, home: Home): string => {
+  const chf = home === 'CH';
+  if (value > 0 && value < 0.01) return chf ? 'unter 1 Rappen' : 'unter 1 Cent';
+  const whole = Number.isInteger(value) && value >= 10;
+  return `${value.toLocaleString('de-DE', whole ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${chf ? 'CHF' : '€'}`;
+};
+const percentText = (v: number) => `${v.toLocaleString('de-DE', { maximumFractionDigits: 2 })} %`;
+
+/** Woraus sich die Gebühr ergibt, in einem Satzteil: „0,25 % vom Kaufbetrag“ oder „1,00 € je Kauf, egal wie groß“. */
+export function rateText(fee: Fee, home: Home): string {
+  const money = (v: number) => moneyText(v, home);
+  if (fee.steps) return `je nach Kaufbetrag ${money(Math.min(...fee.steps.map((s) => s.fee)))} bis ${money(Math.max(...fee.steps.map((s) => s.fee)))}`;
+  if (fee.small && !fee.fixed && !fee.percent) return `kostenlos ab ${money(fee.small.below)}, darunter ${money(fee.small.extra)} je Kauf`;
+  if (!fee.percent) return fee.fixed ? `${money(fee.fixed)} je Kauf, egal wie groß` : 'kostenlos';
+  const base = `${fee.fixed ? `${money(fee.fixed)} plus ` : ''}${percentText(fee.percent)} vom Kaufbetrag`;
+  return [base, fee.min ? `mindestens ${money(fee.min)}` : '', fee.capPercent ? `höchstens ${percentText(fee.capPercent)}` : ''].filter((t) => !!t).join(', ');
+}
+
+/** Die Gebühr beider Seiten in Worten, je Seite ein Satzteil. */
+export function ratesOf(v: Venue, w: Wishes): string[] {
+  const { crypto, stocks } = wanted(v, w.purpose);
+  const both = !!crypto && !!stocks;
+  return ([['Krypto', crypto], ['Aktien', stocks]] as const).flatMap(([name, offer]) =>
+    offer ? [`${both ? `${name}: ` : ''}${rateText(offer.local?.[w.home] ?? offer.fee, w.home)}${offer.spread ? ' plus Kursaufschlag' : ''}`] : []);
+}
+
+/** Beträge für die Beispiele; der eigene kommt dazu. */
+export const AMOUNTS = [10, 100, 1000, 10_000];
+/** Was Käufe verschiedener Größe kosten, damit niemand einen Prozentsatz im Kopf umrechnen muss. */
+export function examplesOf(v: Venue, w: Wishes): { amount: number; cost: Cost }[] {
+  return [...new Set([...AMOUNTS, w.amount])].sort((a, b) => a - b).map((amount) => ({ amount, cost: costOf(v, { ...w, amount }) }));
+}
+
 function costOf(v: Venue, w: Wishes): Cost {
   const { crypto, stocks } = wanted(v, w.purpose);
   return { crypto: feeAt(crypto, w), stocks: feeAt(stocks, w), open: !!(crypto?.spread || stocks?.spread) };
@@ -78,7 +111,7 @@ export function criteria(v: Venue, w: Wishes): Criterion[] {
   const { crypto, stocks } = wanted(v, w.purpose);
   const list: Criterion[] = [
     ...wantedNeeds(w).map((n) => needCriterion(v, w, n)),
-    { id: 'cost', label: 'Kosten', level: costLevel(costOf(v, w), w.amount), text: [crypto && stocks ? `Krypto: ${crypto.how}` : crypto?.how, crypto && stocks ? `Aktien: ${stocks.how}` : stocks?.how].filter((t) => !!t).join(' ') },
+    { id: 'cost', label: 'Kosten', level: costLevel(costOf(v, w), w.amount), text: [crypto?.how && stocks ? `Krypto: ${crypto.how}` : crypto?.how, stocks?.how && crypto ? `Aktien: ${stocks.how}` : stocks?.how].filter((t) => !!t).join(' ') },
     { id: 'safety', label: 'Schutz bei Pleite', level: v.cash === 'guarantee' ? 3 : v.cash === 'separate' ? 2 : null, text: v.safety },
     { id: 'stress', label: 'Erreichbar im Ansturm', level: v.stress.level, text: v.stress.text },
   ];

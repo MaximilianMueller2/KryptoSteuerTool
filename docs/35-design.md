@@ -46,6 +46,13 @@ Ausdrücklicher Wunsch: Karten nebeneinander enden links und rechts immer auf de
 - **Angaben in einer Karte** bilden Gruppen mit eigener Überschrift und gleich gebauten Zeilen: links, was es ist, rechts der Wert (`market-tile`). Worauf eine Seite beruht, steht als feste Zeile mit Beschriftung (`bank-step`).
 - **Der Hinweis von FRED** steht im vorgeschriebenen Wortlaut am Fuß jeder Marktseite (`core/market-foot`).
 
+## Auswahl zum Antippen (#187)
+
+- **Immer `ks-choice`** (`core/choice`), als kleine Knöpfe (`pill`) oder Kacheln mit Erklärung (`tile`). Wer eine Frage stellt, baut keine eigenen Knöpfe.
+- **Geht mehreres,** steht „Mehreres möglich.“ darüber, und jede Antwort trägt ein Kästchen. Geht nur eines, trägt keine ein Kästchen, und die gewählte ist gefüllt. So sieht man vorher, was ein Tippen bewirkt.
+- Was es bedeutet, nichts zu wählen, steht im selben Satz (`empty`).
+- Umschalter für die Ansicht eines Schaubilds bleiben `mat-button-toggle-group`, dort geht immer nur eines. `design.spec.ts` prüft beides.
+
 ## Vertrauen
 
 Wer hier sein Geld ordnet, soll sich sicher fühlen. Das entsteht durch Klarheit, nicht durch Versprechen:

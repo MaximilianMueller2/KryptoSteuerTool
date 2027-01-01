@@ -9,12 +9,8 @@
         <mat-button-toggle value="cycle" i18n="@@box.cycle">Zyklus</mat-button-toggle>
         <mat-button-toggle value="all"><ng-container i18n="@@box.all">Seit</ng-container>&ngsp;{{ start().slice(0, 4) }}</mat-button-toggle>
       </mat-button-toggle-group>
-      <mat-button-toggle-group multiple [value]="extras()" (change)="extras.set($event.value)" aria-label="Einblenden" i18n-aria-label="@@box.extras">
-        <mat-button-toggle value="phases" data-testid="box-phases" i18n="@@box.phases">Zyklusphasen</mat-button-toggle>
-        @if (view().grind?.past?.length) { <mat-button-toggle value="grind" data-testid="box-grind" i18n="@@box.grind">Zermürbende Phasen</mat-button-toggle> }
-        <mat-button-toggle value="averages" data-testid="box-averages">Moving Averages</mat-button-toggle>
-      </mat-button-toggle-group>
     </div>
+    <ks-choice class="extras" prefix="box" label="Einblenden" i18n-label="@@box.extras" [multiple]="true" [options]="shown()" [chosen]="extras()" (picked)="toggle($event)" />
     @if (extras().includes('averages')) { <ks-ma-picker /> }
     <ks-time-chart price="price-boxes" [label]="'Wochenkerzen von ' + coin().name + ' mit Bereichen für Tief und Hoch'" [lines]="lines()" [candles]="series()" [boxes]="boxes()" [bands]="bands()" [events]="events()" [start]="start()" [last]="last()" [choice]="choice()" (choiceChange)="own.set($event)" [presets]="false" [log]="true"
       [height]="480" [axisFormat]="axis" />

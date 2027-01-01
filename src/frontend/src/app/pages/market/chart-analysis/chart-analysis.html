@@ -35,9 +35,7 @@
     </div>
 
     @if (details()) {
-      <mat-chip-listbox class="layers" multiple aria-label="Ebenen im Schaubild" i18n-aria-label="@@ca.layers">
-        @for (l of layerNames; track l.id) { <mat-chip-option [selected]="layers().has(l.id)" (click)="toggle(l.id)" [attr.data-testid]="'layer-' + l.id">{{ l.name }}</mat-chip-option> }
-      </mat-chip-listbox>
+      <ks-choice class="layers" prefix="layer" label="Ebenen im Schaubild" i18n-label="@@ca.layers" [multiple]="true" [options]="layerNames" [chosen]="shown()" (picked)="toggle($event)" />
     }
     <ks-candle-chart [view]="v" [label]="label()" [layers]="drawn().layers" [selected]="drawn().selected" [theories]="drawn().theories" [compact]="!details()" />
 

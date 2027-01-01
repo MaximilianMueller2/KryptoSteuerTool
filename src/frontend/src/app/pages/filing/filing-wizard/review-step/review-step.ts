@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, DOCUMENT, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { Observable, Subscription, forkJoin, map } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
@@ -5,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { Alert } from '../../../../core/alert/alert';
 import { KsApi, errorMessage } from '../../../../core/api/ks-api';
+import { berlinMoment } from '../../../../core/dates';
 import { scrollToSection } from '../../../../core/navigation/scroll-to';
 import { entryId } from '../../../../core/navigation/sub-page';
 import { OverviewStore } from '../../../../core/stores/overview-store';
@@ -23,7 +25,7 @@ import { TransferQuestion } from './transfer-question/transfer-question';
  */
 @Component({
   selector: 'ks-review-step',
-  imports: [Alert, MatButtonModule, MatIconModule, MatProgressBarModule, MissingCoins, MissingPrice, OpeningList, OpeningQuestion, TransferQuestion],
+  imports: [Alert, DecimalPipe, MatButtonModule, MatIconModule, MatProgressBarModule, MissingCoins, MissingPrice, OpeningList, OpeningQuestion, TransferQuestion],
   templateUrl: './review-step.html',
   styleUrl: './review-step.scss',
 })
@@ -67,7 +69,11 @@ export class ReviewStep {
 
   protected readonly count = computed(() => this.groups().reduce((sum, g) => sum + g.items.length, 0));
   protected readonly blocked = computed(() => (this.list()?.open ?? []).filter((i) => i.kind === BLOCKED));
-  protected readonly hints = computed(() => (this.list()?.open ?? []).filter((i) => i.kind in HINTS).map((i) => ({ id: i.id, title: HINTS[i.kind], message: i.message })));
+  protected readonly hints = computed(() => (this.list()?.open ?? []).filter((i) => i.kind in HINTS).map((i) => ({
+    id: i.id, title: HINTS[i.kind], account: i.account, message: i.message, symbol: i.symbol,
+    // Eine einzelne Stelle nennt schon der Satz.
+    spans: (i.spans?.length ?? 0) > 1 ? i.spans!.map((s) => ({ from: s.fromUtc && berlinMoment(s.fromUtc), until: berlinMoment(s.untilUtc), quantity: s.quantity, digits: s.quantity < 1 ? '1.0-8' : '1.2-2' })) : [],
+  })));
   protected readonly blockedText = computed(() => {
     const coins = [...new Set(this.blocked().map((i) => i.symbol).filter((s) => !!s))];
     const which = coins.length > 0 ? `Für ${coins.join(', ')}` : 'Für einzelne Coins';

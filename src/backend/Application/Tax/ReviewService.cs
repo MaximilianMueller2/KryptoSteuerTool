@@ -25,7 +25,9 @@ public sealed record ReviewItemView(
     string Id, FindingKind Kind, string Message, Guid? TransactionId, Guid? AssetId, Guid? AccountId, int? TaxYear, IReadOnlyList<string> Actions,
     string? Symbol, decimal? Quantity, DateTimeOffset? AtUtc, string? Account,
     /// <summary>Nur bei einem Anfangsbestand: Wert zum Kurs des ersten bekannten Tags, als Vorschlag.</summary>
-    decimal? EstimateEur = null);
+    decimal? EstimateEur = null,
+    /// <summary>Nur bei einem zusammengefassten Hinweis: alle Stellen, älteste zuerst.</summary>
+    IReadOnlyList<MissingSpan>? Spans = null);
 
 /// <summary>Womit ein Anfangsbestand angesetzt ist.</summary>
 public enum OpeningBasis
@@ -72,18 +74,19 @@ public sealed class ReviewService(IReviewStore store, TaxRunService taxRuns, IAc
         var transactions = computed.Input.Transactions.ToDictionary(t => t.Id);
         var symbols = computed.Input.Assets;
         var names = (await accounts.ListAsync(cancellationToken)).ToDictionary(a => a.Id, a => a.Name);
-        var open = computed.Result.Findings.Select(f =>
+        // Ein reiner Hinweis ändert nur sein eigenes Jahr; in einem anderen wäre er eine Frage ohne Folge.
+        var open = computed.Result.Findings.Where(f => year is null || f.TaxYear == year || !OpenPoints.IsHint(f.Kind)).Select(f =>
         {
             var tx = f.TransactionId is { } id ? transactions.GetValueOrDefault(id) : null;
             // Ohne Angabe der Engine: der erste Coin der Buchung, der keine Gebühr ist.
             var leg = tx?.Legs.FirstOrDefault(l => !l.IsFee && (f.AssetId is null || l.AssetId == f.AssetId));
             var asset = f.AssetId ?? leg?.AssetId;
             var account = f.AccountId ?? tx?.AccountId;
-            return new ReviewItemView($"{f.Kind}:{f.TransactionId?.ToString() ?? f.AssetId?.ToString() ?? "-"}", f.Kind, f.Message,
+            return new ReviewItemView(OpenPoints.IsHint(f.Kind) ? $"{f.Kind}:{f.AssetId}:{f.AccountId}:{f.TaxYear}" : $"{f.Kind}:{f.TransactionId?.ToString() ?? f.AssetId?.ToString() ?? "-"}", f.Kind, f.Message,
                 f.TransactionId, f.AssetId, f.AccountId, f.TaxYear, ActionsFor(f.Kind),
                 asset is { } a ? symbols.GetValueOrDefault(a)?.Symbol : null, f.Quantity ?? leg?.Amount, f.AtUtc ?? tx?.TimestampUtc,
                 account is { } n ? names.GetValueOrDefault(n) : null,
-                f is { Kind: FindingKind.UnknownAcquisition or FindingKind.UnknownInflow, AssetId: { } o, AtUtc: { } at } ? computed.Input.Prices.Find(o, at)?.EurPrice * f.Quantity : null);
+                f is { Kind: FindingKind.UnknownAcquisition or FindingKind.UnknownInflow, AssetId: { } o, AtUtc: { } at } ? computed.Input.Prices.Find(o, at)?.EurPrice * f.Quantity : null, f.Spans);
         }).ToList();
         var decisions = (await store.GetDecisionsAsync(cancellationToken))
             .Select(d => new DecisionView(d.TransactionId, d.Kind, d.TargetAccountId, d.Note, d.CreatedAtUtc)).ToList();

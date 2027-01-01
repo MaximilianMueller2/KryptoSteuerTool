@@ -4,37 +4,31 @@
 
 <section class="panel ask" aria-label="Deine Antworten" i18n-aria-label="@@finder.answers">
   <strong id="q-home" i18n="@@finder.home">Wo wohnst du?</strong>
-  <div class="pills" role="group" aria-labelledby="q-home">
-    @for (h of homes; track h.id) { <button type="button" [class.on]="wishes().home === h.id" [attr.aria-pressed]="wishes().home === h.id" (click)="set('home', h.id)" [attr.data-testid]="'home-' + h.id">{{ h.label }}</button> }
-  </div>
+  <ks-choice prefix="home" labelledby="q-home" [options]="homes" [chosen]="[wishes().home]" (picked)="set('home', $event)" />
   <strong id="q-purpose" i18n="@@finder.purpose">Was willst du kaufen?</strong>
-  <div class="pills" role="group" aria-labelledby="q-purpose">
-    @for (p of purposes; track p.id) { <button type="button" [class.on]="wishes().purpose === p.id" [attr.aria-pressed]="wishes().purpose === p.id" (click)="set('purpose', p.id)" [attr.data-testid]="'purpose-' + p.id"><mat-icon aria-hidden="true">{{ p.icon }}</mat-icon>{{ p.label }}</button> }
-  </div>
+  <ks-choice prefix="purpose" labelledby="q-purpose" [options]="purposes" [chosen]="[wishes().purpose]" (picked)="set('purpose', $event)" />
   <strong id="q-needs" i18n="@@finder.needs">Was soll das Konto können?</strong>
-  <div class="pills" role="group" aria-labelledby="q-needs">
-    <button type="button" [class.on]="simple()" [attr.aria-pressed]="simple()" (click)="set('needs', [])" data-testid="need-none"><mat-icon aria-hidden="true">shopping_bag</mat-icon><ng-container i18n="@@finder.needsNone">Nur kaufen und halten</ng-container></button>
-    @for (n of needs(); track n.id) { <button type="button" [class.on]="needed(n.id)" [attr.aria-pressed]="needed(n.id)" (click)="toggle(n.id)" [attr.data-testid]="'need-' + n.id"><mat-icon aria-hidden="true">{{ n.icon }}</mat-icon>{{ n.label }}</button> }
-  </div>
+  <ks-choice prefix="need" labelledby="q-needs" [multiple]="true" empty="Ohne Auswahl geht es ums einfache Kaufen und Halten." i18n-empty="@@finder.needsNone" [options]="needs()" [chosen]="wishes().needs" (picked)="toggle($event)" />
   <strong id="q-priority" i18n="@@finder.priority">Was ist dir am wichtigsten?</strong>
-  <div class="pills" role="group" aria-labelledby="q-priority">
-    @for (p of priorities; track p.id) { <button type="button" [class.on]="wishes().priority === p.id" [attr.aria-pressed]="wishes().priority === p.id" (click)="set('priority', p.id)" [attr.data-testid]="'priority-' + p.id"><mat-icon aria-hidden="true">{{ p.icon }}</mat-icon>{{ p.label }}</button> }
-  </div>
-  <strong id="q-amount" i18n="@@finder.amount">Wie viel kaufst du meist auf einmal?</strong>
-  <div class="pills" role="group" aria-labelledby="q-amount">
-    @for (a of amounts; track a) { <button type="button" [class.on]="wishes().amount === a" [attr.aria-pressed]="wishes().amount === a" (click)="set('amount', a)" [attr.data-testid]="'amount-' + a">{{ amountText(a) }}</button> }
+  <ks-choice prefix="priority" labelledby="q-priority" [options]="priorities" [chosen]="[wishes().priority]" (picked)="set('priority', $event)" />
+  <strong id="q-amount" i18n="@@finder.amount">Für wie viel kaufst du meist auf einmal?</strong>
+  <div class="amount">
+    <ks-choice prefix="amount" labelledby="q-amount" [options]="amounts()" [chosen]="[wishes().amount]" (picked)="set('amount', $event)" />
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label i18n="@@finder.own">Anderer Betrag</mat-label>
+      <input matInput inputmode="decimal" autocomplete="off" [value]="ownAmount()" (change)="setAmount($any($event.target).value)" data-testid="amount-own" />
+      <span matTextSuffix>{{ currency() === 'CHF' ? 'CHF' : '€' }}</span>
+    </mat-form-field>
   </div>
   @if (wishes().purpose !== 'stocks') {
     <strong id="q-wallet" i18n="@@finder.wallet">Coins selbst verwahren?</strong>
-    <div class="pills" role="group" aria-labelledby="q-wallet">
-      <button type="button" [class.on]="wishes().wallet" [attr.aria-pressed]="wishes().wallet" (click)="set('wallet', !wishes().wallet)" data-testid="wallet"><mat-icon aria-hidden="true">wallet</mat-icon><ng-container i18n="@@finder.walletYes">Nur mit Auszahlung auf eigene Wallet</ng-container></button>
-    </div>
+    <ks-choice prefix="own" labelledby="q-wallet" [multiple]="true" [options]="walletOption" [chosen]="wishes().wallet ? ['wallet'] : []" (picked)="set('wallet', !wishes().wallet)" />
   }
 </section>
 
 @if (best(); as b) {
   <h2 i18n="@@finder.best">Erfüllt deine Angaben am besten</h2>
-  <ks-venue-card kind="best" [ranked]="b" [currency]="currency()" />
+  <ks-venue-card kind="best" [ranked]="b" [wishes]="wishes()" />
   @if (gaps().length) {
     <div class="tied" data-testid="gaps"><mat-icon class="warn" aria-hidden="true">warning</mat-icon><div><strong i18n="@@finder.gaps">Kein Anbieter kann hier nachweislich alles, was du brauchst.</strong>
       <ul>@for (g of gaps(); track g.id) {
@@ -59,7 +53,7 @@
   @if (reserve(); as r) {
     <h2 i18n="@@finder.reserve">Als zweites Konto für den Notfall</h2>
     <p class="muted" i18n="@@finder.reserveWhy">Bei einem Absturz fielen auch große Börsen aus. Wer dann handeln will, braucht ein zweites, schon freigeschaltetes Konto mit anderer Technik.</p>
-    <ks-venue-card kind="reserve" [ranked]="r" [currency]="currency()" />
+    <ks-venue-card kind="reserve" [ranked]="r" [wishes]="wishes()" />
   } @else {
     <p class="tied" data-testid="no-reserve"><mat-icon aria-hidden="true">info</mat-icon><span i18n="@@finder.noReserve">Ein zweites Konto mit anderer Technik hilft, wenn der Anbieter ausfällt. Dafür fand die App hier keinen weiteren belegten Anbieter.</span></p>
   }
@@ -86,7 +80,7 @@
 @if (others().length) {
   <h2 i18n="@@finder.others">Weitere Anbieter, höchste Punktzahl zuerst</h2>
   <p class="muted" data-testid="legend"><ng-container i18n="@@finder.legend">Punkte von links:</ng-container> {{ labels() }}.</p>
-  <div class="others">@for (r of others(); track r.venue.name) { <ks-venue-card kind="other" [ranked]="r" [currency]="currency()" /> }</div>
+  <div class="others">@for (r of others(); track r.venue.name) { <ks-venue-card kind="other" [ranked]="r" [wishes]="wishes()" /> }</div>
 }
 
 @if (leftOut().length) {

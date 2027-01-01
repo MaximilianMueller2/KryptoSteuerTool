@@ -7,6 +7,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { CoinAspect, CoinCard, CoinsApi } from '../../../core/api/coins-api';
+import { ChoicePicker } from '../../../core/choice/choice';
 import { formatNumber } from '../../../core/charts/scales';
 import { followUp } from '../../../core/live/follow-up';
 import { LivePricesApi } from '../../../core/live/live-prices';
@@ -27,7 +28,7 @@ const FIRST = 15;
 /** Alle Coins mit Steckbrief im Vergleich: filtern, nach Merkmalen sortieren und unter die Lupe nehmen. Für alle gleich: Vom Bestand des Nutzers weiß die Seite nichts. */
 @Component({
   selector: 'ks-coins-page',
-  imports: [PageInfo, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, MatSelectModule, NextPage, ProviderLogo, RouterLink, ScoreCell],
+  imports: [ChoicePicker, PageInfo, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, MatSelectModule, NextPage, ProviderLogo, RouterLink, ScoreCell],
   templateUrl: './coins-page.html',
   styleUrl: './coins-page.scss',
 })
@@ -37,6 +38,7 @@ export class CoinsPage implements OnInit {
   protected readonly filter = inject(CoinFilter);
 
   protected readonly aspects = ASPECTS;
+  protected readonly wishes = ASPECTS.map((a) => ({ id: a.id, label: a.label, title: a.question }));
   protected readonly groups = GROUPS;
   protected readonly cards = remembered<CoinCard[]>('coins');
   protected readonly failed = signal(false);

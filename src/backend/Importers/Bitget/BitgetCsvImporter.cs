@@ -216,9 +216,15 @@ public sealed class BitgetCsvImporter : IImporter
         var rows = CsvReader.Read(Encoding.UTF8.GetBytes(record.Payload)).Take(2).ToList();
         string Of(string column) => Field(rows[0], rows[1], column).Trim();
         if (rows.Count < 2 || ParseDec(Of("Wallet balance")) is not { } balance || ParseDec(Of("Amount")) is not { } amount || ParseDec(Of("Fee")) is not { } fee) return null;
-        var type = Of("Type");
+        var (change, transferred) = EffectOf(Of("Type"), amount, fee);
+        return new BitgetStep(record.Id, Of("Order"), Of("Coin"), Futures: true, balance - change, balance, transferred);
+    }
+
+    /// <summary>Änderung des Kontostands durch eine Futures-Buchung und der Teil davon, der nur zwischen den Bereichen wandert.</summary>
+    internal static (decimal Change, decimal Internal) EffectOf(string type, decimal amount, decimal fee)
+    {
         var change = IsWalletNeutral(type) ? 0m : amount + fee;
-        return new BitgetStep(record.Id, Of("Order"), Of("Coin"), Futures: true, balance - change, balance, BitgetFuturesMapper.IsTransfer(type) ? change : 0m);
+        return (change, BitgetFuturesMapper.IsTransfer(type) ? change : 0m);
     }
 
     // ---- Normalize ---------------------------------------------------------------------------------------

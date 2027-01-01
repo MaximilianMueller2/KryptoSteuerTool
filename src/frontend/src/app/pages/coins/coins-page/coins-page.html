@@ -21,15 +21,11 @@
           @for (g of groups; track g.id) { <mat-option [value]="g.id">{{ g.plural }}</mat-option> }
         </mat-select>
       </mat-form-field>
-      <div class="pills" role="group" aria-label="Welche Coins zeigen" i18n-aria-label="@@coins.show">
-        @for (s of shows; track s.id) { <button type="button" [class.on]="filter.show() === s.id" [attr.aria-pressed]="filter.show() === s.id" (click)="filter.show.set(s.id)" [attr.data-testid]="'show-' + s.id">{{ s.label }}</button> }
-      </div>
+      <ks-choice prefix="show" label="Welche Coins zeigen" i18n-label="@@coins.show" [options]="shows" [chosen]="[filter.show()]" (picked)="filter.show.set($event)" />
     </div>
     <div class="want">
       <strong id="want" i18n="@@coins.want">Wonach sortieren?</strong>
-      <div class="pills" role="group" aria-labelledby="want">
-        @for (a of aspects; track a.id) { <button type="button" [class.on]="wants(a.id)" [attr.aria-pressed]="wants(a.id)" (click)="toggle(a.id)" [title]="a.question" [attr.data-testid]="'want-' + a.id"><mat-icon aria-hidden="true">{{ a.icon }}</mat-icon>{{ a.label }}</button> }
-      </div>
+      <ks-choice prefix="want" labelledby="want" [multiple]="true" [options]="wishes" [chosen]="filter.wanted()" (picked)="toggle($event)" />
     </div>
   </section>
 

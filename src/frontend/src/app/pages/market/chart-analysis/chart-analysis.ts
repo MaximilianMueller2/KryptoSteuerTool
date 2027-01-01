@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
-import { MatChipsModule } from '@angular/material/chips';
+import { ChoiceOption, ChoicePicker } from '../../../core/choice/choice';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -25,7 +25,7 @@ const ZONES_ONLY: ReadonlySet<Layer> = new Set<Layer>(['zones']);
 /** Chartanalyse eines Coins, Aktienmarkts, Rohstoffs oder einer Aktie: im Überblick die Lage und mögliche Fortsetzungen, in den Details alle Funde und die Rückrechnung. */
 @Component({
   selector: 'ks-chart-analysis',
-  imports: [CandleChart, ChartDetails, MatButtonModule, MatButtonToggleModule, MatChipsModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, TheoryList],
+  imports: [CandleChart, ChartDetails, ChoicePicker, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, TheoryList],
   templateUrl: './chart-analysis.html',
   styleUrl: './chart-analysis.scss',
 })
@@ -38,10 +38,11 @@ export class ChartAnalysis implements OnInit {
   readonly value = input<{ id: string; name: string } | null>(null);
 
   protected readonly timeframes = TIMEFRAMES;
-  protected readonly layerNames: { id: Layer; name: string }[] = [
-    { id: 'zones', name: 'Bottom & Top Zones' }, { id: 'patterns', name: 'Patterns' }, { id: 'structure', name: 'Market Structure' }, { id: 'levels', name: 'Support & Resistance' },
-    { id: 'signals', name: 'Candlesticks' }, { id: 'past', name: 'Vergangenes' },
+  protected readonly layerNames: ChoiceOption<Layer>[] = [
+    { id: 'zones', label: 'Bottom & Top Zones' }, { id: 'patterns', label: 'Patterns' }, { id: 'structure', label: 'Market Structure' }, { id: 'levels', label: 'Support & Resistance' },
+    { id: 'signals', label: 'Candlesticks' }, { id: 'past', label: 'Vergangenes' },
   ];
+  protected readonly shown = computed(() => [...this.layers()]);
 
   private readonly seen = inject(LastSeen).values;
   protected readonly coins = signal<ChartCoin[]>([{ symbol: 'BTC', name: 'Bitcoin' }]);

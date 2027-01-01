@@ -432,10 +432,9 @@ Trade Republic, Scalable, Bitvavo) enthalten keine eigene Konto- oder Kundennumm
 
 ## Bitget-CSV: Sammelexport (ZIP) und Spot-Verlauf
 
-Code: `BitgetSpotCsv.cs`, `BitgetOrderId.cs`, `BitgetExportFiles.cs` in `Importers/Bitget/`. Geprüft mit einem echten Sammelexport (44 Dateien, davon 36 leer;
-25.12.2024 bis 24.12.2026): 80 Spot-Zeilen ergeben 54 Buchungen, 5.273 Futures-Zeilen 5.273 Buchungen, keine Fehler, nichts zur Prüfung; Bestand je Coin
-gleich der Summe der Dateien, Trades und Schließungen gleich den Orderdetails, Transfers Spot→Futures auf beiden Seiten gleich. Die Testdaten im Repository sind
-synthetisch.
+Code: `BitgetSpotCsv.cs`, `BitgetOrderId.cs`, `BitgetExportFiles.cs` in `Importers/Bitget/`. Geprüft mit einem echten
+Sammelexport: keine Fehler, nichts zur Prüfung; Bestand je Coin gleich der Summe der Dateien, Trades und Schließungen gleich den
+Orderdetails, Transfers Spot→Futures auf beiden Seiten gleich. Die Testdaten im Repository sind synthetisch.
 
 | Datei im ZIP | Behandlung |
 |---|---|
@@ -474,7 +473,7 @@ Ein- und Auszahlungen aus API und CSV gelten bei gleicher Menge bis zu 2 Stunden
 ## Bitget-CSV: Futures-Verlauf (P6)
 
 Code: `Importers/Bitget/BitgetCsvImporter.cs`, `ExportTimeZone.cs`, gemeinsame Zuordnung in `BitgetBooking.cs`.
-Getestet mit einem echten USDT-M-Futures-Export (5.009 Zeilen): alle Zeilen gelesen, keine
+Getestet mit einem echten USDT-M-Futures-Export: alle Zeilen gelesen, keine
 Fehler, Zeitzone erkannt, Kontostand lückenlos, Bestand gleich Endkontostand minus Transfers. In `tests/fixtures/bitget/`
 liegen 100 erfundene Zeilen mit demselben Aufbau.
 
@@ -535,7 +534,7 @@ In der Beispieldatei: 4.288 Funding, 449 Gebühren, 178 Gewinn/Verlust, 55 Liqui
 ### Dieselbe Buchung aus CSV und API nicht doppelt zählen
 
 Beide Quellen enthalten dieselben Futures-Buchungen (API: die letzten 90 Tage, CSV: alles). **Zuerst zählt die Nummer:** `order` im Export und
-`billId` der API sind dieselbe (an 757 echten Buchungen geprüft, Dezember 2026). `IImporter.TwinsOf` nennt zu `futures-bills:<ID>` die Nummer
+`billId` der API sind dieselbe (an einem echten Export geprüft, Dezember 2026). `IImporter.TwinsOf` nennt zu `futures-bills:<ID>` die Nummer
 `futures:<ID>` und zu `spot-bills:<ID>` die Nummer `spot:<ID>`, in beide Richtungen. Der Inhalt allein reicht nicht: Der Export nennt mehr
 Nachkommastellen als die API, dieselbe Buchung sah deshalb verschieden aus und zählte doppelt. Die Migration `BitgetTwins` bereinigt das einmalig:
 Die Buchung der API bekommt den Status `Ignored`, die genauere aus dem Export bleibt, jede Korrektur steht im `AuditLog`, Rohdaten bleiben unverändert.
@@ -546,6 +545,13 @@ Buchung aus einer anderen Quelle wird als Duplikat verworfen (Warnung im Bericht
 verbraucht werden. Voraussetzung ist die richtige Zeitzone: Stimmt sie nicht, stimmen die Zeitpunkte nicht und es würde doppelt
 gezählt. Die Reihenfolge der Importe ist egal. Innerhalb derselben Quelle gilt nur die Order-Nummer, nicht der Inhalt.
 
+Zwei Ausnahmen seit #187, beide in `RemoveCrossSourceDuplicatesAsync`:
+
+- **Buchungen ohne Mengen** (Status `Ignored`, etwa Umbuchungen) werden nie nach dem Inhalt verglichen. Sie sehen alle gleich aus; vorher verwarf der Import die Umbuchung im Spot-Bereich, wenn der Abruf in derselben Sekunde die Ankunft in Futures brachte.
+- **Buchungen, deren Nummer die Datei selbst nennt,** sind schon abgeglichen und stehen nicht mehr für andere zur Verfügung. Sonst verschwände eine zweite Ausführung mit gleichem Betrag in derselben Sekunde.
+
+Wer vorher importiert hat, muss nichts tun: Die Bestandsrechnung kommt ohne die verworfenen Umbuchungen aus. Ein erneuter Upload derselben Datei holt sie nach.
+
 ### Noch nicht abgedeckt
 
 Bitget-Exporte für **Spot-Orders, Ein-/Auszahlungen, Earn und Convert**, andere Sprachen der Oberfläche und mehrere
@@ -554,7 +560,7 @@ als eigene Erkennung ergänzt, sobald echte Dateien da sind.
 
 ## Trade Republic: Transaktionsexport (P7)
 
-Code: `Importers/TradeRepublic/TradeRepublicCsvImporter.cs`. Getestet mit einem echten Export (753 Zeilen): alle Zeilen gelesen, keine Fehler; Krypto-Bestände je Coin und Steuersummen stimmen exakt mit der Datei überein.
+Code: `Importers/TradeRepublic/TradeRepublicCsvImporter.cs`. Getestet mit einem echten Export: alle Zeilen gelesen, keine Fehler; Krypto-Bestände je Coin und Steuersummen stimmen exakt mit der Datei überein.
 In `tests/fixtures/traderepublic/` liegen 91 erfundene Zeilen mit demselben Aufbau.
 
 ### Export in der Trade-Republic-App

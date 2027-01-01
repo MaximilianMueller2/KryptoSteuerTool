@@ -124,4 +124,14 @@ public class FuturesHoldingTests
         f.Should().BeEquivalentTo(new { Kind = FindingKind.MissingFutures, Quantity = (decimal?)400m, AccountId = (Guid?)A, TaxYear = (int?)2025 });
         f.Message.Should().Contain("05.01.2025").And.Contain("01.03.2025");
     }
+
+    [Fact]
+    public void Mehrere_Stellen_eines_Jahres_ergeben_einen_Hinweis_je_Jahr()
+    {
+        OpeningBalance Lost(string from, string until, decimal quantity) => new(A, Usdt.Id, -quantity, T(until), null, OpeningOrigin.FuturesLost, T(from));
+        var r = Run([Lost("2025-02-01T10:00:00Z", "2025-03-01T10:00:00Z", 1), Lost("2025-04-01T10:00:00Z", "2025-05-01T10:00:00Z", 2), Lost("2026-01-05T10:00:00Z", "2026-02-01T10:00:00Z", 4)], Buy());
+
+        r.Findings.Select(f => (f.TaxYear, f.Quantity, Places: f.Spans!.Count)).Should().Equal((2025, 3m, 2), (2026, 4m, 1));
+        r.Findings[0].Message.Should().StartWith("Zwischen dem 01.02.2025 und dem 01.05.2025 gingen im Futures-Bereich an 2 Stellen zusammen 3 USDT ab");
+    }
 }

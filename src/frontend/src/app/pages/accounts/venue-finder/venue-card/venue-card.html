@@ -15,7 +15,7 @@
   <div class="head">
     <ks-provider-logo [size]="kind() === 'best' ? 'large' : 'small'" [name]="venue().name" [logo]="logo()" />
     <div class="name"><strong>{{ venue().name }}</strong><span class="muted small">{{ venue().licence }}</span></div>
-    <div class="cost"><strong [attr.data-testid]="kind() + '-cost'">{{ cost() }}</strong><span class="muted small" i18n="@@venue.perOrder">je Kauf</span></div>
+    <div class="cost"><span class="muted small" i18n="@@venue.forAmount">Kosten, wenn du für {{ amount() }} kaufst</span><strong [attr.data-testid]="kind() + '-cost'">{{ cost() }}</strong>@for (r of rates(); track r) { <span class="muted small" data-testid="rate">{{ r }}</span> }</div>
     @if (kind() === 'other') {
       <span class="dots" aria-hidden="true">@for (c of ranked().criteria; track c.id) { <span [class]="'dot l' + (c.level ?? 0)" [title]="c.label + ': ' + levelText(c)"></span> }</span>
     }
@@ -28,7 +28,18 @@
       <div class="reason" [class]="'l' + (c.level ?? 0)">
         <dt>{{ c.label }}</dt>
         <dd class="meter"><span class="bar" aria-hidden="true">@for (s of steps; track s) { <i [class.on]="(c.level ?? 0) >= s"></i> }</span>{{ levelText(c) }}</dd>
-        <dd class="why">{{ c.text }}</dd>
+        <dd class="why">
+          @if (c.id === 'cost') {
+            <table data-testid="examples" aria-label="Was Käufe verschiedener Größe kosten" i18n-aria-label="@@venue.examples">
+              <tr><th scope="row" i18n="@@venue.buyFor">Kauf für</th>@for (e of examples(); track e.amount) { <td [class.own]="e.own">{{ e.amount }}</td> }</tr>
+              @if (examples()[0].crypto) { <tr class="fee"><th scope="row">{{ examples()[0].stocks ? 'Kosten Krypto' : 'Kosten' }}</th>@for (e of examples(); track e.amount) { <td [class.own]="e.own">{{ e.crypto }}</td> }</tr> }
+              @if (examples()[0].stocks) { <tr class="fee"><th scope="row">{{ examples()[0].crypto ? 'Kosten Aktien' : 'Kosten' }}</th>@for (e of examples(); track e.amount) { <td [class.own]="e.own">{{ e.stocks }}</td> }</tr> }
+            </table>
+            @if (ranked().cost.open) { <ng-container i18n="@@venue.spread">Dazu kommt ein Aufschlag auf den Kurs, dessen Höhe der Anbieter nicht nennt.</ng-container>&ngsp; }
+            <ng-container i18n="@@venue.sell">Beim Verkaufen fallen die Kosten noch einmal an.</ng-container>&ngsp;
+          }
+          {{ c.text }}
+        </dd>
       </div>
     }
   </dl>

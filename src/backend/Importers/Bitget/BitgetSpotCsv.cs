@@ -200,18 +200,19 @@ internal static class BitgetSpotCsv
         (r.Available!.Value - r.Amount - r.Fee, 0.000001m * Math.Max(1m, Math.Abs(r.Available.Value)));
 
     /// <summary>
-    /// Bestände ohne Zugang in der Datei, je Coin über alle Dateien eines Kontos: vor der ersten Zeile, zwischen zwei Zeilen oder aus einem anderen Bereich von
+    /// Bestände ohne Zugang in den Daten, je Coin über alle Dateien eines Kontos: vor der ersten Zeile, zwischen zwei Zeilen oder aus einem anderen Bereich von
     /// Bitget. Was vorher auf demselben Weg verschwand (z. B. in Earn angelegt), wird gegengerechnet. Lag der Coin auch in Futures, zählen beide Kontostände
     /// zusammen (<see cref="BitgetAreas"/>). Die Nummern steigen mit der Zeit und hängen nicht von der Zeitzone ab.
     /// </summary>
-    public static IReadOnlyList<CoinOpening> Openings(IReadOnlyCollection<RawRecord> records, IReadOnlyList<BitgetStep> futures)
+    public static IReadOnlyList<CoinOpening> Openings(IReadOnlyCollection<RawRecord> records, IReadOnlyList<BitgetStep> futures, IReadOnlyList<BitgetStep> known, decimal rounding)
     {
         var inFutures = futures.ToLookup(s => s.Coin, StringComparer.OrdinalIgnoreCase);
+        var elsewhere = known.ToLookup(s => s.Coin, StringComparer.OrdinalIgnoreCase);
         var spot = InOrder(records).Where(x => x.Row.Available is not null).ToLookup(x => x.Row.Coin, StringComparer.OrdinalIgnoreCase);
         return
         [
             .. spot.Where(coin => !inFutures.Contains(coin.Key)).SelectMany(coin => Unexplained(coin.Key, [.. coin])),
-            .. inFutures.SelectMany(coin => BitgetAreas.Walk(coin.Key, [.. spot[coin.Key].Select(StepOf), .. coin], UsdStablecoins.Contains(coin.Key))),
+            .. inFutures.SelectMany(coin => BitgetAreas.Walk(coin.Key, [.. spot[coin.Key].Select(StepOf), .. coin, .. elsewhere[coin.Key]], UsdStablecoins.Contains(coin.Key), rounding)),
         ];
     }
 

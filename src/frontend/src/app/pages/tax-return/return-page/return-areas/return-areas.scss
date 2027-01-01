@@ -1,11 +1,1 @@
 h2 { margin-top: 0; }
-.areas { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; }
-.area {
-  display: flex; align-items: center; gap: 14px; text-align: left; padding: 16px; border-radius: 12px; cursor: pointer; font: var(--mat-sys-body-medium);
-  color: inherit; border: 2px solid transparent; background: var(--mat-sys-surface-container-high);
-}
-.area .grow { display: grid; gap: 2px; }
-.area strong { font: var(--mat-sys-title-medium); }
-.area.on { border-color: var(--mat-sys-primary); }
-.area mat-icon { flex: none; }
-.area.on .tick { color: var(--mat-sys-primary); }

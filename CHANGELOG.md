@@ -7,6 +7,10 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Behoben: „Ein Teil deiner Futures-Geschichte fehlt“.** Die Meldung erschien dutzendfach, obwohl alle Buchungen da waren. Der Fehler lag in der App: Buchungen aus dem automatischen Abruf zählten bei der Prüfung nicht richtig mit. Fehlt wirklich etwas, steht das jetzt nur noch einmal da, und die einzelnen Stellen lassen sich aufklappen. Dein Bestand kann sich dadurch um wenige Cent ändern.
+- **Behoben:** Beim Einlesen einer Bitget-Datei ging manchmal eine Umbuchung zwischen Spot und Futures verloren, wenn die App sie zur selben Sekunde schon abgerufen hatte.
+- **Kosten im Börsen-Finder verständlich:** Statt „2,50 € je Kauf“ steht dort jetzt, was ein Kauf für deinen Betrag wirklich kostet, zum Beispiel 0,03 € bei 10 €, und daneben dasselbe für größere Käufe.
+- **Mehrere Antworten erkennen:** Wo du mehrere Dinge zugleich wählen kannst, steht jetzt „Mehreres möglich“, und jede Antwort hat ein Kästchen. Das sieht überall in der App gleich aus.
 - **Darf ich diese Kurse öffentlich zeigen?** „Über die App“ sagt jetzt zu jeder Quelle, ob ihre Zahlen nur für dich sind oder auch öffentlich gezeigt werden dürfen, mit Grund und Link. Kurz: Für dich selbst ja. Auf einer öffentlichen Website brauchen MSCI World, FTSE All-World, DAX und die laufenden Börsenkurse eine Lizenz. An deiner App ändert sich nichts.
 - **Sperre für eine öffentliche Fassung:** Wer die App einmal öffentlich betreiben will, stellt das ein, und sie ruft nur noch Quellen ab, die das erlauben. Mit eigenen Konten in der Datenbank startet sie dann nicht.
 - **Bank verbinden ohne Technik:** Nach der Anmeldung bei deiner Bank, bei Trade Republic mit dem QR-Code, landest du von selbst wieder in der App, und sie schließt die Verbindung ab. Adressen kopieren und Schlüsseldateien suchen entfällt. Beim ersten Mal warnt der Browser vor „localhost“, das ist dein eigener Rechner.

@@ -1,0 +1,14 @@
+@if (several()) { <p class="several" [attr.data-testid]="prefix() + '-several'"><ng-container i18n="@@choice.several">Mehreres möglich.</ng-container>@if (empty()) {&ngsp;{{ empty() }}}</p> }
+<div [class]="'options ' + look()" role="group" [attr.aria-label]="label() || null" [attr.aria-labelledby]="labelledby() || null">
+  @for (o of rows(); track o.id) {
+    <button type="button" [class.on]="o.on" [class.many]="multiple()" [attr.role]="multiple() ? 'checkbox' : null" [attr.aria-checked]="multiple() ? o.on : null" [attr.aria-pressed]="multiple() ? null : o.on" [attr.title]="o.title ?? null" (click)="picked.emit(o.id)" [attr.data-testid]="prefix() + '-' + o.id">
+      @if (multiple()) { <mat-icon class="box" aria-hidden="true">{{ o.on ? 'check_box' : 'check_box_outline_blank' }}</mat-icon> }
+      @if (look() === 'tile') {
+        <span class="words"><strong>{{ o.label }}</strong>@if (o.text) { <span class="muted">{{ o.text }}</span> }</span>
+        @if (o.icon) { <mat-icon class="sign" aria-hidden="true">{{ o.icon }}</mat-icon> }
+      } @else {
+        @if (o.icon && !multiple()) { <mat-icon aria-hidden="true">{{ o.icon }}</mat-icon> }{{ o.label }}
+      }
+    </button>
+  }
+</div>

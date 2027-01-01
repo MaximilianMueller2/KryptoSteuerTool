@@ -1,16 +1,20 @@
 import { Component, computed } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { ChoicePicker } from '../../../core/choice/choice';
+import { parseAmount } from '../../wealth/amount';
 import { remembered } from '../../../core/live/remembered';
 import { VenueCard } from './venue-card/venue-card';
-import { NEEDS, Priority, Wishes, rank, reserveFor } from './venue-rating';
+import { AMOUNTS, NEEDS, Priority, Wishes, rank, reserveFor } from './venue-rating';
 import { AS_OF, Home, LEFT_OUT, Need, Purpose, VENUES } from './venues';
 import { PageInfo } from '../../../core/navigation/page-info/page-info';
 
 /** Sucht nach Wohnort, Zweck und Wünschen die passende Börse oder den passenden Broker. Fragt keinen Standort ab und sendet nichts. */
 @Component({
   selector: 'ks-venue-finder',
-  imports: [PageInfo, MatButtonModule, MatIconModule, VenueCard],
+  imports: [ChoicePicker, PageInfo, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, VenueCard],
   templateUrl: './venue-finder.html',
   styleUrl: './venue-finder.scss',
 })
@@ -26,13 +30,14 @@ export class VenueFinder {
   protected readonly priorities: { id: Priority; label: string; icon: string }[] = [
     { id: 'balanced', label: 'Ausgewogen', icon: 'balance' }, { id: 'cost', label: 'Günstig', icon: 'payments' }, { id: 'safety', label: 'Schutz bei Pleite', icon: 'shield' }, { id: 'stress', label: 'Auch im Ansturm erreichbar', icon: 'speed' },
   ];
-  protected readonly amounts = [100, 1000, 10_000];
+  protected readonly walletOption = [{ id: 'wallet', label: 'Nur mit Auszahlung auf eigene Wallet' }];
+  protected readonly amounts = computed(() => AMOUNTS.map((a) => ({ id: a, label: this.amountText(a) })));
 
   private readonly stored = remembered<Wishes>('venue-wishes');
   protected readonly wishes = computed<Wishes>(() => this.stored() ?? { home: 'DE', purpose: 'crypto', amount: 1000, priority: 'balanced', wallet: false, needs: [] });
   protected readonly needs = computed(() => NEEDS.filter((n) => n.purposes.includes(this.wishes().purpose)));
-  /** Ohne gewählte Funktion geht es ums einfache Kaufen und Halten. */
-  protected readonly simple = computed(() => !this.needs().some((n) => this.needed(n.id)));
+  /** Der eigene Betrag steht nur im Feld, wenn er keinem Knopf entspricht. */
+  protected readonly ownAmount = computed(() => (AMOUNTS.includes(this.wishes().amount) ? '' : this.wishes().amount.toLocaleString('de-DE', { useGrouping: false })));
   protected readonly currency = computed(() => (this.wishes().home === 'CH' ? 'CHF' : 'EUR'));
   private readonly ranked = computed(() => rank(this.wishes(), VENUES));
   protected readonly best = computed(() => this.ranked().at(0) ?? null);
@@ -57,6 +62,11 @@ export class VenueFinder {
 
   protected toggle(id: Need): void {
     this.set('needs', this.needed(id) ? this.wishes().needs.filter((n) => n !== id) : [...this.wishes().needs, id]);
+  }
+
+  protected setAmount(text: string): void {
+    const amount = parseAmount(text);
+    if (amount) this.set('amount', amount);
   }
 
   protected amountText(amount: number): string {
