@@ -13,7 +13,8 @@ mat-icon { flex: none; }
 .pill .many .box { width: 20px; height: 20px; font-size: 20px; }
 .box { color: var(--mat-sys-on-surface-variant); }
 .on .box { color: var(--mat-sys-primary); }
-.tile { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 12px; }
+/* `--choice-columns`: feste Spalten, etwa für Ja und Nein nebeneinander. */
+.tile { display: grid; grid-template-columns: var(--choice-columns, repeat(auto-fill, minmax(min(100%, 270px), 1fr))); gap: 12px; }
 .tile button { gap: 14px; min-height: 64px; padding: 12px 16px; background: var(--mat-sys-surface); font: var(--mat-sys-body-medium); }
 .tile button:hover { background: var(--ks-hover); }
 .tile button.on { border-color: var(--mat-sys-primary); box-shadow: inset 0 0 0 1px var(--mat-sys-primary); }

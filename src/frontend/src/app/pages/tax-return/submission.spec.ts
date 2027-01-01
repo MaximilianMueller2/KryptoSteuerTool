@@ -122,7 +122,7 @@ describe('Steuerbescheid', () => {
     const amount = el(fixture, 'notice-result') as HTMLInputElement;
     amount.value = '90,50';
     amount.dispatchEvent(new Event('change'));
-    el(fixture, 'pays')!.click();
+    el(fixture, 'result-pays')!.click();
     // Neu gerechnet, während jemand abschreibt: Der Entwurf bleibt.
     fixture.componentRef.setInput('view', view({ submittedAtUtc: '2026-05-01T10:00:00Z', updatedAtUtc: '2026-05-02T00:00:00Z' }));
     await fixture.whenStable();

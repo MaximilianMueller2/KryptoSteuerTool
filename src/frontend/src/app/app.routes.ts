@@ -98,6 +98,11 @@ export const routes: Routes = [
     title: 'Passende Börse finden',
   },
   {
+    path: 'konten/hilfe',
+    loadComponent: () => import('./pages/accounts/accounts-help/accounts-help').then((m) => m.AccountsHelp),
+    title: 'Hilfe zu deinen Konten',
+  },
+  {
     path: 'cockpit',
     loadComponent: () => import('./pages/wealth/wealth-page/wealth-page').then((m) => m.WealthPage),
     title: 'Vermögen',

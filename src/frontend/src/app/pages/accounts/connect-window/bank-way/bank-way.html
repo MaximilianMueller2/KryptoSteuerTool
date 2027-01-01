@@ -1,0 +1,106 @@
+@if (status(); as s) {
+  <ks-step-frame data-testid="bank-connection" [heading]="heading()" [lead]="lead()" [key]="view()" [follows]="follows()" [chapter]="bank()" [step]="step()" [steps]="steps()">
+    @switch (view()) {
+      @case ('service') {
+        <a class="go" matButton="outlined" href="https://enablebanking.com/sign-in/" target="_blank" rel="noopener noreferrer"><ng-container i18n="@@bank.s1link">Enable Banking öffnen</ng-container> <mat-icon iconPositionEnd>open_in_new</mat-icon></a>
+        <ol class="todo">
+          <li i18n="@@bank.s1a">E-Mail-Adresse eingeben.</li>
+          <li i18n="@@bank.s1b">Den Link in der E-Mail anklicken. Ein Passwort brauchst du nicht.</li>
+          <li i18n="@@bank.s1c">Hierher zurückkommen und auf „Weiter“ klicken.</li>
+        </ol>
+        <p class="safe" data-testid="bank-safe"><mat-icon>shield</mat-icon><span i18n="@@bank.safe2">Du meldest dich auf der Seite deiner Bank an, nicht hier. Zugangsdaten und PIN sieht die App nie, und mit der Freigabe kann niemand handeln oder Geld überweisen.</span></p>
+      }
+      @case ('app') {
+        <ol class="todo" data-testid="bank-setup">
+          <li i18n="@@bank.s2a">Bei Enable Banking „API applications“ öffnen und eine Anwendung mit „Production“ anlegen.</li>
+          <li><ng-container i18n="@@bank.s2b">Als Redirect URL eintragen:</ng-container>
+            <span class="copy"><code>{{ returnUrl }}</code><button matIconButton type="button" (click)="copy()" aria-label="Adresse kopieren" data-testid="bank-copy"><mat-icon>{{ copied() ? 'check' : 'content_copy' }}</mat-icon></button></span></li>
+          <li i18n="@@bank.s2note">Name und Beschreibung sind frei. Gefragt sind auch deine E-Mail-Adresse und zwei Links (Datenschutz, Nutzungsbedingungen); die Anwendung nutzt nur du selbst.</li>
+          <li i18n="@@bank.s2c">Speichern. Der Browser lädt dabei eine Schlüsseldatei herunter, die brauchst du gleich.</li>
+        </ol>
+      }
+      @case ('link') {
+        @if (s.unlinked) {
+          <p class="banner warn" data-testid="bank-unlinked"><mat-icon>info</mat-icon><span class="grow"><strong i18n="@@bankSteps.missing">Es fehlt nur noch die Freigabe.</strong>&ngsp;<ng-container i18n="@@bankSteps.missingWhy2">Deine Anmeldung hat geklappt, sie ersetzt die Freigabe aber nicht, obwohl beides gleich aussieht.</ng-container></span></p>
+        }
+        <a class="go" matButton="outlined" [href]="linkUrl" target="_blank" rel="noopener noreferrer" data-testid="bank-link"><ng-container i18n="@@bankSteps.open">Enable Banking öffnen</ng-container> <mat-icon iconPositionEnd>open_in_new</mat-icon></a>
+        <ol class="todo" data-testid="bank-steps">
+          <li i18n="@@bankSteps.link1">Bei deiner Anwendung auf „Link accounts“ klicken, beim ersten Mal auf „Activate by linking accounts“.</li>
+          <li i18n="@@bankSteps.link2">{{ bank() }} wählen und bei der Bank bestätigen.</li>
+          <li i18n="@@bankSteps.link3">Steht {{ bank() }} dort in der Liste, hier auf „Weiter“ klicken.</li>
+        </ol>
+      }
+      @case ('key') {
+        <p><button matButton="filled" type="button" (click)="picker.click()" data-testid="bank-pick"><mat-icon>key</mat-icon> <ng-container i18n="@@bank.pick2">Datei auswählen</ng-container></button></p>
+        <input #picker type="file" accept=".pem" hidden (change)="pick($event)" data-testid="bank-file" />
+        <p class="safe"><mat-icon>lock</mat-icon><span i18n="@@bank.keySafe">Der Schlüssel wird verschlüsselt auf deinem Rechner gespeichert und gilt für alle deine Banken.</span></p>
+      }
+      @case ('choose') {
+        <ks-value-pick data-testid="bank-choose" label="Bank suchen" i18n-label="@@bank.search" [values]="choices()" value="" (picked)="start($event)" />
+      }
+      @case ('login') {
+        @if (loginUrl(); as url) {
+          <ol class="todo" data-testid="bank-confirm">
+            <li><a matButton="filled" [href]="url" target="_blank" rel="noopener noreferrer" data-testid="bank-login">Bei {{ bank() }} anmelden</a></li>
+            <li i18n="@@bank.back2">Danach zeigt der Browser eine Fehlerseite, weil die App hier nicht selbst antworten kann. Kopiere die Adresse aus der Adresszeile und füge sie hier ein.</li>
+          </ol>
+        } @else {
+          @if (s.waiting) {
+            <p i18n="@@bank.openLogin2">Die Anmeldung bei {{ bank() }} ist noch nicht abgeschlossen. Starte sie einfach noch einmal.</p>
+          } @else {
+            <p i18n="@@bankSteps.loginHow2">Mit QR-Code oder so, wie du es bei deiner Bank gewohnt bist.</p>
+          }
+          @if (s.ownReturn) {
+            <p data-testid="bank-warns" i18n="@@bankSteps.warns2">Danach bist du automatisch wieder hier. Beim ersten Mal warnt der Browser vor „localhost“. Das ist dein eigener Rechner: Klicke auf „Erweitert“ und dann auf „Weiter zu localhost“.</p>
+          }
+        }
+        @if (confirming()) {
+          <form class="add" (ngSubmit)="confirm()" autocomplete="off">
+            <mat-form-field subscriptSizing="dynamic">
+              <mat-label i18n="@@bank.address2">Adresse aus der Adresszeile</mat-label>
+              <input matInput name="address" [placeholder]="returnUrl + '?code=…'" [ngModel]="address()" (ngModelChange)="address.set($event)" data-testid="bank-address" />
+              @if (!loginUrl()) { <mat-hint i18n="@@bank.pasteHow2">Nur nötig, wenn der Browser nach der Anmeldung eine Fehlerseite zeigte.</mat-hint> }
+            </mat-form-field>
+            <button matButton="outlined" type="submit" [disabled]="busy() || !address().trim()" data-testid="bank-finish" i18n="@@bank.finish2">Abschließen</button>
+          </form>
+        }
+      }
+      @default {
+        <p data-testid="bank-connected"><ng-container i18n="@@bank.until">Verbunden, Freigabe gültig bis</ng-container>&ngsp;<strong>{{ s.validUntil | date: 'dd.MM.yyyy' }}</strong>.
+          @if (s.lastSyncAtUtc) { <ng-container i18n="@@bank.last">Letzter Abruf:</ng-container>&ngsp;{{ s.lastSyncAtUtc | date: 'dd.MM.yyyy HH:mm' }}. }
+        </p>
+        <p class="muted" data-testid="bank-limit">
+          @if (!expired()) {
+            @if (s.nextFetchAtUtc; as next) { <ng-container i18n="@@bank.nextFetch">Nächster Abruf ab</ng-container>&ngsp;<strong>{{ next | date: 'dd.MM., HH:mm' }}&nbsp;<ng-container i18n="@@bank.oclock">Uhr</ng-container></strong>. }
+            @else { <ng-container i18n="@@bank.due">Der nächste Abruf ist fällig und startet in wenigen Minuten von selbst.</ng-container> }
+          }&ngsp;<ng-container i18n="@@bank.often4">Die App fragt von selbst alle acht Stunden und nie öfter, weil Banken nur vier Abrufe am Tag erlauben und den Zugang sonst sperren können.</ng-container>
+        </p>
+        @if (broker()) {
+          <p class="banner info" data-testid="bank-file-too"><mat-icon>upload_file</mat-icon><span class="grow" i18n="@@bank.fileToo">Welche Aktien, ETFs und Coins du hast, gibt {{ bank() }} nur als Datei heraus.</span>
+            <button matButton type="button" (click)="toFile.emit()" data-testid="to-file" i18n="@@ways.toFile">Datei hochladen</button></p>
+        }
+        <ks-sync-runs [accountId]="account().id" />
+      }
+    }
+    <ng-container ngProjectAs="[stepNav]">
+      @if (view() === 'connected') {
+        <button matButton type="button" [disabled]="busy()" (click)="remove()" data-testid="bank-remove" i18n="@@ways.disconnect">Trennen</button>
+        <span class="grow"></span>
+        <button [matButton]="endsSoon() || s.error ? 'filled' : 'text'" type="button" [disabled]="busy()" (click)="start()" data-testid="bank-renew" i18n="@@bank.renew2">Freigabe erneuern</button>
+        <button [matButton]="endsSoon() || s.error ? 'text' : 'filled'" type="button" class="next" (click)="closed.emit()" data-testid="done" i18n="@@ways.done">Fertig</button>
+      } @else {
+        @if (view() === 'login' && confirming()) { <button matButton type="button" [disabled]="busy()" (click)="cancel()" data-testid="bank-cancel" i18n="@@bank.cancel2">Abbrechen</button> }
+        @else if (canBack() || view() === 'choose') { <button matButton type="button" [disabled]="busy()" (click)="previous()" data-testid="back" i18n="@@ways.back">Zurück</button> }
+        <span class="grow"></span>
+        @switch (view()) {
+          @case ('login') {
+            @if (!loginUrl()) { <button matButton="filled" type="button" class="next" [disabled]="busy()" (click)="start()" [attr.data-testid]="s.waiting ? 'bank-restart' : 'bank-start'">{{ s.waiting ? 'Neu anmelden' : 'Jetzt anmelden' }}</button> }
+          }
+          @case ('choose') {}
+          @case ('key') {}
+          @default { <button matButton="filled" type="button" class="next" (click)="next()" data-testid="next" i18n="@@ways.next">Weiter</button> }
+        }
+      }
+    </ng-container>
+  </ks-step-frame>
+}

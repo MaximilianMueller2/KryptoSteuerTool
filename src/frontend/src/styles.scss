@@ -481,3 +481,15 @@ html:has(.sub.stay) { scroll-padding-top: calc((var(--ks-bar) + 56px) * var(--ks
 
   @media (max-width: 600px) { inset: auto 0 0; width: 100%; height: 85dvh; --mat-dialog-container-shape: 14px 14px 0 0; }
 }
+
+/* Fenster, das Schritt für Schritt führt: oben fest verankert und mindestens so hoch wie ein üblicher Schritt, damit beim Weiterklicken nichts springt. */
+.cdk-overlay-pane.step-window.mat-mdc-dialog-panel {
+  max-height: calc(88dvh / var(--ks-zoom));
+
+  .mat-mdc-dialog-content { max-height: none; min-height: min(440px, 60dvh); padding: 24px 24px 0; }
+
+  // „Weiter“ bleibt sichtbar, auch wenn der Schritt länger ist als der Bildschirm.
+  ks-step-frame .nav { position: sticky; bottom: 0; z-index: 1; margin: 12px -24px 0; padding: 12px 24px 16px; background: var(--mat-sys-surface-container-lowest); border-top: 1px solid var(--mat-sys-outline-variant); }
+  ks-step-frame .nav:empty { display: block; position: static; border: 0; }
+  ks-step-frame h2 { color: var(--mat-sys-on-surface); }
+}

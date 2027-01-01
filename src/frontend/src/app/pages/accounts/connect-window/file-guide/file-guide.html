@@ -1,0 +1,29 @@
+@let p = provider();
+@if (p.manualHint; as hint) { <p class="muted" data-testid="manual-hint">{{ hint }}</p> }
+@if (p.export.steps.length > 0) {
+  <ol>@for (step of p.export.steps; track step) { <li>{{ step }}</li> }</ol>
+} @else {
+  <p i18n="@@guide.general">Melde dich am besten im Browser an und suche nach „Export“, „Transaktionen“, „Kontoauszug“ oder „Steuerbericht“. Wähle den ganzen Zeitraum und als Format CSV.</p>
+}
+@if (p.export.help; as help) {
+  <a class="help" [href]="help" target="_blank" rel="noopener noreferrer" data-testid="guide-help"><ng-container i18n="@@guide.help">Menü sieht anders aus? Hilfe von</ng-container> {{ name() }} <mat-icon>open_in_new</mat-icon></a>
+}
+@if (p.export.direct) {
+  <p class="result ok" data-testid="guide-direct"><mat-icon>check_circle</mat-icon> <span i18n="@@guide.direct">Diese Datei liest die App direkt.</span></p>
+} @else {
+  <div class="result" data-testid="guide-template">
+    <mat-icon>edit_note</mat-icon>
+    <div>
+      <p i18n="@@guide.template">Diese Datei kennt die App noch nicht. Übertrage deine Krypto-Buchungen in die Vorlage und lade sie danach hoch.</p>
+      <a matButton="outlined" href="vorlagen/buchungen.csv" download="buchungen.csv" data-testid="template"><mat-icon>download</mat-icon> <ng-container i18n="@@guide.download">Vorlage herunterladen</ng-container></a>
+      <details class="more">
+        <summary i18n="@@guide.fill">So füllst du sie aus</summary>
+        <p i18n="@@guide.columns">Jede Buchung ist eine Zeile: zuerst steht, was du bekommen hast, dann, was du dafür gegeben hast. Zahlen mit Punkt statt Komma. Die Spalte id darf leer bleiben. In note kannst du „Airdrop“, „Hard Fork“ oder „DeFi“ schreiben, dann ist der Vorgang im Report gekennzeichnet.</p>
+        <dl>@for (e of examples; track e.line) { <dt>{{ e.what }}</dt> <dd>{{ e.line }}</dd> }</dl>
+      </details>
+    </div>
+  </div>
+}
+@if (p.type === 'Broker' && !p.export.direct) {
+  <p class="muted small" i18n="@@guide.stocks">Aktien und ETFs wertet die App aus dieser Datei noch nicht aus. Es genügt, wenn du die Krypto-Buchungen überträgst.</p>
+}

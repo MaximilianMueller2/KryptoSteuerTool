@@ -4,65 +4,42 @@
     <ks-provider-logo size="large" [name]="provider() || a.name" [logo]="providerInfo().logo" />
     <div class="grow">
       <h2>{{ a.name }}@if (a.subAccount) { <span class="muted sub"> · {{ a.subAccount }}</span> }</h2>
-      <span class="muted">{{ subtitle() }}</span>
+      <span class="kind"><mat-icon aria-hidden="true">{{ kind().icon }}</mat-icon><span data-testid="account-kind">{{ kind().label }}</span>@if (subtitle()) { <span class="muted">· {{ subtitle() }}</span> }</span>
     </div>
-    <ks-connection-badge [connection]="connection()" [possible]="!!access() || bank() || script() || wallet()" (connect)="connecting.set(true)" />
-    @if (missing().length === 0 && !editing()) {
-      <button matIconButton type="button" (click)="editing.set(true)" [attr.data-testid]="'edit-' + a.name" [attr.aria-label]="a.name + ' bearbeiten'"><mat-icon>edit</mat-icon></button>
-    } @else if (!editing()) {
-      <button matButton="outlined" type="button" (click)="editing.set(true)" [attr.data-testid]="'edit-' + a.name">
-        <mat-icon>edit</mat-icon> <span [attr.data-testid]="'missing-' + a.name">{{ missingText() }}</span>
-      </button>
-    }
+    <div class="buttons">
+      <ks-connection-badge [connection]="connection()" [possible]="automatic()" [name]="a.name" (opened)="action.emit('connect')" />
+      <button matIconButton type="button" [matMenuTriggerFor]="more" [attr.aria-label]="'Mehr zu ' + a.name" [attr.data-testid]="'more-' + a.name"><mat-icon>more_vert</mat-icon></button>
+    </div>
+    <mat-menu #more="matMenu" xPosition="before">
+      @if (!money()) { <button mat-menu-item type="button" (click)="action.emit('file')" [attr.data-testid]="'upload-' + a.name"><mat-icon>upload_file</mat-icon><span i18n="@@accounts.upload">Datei hochladen</span></button> }
+      <button mat-menu-item type="button" (click)="action.emit('edit')" [attr.data-testid]="'edit-' + a.name"><mat-icon>edit</mat-icon><span i18n="@@accounts.edit">Angaben ändern</span></button>
+      <a mat-menu-item routerLink="/konten/hilfe" [queryParams]="{ anbieter: provider() || null, art: a.type }" [attr.data-testid]="'help-' + a.name"><mat-icon>help_outline</mat-icon><span>Hilfe zu {{ provider() || a.name }}</span></a>
+      @if (empty() && !(money() && connection()) && !quiet()) { <button mat-menu-item type="button" (click)="remove()" [attr.data-testid]="'delete-' + a.name"><mat-icon>delete</mat-icon><span i18n="@@accounts.deleteBank">Konto löschen</span></button> }
+    </mat-menu>
   </header>
 
-  @if (editing()) {
-    <ks-account-form [account]="a" [busy]="busy()" (saved)="update($event)" (cancelled)="editing.set(false)" />
-  } @else {
-    @if (a.identifier) {
-      <p class="identifier"><span class="muted">{{ identifierLabel() }}:</span>&ngsp;<span class="mono" [attr.data-testid]="'identifier-' + a.name">{{ a.identifier }}</span></p>
-    }
-
-    @if (connection()?.error; as problem) {
-      <div class="banner error" role="alert" data-testid="connection-error"><mat-icon>sync_problem</mat-icon>
-        <span class="grow"><ng-container i18n="@@accounts.syncFailed">Der letzte Abruf hat nicht geklappt:</ng-container>&ngsp;{{ problem }}</span>
-      </div>
-    } @else if (balance(); as b) {
-      <ks-live-balance [balance]="b" [exchange]="provider()" [bank]="money()" [wallet]="wallet()" [futures]="access()?.key === 'bitget'" />
-    }
-
-    @if (!money()) {
-    @if (quiet()) {
-      <p class="muted" data-testid="wallet-quiet" i18n="@@accounts.walletQuiet">Noch ohne Buchungen. Zum Ansehen genügt das; für Haltefristen und Steuer ordnest du Überweisungen hierher unter „Krypto prüfen“ zu.</p>
-    } @else if (ledger(); as l) {
-      <ks-ledger-card [status]="l" [hasApi]="!!access()" />
-    }
-    <details class="more" [open]="empty() && !wallet()" data-testid="card-guide">
-      <summary i18n="@@accounts.guide">So kommen deine Buchungen in die App</summary>
-      @if (manualHint(); as hint) {
-        <p class="muted small manual" data-testid="manual-hint">{{ hint }}</p>
-      }
-      <ks-provider-guide [provider]="providerInfo()" [name]="provider() || a.name" [showApi]="false" />
-    </details>
-    }
-
-    @if (empty() && !(money() && connection()) && !quiet()) {
-      <button matButton type="button" class="danger" (click)="remove()" [attr.data-testid]="'delete-' + a.name">
-        <mat-icon>delete</mat-icon> @if (money()) { <ng-container i18n="@@accounts.deleteBank">Konto löschen</ng-container> } @else { <ng-container i18n="@@accounts.delete">Leeres Konto löschen</ng-container> }
-      </button>
-    }
+  @if (a.identifier || missing().length) {
+    <p class="identifier">
+      @if (a.identifier) { <span><span class="muted">{{ identifierLabel() }}:</span>&ngsp;<span class="mono" [attr.data-testid]="'identifier-' + a.name">{{ a.identifier }}</span></span> }
+      @if (missing().length) { <button matButton type="button" (click)="action.emit('edit')" [attr.data-testid]="'missing-' + a.name">{{ missingText() }}</button> }
+    </p>
   }
 
-  @if (bank()) {
-    <ks-bank-connection [account]="a" [name]="provider() || a.name" [expanded]="connecting() || (money() && !connection())" (changed)="changed.emit()" (failed)="failed.emit($event)" />
+  @if (connection()?.error; as problem) {
+    <div class="banner error" role="alert" data-testid="connection-error"><mat-icon>sync_problem</mat-icon>
+      <span class="grow"><ng-container i18n="@@accounts.syncFailed">Der letzte Abruf hat nicht geklappt:</ng-container>&ngsp;{{ problem }}</span>
+    </div>
+  } @else if (balance(); as b) {
+    <ks-live-balance [balance]="b" [exchange]="provider()" [bank]="money()" [wallet]="wallet()" [futures]="futures()" />
   }
-  @if (script()) {
-    <ks-scalable-connection [account]="a" [expanded]="connecting()" (changed)="changed.emit()" (failed)="failed.emit($event)" />
-  }
-  @if (wallet()) {
-    <ks-wallet-connection [account]="a" [expanded]="connecting() || (empty() && !connection())" (changed)="changed.emit()" (failed)="failed.emit($event)" />
-  }
-  @if (access(); as api) {
-    <ks-api-connection [account]="a" [access]="api" [exchange]="provider()" [expanded]="empty() || connecting()" (changed)="changed.emit()" (failed)="failed.emit($event)" />
+  @if (connection(); as c) { <ks-connection-notes [account]="a" [connection]="c" /> }
+
+  @if (money()) {
+    @if (connection()) { <ks-bank-moves [accountId]="a.id" /> }
+    @else { <p class="muted next" data-testid="bank-first" i18n="@@accounts.bankFirst">Noch nicht verbunden. Über „Verbinden“ kommen Guthaben und Umsätze von selbst.</p> }
+  } @else if (quiet()) {
+    <p class="muted next" data-testid="wallet-quiet" i18n="@@accounts.walletQuiet">Noch ohne Buchungen. Zum Ansehen genügt das; für Haltefristen und Steuer ordnest du Überweisungen hierher unter „Krypto prüfen“ zu.</p>
+  } @else if (ledger(); as l) {
+    <ks-ledger-card [status]="l" [connectable]="automatic() && !connection()" />
   }
 </section>

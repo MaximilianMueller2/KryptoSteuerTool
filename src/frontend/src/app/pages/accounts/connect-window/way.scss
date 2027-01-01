@@ -1,0 +1,24 @@
+/* Gemeinsam für alle Wege im Fenster „Konto verbinden“. */
+:host { display: block; }
+p { margin: 0 0 16px; max-width: 70ch; }
+.todo { margin: 0 0 20px; padding-left: 24px; display: grid; gap: 12px; max-width: 70ch; }
+.todo li::marker { font-weight: 500; }
+.safe { display: flex; gap: 10px; align-items: flex-start; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-medium); }
+.safe mat-icon { flex: none; }
+.fields { display: grid; gap: 16px; margin-bottom: 20px; }
+.banner { margin: 0 0 16px; }
+.copy { display: flex; align-items: center; gap: 4px; }
+code { overflow-wrap: anywhere; }
+.go { margin: 0 0 20px; }
+mat-progress-bar { margin: 0 0 16px; }
+ks-sync-runs, ks-sync-result { display: block; margin-top: 16px; }
+.addresses { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 12px; }
+.addresses li { display: flex; align-items: flex-start; gap: 8px; }
+.addresses .grow { min-width: 0; flex: 1; }
+.addresses .small { display: block; }
+.mono { display: block; font-size: 13px; overflow-wrap: anywhere; }
+.coins { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.warn-text mat-icon { font-size: 16px; width: 16px; height: 16px; vertical-align: text-bottom; margin-right: 4px; }
+.add { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin-bottom: 16px; }
+.add mat-form-field { flex: 1 1 260px; }
+.add button { margin-top: 8px; }

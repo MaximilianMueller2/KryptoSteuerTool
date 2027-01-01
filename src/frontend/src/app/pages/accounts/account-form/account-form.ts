@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, input, output, signal } from '@angular/core';
+import { Component, computed, input, output, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -7,11 +7,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { Account, AccountType } from '../../../core/api/models';
+import { StepFrame } from '../../../core/steps/step-frame/step-frame';
 import { secretIn, secretWarning } from '../../../core/wallet-secret';
-import { ACCOUNT_TYPES, COUNTRIES, Provider, countryName, knownProvider, platformLabel, providerOf } from '../account-catalog';
-import { ProviderGuide } from '../provider-guide/provider-guide';
-import { ProviderLogo } from '../provider-logo/provider-logo';
-import { ProviderSearch } from '../provider-search/provider-search';
+import { ACCOUNT_TYPES, COUNTRIES, Provider, countryName, platformLabel, providerOf } from '../account-catalog';
 
 /** Werte des Formulars; leere Zeichenketten bedeuten „nicht angegeben“. */
 export interface AccountFormValue {
@@ -23,38 +21,38 @@ export interface AccountFormValue {
   subAccount: string;
 }
 
-/** Gewählter Anbieter; beim selbst eingetragenen fehlt die Art, bis der Nutzer sie wählt. */
-interface Choice {
+/** Gewählter Anbieter; beim selbst eingetragenen gibt es keinen bekannten dazu. */
+export interface ProviderChoice {
   name: string;
   provider?: Provider;
-  type?: AccountType;
+  type: AccountType;
 }
 
 /**
- * Formular für ein Konto mit allen Angaben fürs Finanzamt. Beim Anlegen sucht man den Anbieter; Art, Plattform und Land folgen daraus,
- * daneben steht die Anleitung für Kennung, Datei und API. Beim Bearbeiten ist die Plattform fest (Importe und Abruf hängen an ihr).
+ * Angaben zu einem Konto als ein Schritt im Fenster. Beim Anlegen stehen Art, Plattform und Land durch den Anbieter schon fest; gefragt wird
+ * nur, was die App nicht selbst weiß. Beim Bearbeiten ist die Plattform fest (Importe und Abruf hängen an ihr).
  */
 @Component({
   selector: 'ks-account-form',
   imports: [
-    NgTemplateOutlet, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, ProviderGuide, ProviderLogo, ProviderSearch,
+    NgTemplateOutlet, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule, StepFrame,
   ],
   templateUrl: './account-form.html',
   styleUrl: './account-form.scss',
 })
-export class AccountForm implements OnInit {
+export class AccountForm {
   /** Zu bearbeitendes Konto; ohne Konto legt das Formular ein neues an. */
   readonly account = input<Account | null>(null);
-  /** Vorausgewählter Anbieter beim Anlegen. */
-  readonly preset = input<string | null>(null);
-  /** Gesucht wird nur nach Anbietern dieser Art. */
-  readonly only = input<AccountType | null>(null);
+  readonly choice = input<ProviderChoice | null>(null);
+  readonly step = input(0);
+  readonly steps = input(0);
+  readonly note = input('');
+  readonly follows = input(false);
   readonly busy = input(false);
   readonly saved = output<AccountFormValue>();
   readonly cancelled = output<void>();
 
   protected readonly types = ACCOUNT_TYPES;
-  protected readonly choice = signal<Choice | null>(null);
   private readonly edits = signal<Partial<AccountFormValue>>({});
 
   protected readonly value = computed<AccountFormValue>(() => {
@@ -69,7 +67,8 @@ export class AccountForm implements OnInit {
   protected readonly platformName = computed(() => platformLabel(this.value().platform, this.value().type));
   protected readonly provider = computed(() => providerOf(this.value().platform, this.value().type));
   protected readonly typeInfo = computed(() => ACCOUNT_TYPES.find((t) => t.value === this.value().type)!);
-  /** „Börse · Österreich“ als Ergebnis der Auswahl. */
+  protected readonly heading = computed(() => (this.account() ? 'Angaben ändern' : 'Stimmt das so?'));
+  /** „Kryptobörse · Österreich“ als Ergebnis der Auswahl. */
   protected readonly summary = computed(() => [this.typeInfo().label, countryName(this.value().country)].filter((p) => !!p).join(' · '));
   /** Das Land fragt das Formular nur dann offen ab, wenn es nicht schon feststeht und das Finanzamt es wissen will. */
   protected readonly askCountry = computed(() => !!this.account() || (!this.choice()?.provider?.country && !['Wallet', 'Bank'].includes(this.value().type)));
@@ -81,6 +80,8 @@ export class AccountForm implements OnInit {
   });
 
   protected readonly bank = computed(() => this.value().type === 'Bank');
+  /** Niemand soll hier hängen bleiben, weil die Nummer gerade nicht zur Hand ist. */
+  protected readonly later = computed(() => (this.value().identifier ? '' : ' Du kannst das auch später nachtragen.'));
 
   /** Geheimes gehört auch in dieses Feld nicht; gespeichert wird dann nichts. */
   protected readonly secretText = computed(() => {
@@ -88,25 +89,6 @@ export class AccountForm implements OnInit {
     return secret && secretWarning(secret);
   });
   protected readonly valid = computed(() => !!this.value().name.trim() && !this.secretText());
-
-  ngOnInit(): void {
-    const provider = knownProvider(this.preset() ?? '');
-    if (provider) this.choose(provider);
-  }
-
-  protected choose(provider: Provider): void {
-    this.edits.set({});
-    this.choice.set({ name: provider.name, provider, type: provider.type });
-  }
-
-  protected chooseCustom(name: string): void {
-    this.edits.set({});
-    this.choice.set({ name });
-  }
-
-  protected chooseType(type: AccountType): void {
-    this.choice.update((c) => (c ? { ...c, type } : c));
-  }
 
   protected set<K extends keyof AccountFormValue>(field: K, value: AccountFormValue[K]): void {
     this.edits.update((e) => ({ ...e, [field]: value }));

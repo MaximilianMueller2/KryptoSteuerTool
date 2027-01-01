@@ -1,7 +1,8 @@
-import { Component, DestroyRef, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, input, output, linkedSignal, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
@@ -29,7 +30,7 @@ const SOURCES = [
  */
 @Component({
   selector: 'ks-batch-import',
-  imports: [Alert, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, MatSelectModule, ImportResults],
+  imports: [RouterLink, Alert, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, MatSelectModule, ImportResults],
   templateUrl: './batch-import.html',
   styleUrl: './batch-import.scss',
 })
@@ -39,12 +40,16 @@ export class BatchImport implements OnInit {
   readonly accounts = input<{ id: string; name: string }[]>([]);
   /** Schon ausgewählte Dateien, z. B. irgendwo in der App abgelegt; sie werden sofort geprüft. */
   readonly initial = input<UploadFile[]>([]);
+  /** Verweis auf die Hilfe; im Fenster zum Konto stand der Weg zur Datei schon einen Schritt vorher. */
+  readonly guide = input(true);
+  /** Festes Konto für alle Dateien; leer heißt, die App ordnet selbst zu. */
+  readonly into = input('');
   /** Nach dem Übernehmen oder wenn beim Prüfen Konten neu angelegt wurden. */
   readonly changed = output<void>();
 
   protected readonly files = signal<UploadFile[]>([]);
   /** Nur nötig, wenn die Erkennung danebenliegt; leer bedeutet automatisch. */
-  protected readonly target = signal('');
+  protected readonly target = linkedSignal(() => this.into());
   protected readonly source = signal('');
   protected readonly timeZone = signal('');
   protected readonly sources = SOURCES;

@@ -16,7 +16,8 @@
       }
       @case ('Unlinked') {
         <h1 i18n="@@bankReturn.almost">{{ r.bank }} ist fast verbunden</h1>
-        <ks-bank-steps [bank]="r.bank" [unlinked]="true" [busy]="busy()" (login)="again(r)" />
+        <p data-testid="return-unlinked" i18n="@@bankReturn.unlinked">Die Anmeldung hat geklappt. Es fehlt nur noch die Freigabe bei Enable Banking, die ist bei jeder Bank einmal nötig.</p>
+        <div class="actions"><a matButton="filled" routerLink="/konten" [queryParams]="{ konto: r.accountId, verbinden: 'ja' }" data-testid="return-link" i18n="@@bankReturn.link">Weiter zur Freigabe</a></div>
       }
       @default {
         <h1 i18n="@@bankReturn.not">{{ r.bank }} ist noch nicht verbunden</h1>

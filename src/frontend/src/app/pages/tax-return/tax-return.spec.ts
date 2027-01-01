@@ -383,7 +383,7 @@ describe('ReturnPage', () => {
     // Bekanntes aus dem Profil und schon Gesehenes kommt nicht noch einmal.
     at(fixture, 'commute');
     expect(el(fixture, 'question-next')).toBeNull();
-    el(fixture, 'no')!.click();
+    el(fixture, 'answer-no')!.click();
     let request = put(http);
     expect(request.request.body.inputs.answers).toEqual({ income: 'done', children: 'no', wages: 'later', commute: 'no' });
     expect(request.request.body.inputs.progress).toBeGreaterThan(0);
@@ -393,7 +393,7 @@ describe('ReturnPage', () => {
     await fixture.whenStable();
 
     at(fixture, 'homeoffice');
-    el(fixture, 'yes')!.click();
+    el(fixture, 'answer-yes')!.click();
     await fixture.whenStable();
     el(fixture, 'week-2')!.click();
     request = put(http);
@@ -410,7 +410,7 @@ describe('ReturnPage', () => {
     expect(text(fixture, 'answer-donations')).toContain('50 €');
     el(fixture, 'answer-donations')!.click();
     await fixture.whenStable();
-    el(fixture, 'no')!.click();
+    el(fixture, 'answer-no')!.click();
     let request = put(http);
     expect(request.request.body.inputs).toMatchObject({ donations: null, answers: { donations: 'no' } });
     request.flush(view({ inputs: request.request.body.inputs }));
@@ -419,7 +419,7 @@ describe('ReturnPage', () => {
     await fixture.whenStable();
     el(fixture, 'answer-donations')!.click();
     await fixture.whenStable();
-    el(fixture, 'yes')!.click();
+    el(fixture, 'answer-yes')!.click();
     request = put(http);
     expect(request.request.body.inputs.donations).toBe(50);
     request.flush(view());
@@ -428,7 +428,7 @@ describe('ReturnPage', () => {
   it('merkt ein Ja ohne Betrag für später vor', async () => {
     const { http, fixture } = await open(view({ inputs: { answers: { income: 'done', children: 'no', wages: 'later', commute: 'no', homeoffice: 'no' } } }), complete);
     at(fixture, 'equipment');
-    el(fixture, 'yes')!.click();
+    el(fixture, 'answer-yes')!.click();
     await fixture.whenStable();
     expect(el(fixture, 'no-amount')).not.toBeNull();
     el(fixture, 'question-next')!.click();

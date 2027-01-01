@@ -6,13 +6,12 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { KsApi, errorMessage } from '../../../core/api/ks-api';
 import { BankReturn } from '../../../core/api/models';
 import { ConnectionStore } from '../../../core/stores/connection-store';
-import { BankSteps } from '../bank-steps/bank-steps';
-import { Leave } from '../bank-steps/leave';
+import { Leave } from '../connect-window/bank-way/leave';
 
 /** Hier landet der Browser nach der Anmeldung bei der Bank. Die App schließt die Verbindung selbst ab, niemand muss etwas kopieren. */
 @Component({
   selector: 'ks-bank-return',
-  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule, BankSteps],
+  imports: [RouterLink, MatButtonModule, MatIconModule, MatProgressBarModule],
   templateUrl: './bank-return.html',
   styleUrl: './bank-return.scss',
 })

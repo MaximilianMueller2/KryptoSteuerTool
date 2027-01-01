@@ -1,0 +1,15 @@
+@if (notes(); as n) {
+  @if (n.newerCount > 0) {
+    <div class="banner warn" data-testid="newer"><mat-icon>upload_file</mat-icon>
+      <span class="grow"><strong>{{ newerText() }}</strong>&ngsp;<ng-container i18n="@@notes.newer">seit deiner letzten Datei, zuletzt am</ng-container>&ngsp;{{ n.newestOn | date: 'dd.MM.yyyy' }}. <ng-container i18n="@@notes.newerHow">Für die Steuer braucht die App eine neue Datei.</ng-container></span>
+    </div>
+  }
+  @if (n.differences.length > 0) {
+    <div class="banner info" data-testid="wallet-differences"><mat-icon>compare_arrows</mat-icon>
+      <div class="grow"><strong i18n="@@wallet.diffHead">Blockchain und Buchungen sind nicht gleich.</strong>&ngsp;<ng-container i18n="@@wallet.diff">Als Bestand gilt die Blockchain. Für die Steuer fehlt vermutlich eine Überweisung oder ein Kauf.</ng-container>
+        <ul>@for (d of n.differences; track d.symbol) { <li>{{ d.symbol }}: {{ d.exchangeBalance | number: '1.0-8' }} <ng-container i18n="@@wallet.onChain">in der Wallet</ng-container>, {{ d.computedHolding | number: '1.0-8' }} <ng-container i18n="@@wallet.booked">laut Buchungen</ng-container></li> }</ul>
+      </div>
+    </div>
+  }
+  @for (w of n.warnings; track w) { <div class="banner warn" data-testid="key-warning"><mat-icon>warning</mat-icon><span class="grow">{{ w }}</span></div> }
+}

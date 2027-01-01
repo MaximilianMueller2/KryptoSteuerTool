@@ -1,0 +1,7 @@
+details.more { margin-top: 8px; }
+ul { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 8px; }
+li { display: flex; gap: 12px; align-items: baseline; }
+.grow { min-width: 0; flex: 1; }
+.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.yes { color: var(--ks-ok); }
+.purpose { display: block; overflow-wrap: anywhere; }

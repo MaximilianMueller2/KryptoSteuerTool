@@ -38,7 +38,7 @@ describe('Startseite', () => {
   it('fragt ohne Daten, wo das Geld liegt, nennt die drei Wege und zeigt nur den Markt', () => {
     const { fixture, href } = open();
     expect(text(fixture, 'first')).toContain('Wo liegt dein Geld?');
-    expect(text(fixture, 'batch-what')).toContain('Käufen, Verkäufen und Einzahlungen');
+    expect(el(fixture, 'batch-what')!.getAttribute('href')).toBe('/konten/hilfe');
     expect(el(fixture, 'batch-drop')).not.toBeNull();
     expect([href('to-accounts'), href('to-possession')]).toEqual(['/konten?neu=ja', '/cockpit?neu=ja']);
     for (const id of ['wealth', 'finance', 'free', 'tax', 'accounts', 'todo']) expect(el(fixture, id === 'todo' ? id : `start-${id}`), id).toBeNull();
