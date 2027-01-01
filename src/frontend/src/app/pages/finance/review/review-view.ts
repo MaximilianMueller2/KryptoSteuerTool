@@ -16,7 +16,7 @@ export interface Review {
   changes: ReviewChange[]; contracts: ReviewNews[]; largest: Payment[];
 }
 
-const [MOST_CHANGES, LARGEST, YEAR] = [5, 5, 12];
+const [MOST_CHANGES, LARGEST, YEAR] = [5, 8, 12];
 const DAY_MS = 86_400_000;
 /** So lange nach den ersten Umsätzen ließe sich nicht sagen, ob ein Vertrag neu ist. */
 const CYCLE: Record<RegularPayment['rhythm'], number> = { Weekly: 14, TwoWeekly: 21, FourWeekly: 35, Monthly: 40, TwoMonthly: 70, Quarterly: 100, HalfYearly: 195, Yearly: 380 };

@@ -5,8 +5,13 @@ ks-tile { height: 100%; }
 .meter { display: block; height: 6px; border-radius: 4px; overflow: hidden; background: var(--mat-sys-surface-container-highest); }
 .meter span { display: block; height: 100%; border-radius: 4px; background: var(--ks-c1); }
 .big { height: 8px; }
-ul { list-style: none; display: grid; gap: 8px; margin: 4px 0 0; padding: 0; }
-li { display: grid; grid-template-columns: 56px minmax(40px, 1fr) minmax(0, auto); gap: 12px; align-items: center; }
+/* Die Zeilen teilen sich die Höhe der Karte. */
+ul { list-style: none; display: flex; flex: 1; flex-direction: column; margin: 4px 0 0; padding: 0; }
+li { display: grid; flex: 1 0 auto; min-height: 32px; grid-template-columns: 56px minmax(40px, 1fr) minmax(0, auto); gap: 12px; align-items: center; }
 b { font-weight: 500; }
 li b { overflow: hidden; text-overflow: ellipsis; }
 p { margin: 0; }
+.few li { align-content: start; }
+dl { grid-column: 1 / -1; margin: 0; font: var(--mat-sys-body-medium); }
+dl div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding: 6px 0; border-top: 1px solid var(--mat-sys-outline-variant); }
+dd { margin: 0; font-variant-numeric: tabular-nums; }

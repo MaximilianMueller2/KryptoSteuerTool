@@ -14,6 +14,7 @@ dd span { color: var(--mat-sys-on-surface-variant); }
 dd .up { color: var(--ks-ok); }
 dd .down { color: var(--ks-low); }
 .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 0 16px; }
+.pair.stacked { grid-template-columns: minmax(0, 1fr); }
 ul { list-style: none; margin: 8px 0 0; padding: 0; }
 li + li { border-top: 1px solid var(--mat-sys-outline-variant); }
 .line { display: flex; align-items: center; gap: 12px; padding: 12px 0; }

@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 import { WealthHistoryView, WealthView } from '../../../core/api/wealth-api';
 import { changeTone, signedEur, signedPercent } from '../../../core/charts/change';
-import { formatEur, formatPercent } from '../../../core/charts/scales';
+import { addDays, formatDay, formatEur, formatPercent } from '../../../core/charts/scales';
 import { Sparkline } from '../../../core/charts/sparkline/sparkline';
 import { LiveBadge } from '../../../core/live/live-badge/live-badge';
 import { classInfo, courseOf, isComparable, isLive, periods, valueOf } from '../../wealth/wealth-classes';
@@ -20,7 +20,15 @@ export class WealthTile {
   /** Ist gar kein Wert bekannt, wäre „0 €“ falsch. */
   protected readonly known = computed(() => this.view().groups.some((g) => valueOf(g) !== null));
   private readonly course = computed(() => (this.history() ? courseOf(this.history()!, 'all', this.view()) : null));
-  protected readonly year = computed(() => (this.course()?.values ?? []).slice(-YEAR).filter((v): v is number => v !== null));
+  /** Das letzte Jahr: Wert und gestrichelt das eingezahlte Geld. So ist zu sehen, ob das Vermögen durch Kurse wuchs oder durch Einzahlungen. */
+  protected readonly year = computed(() => {
+    const c = this.course();
+    if (!c) return null;
+    const from = Math.max(0, c.values.length - YEAR);
+    const days = c.values.map((value, i) => ({ value, paid: c.paid?.[i] ?? null })).slice(from).filter((d): d is { value: number; paid: number | null } => d.value !== null);
+    if (days.length < 2) return null;
+    return { values: days.map((d) => d.value), paid: days.every((d) => d.paid !== null) ? days.map((d) => d.paid!) : null, from: formatDay(addDays(c.start, from)) };
+  });
   protected readonly changes = computed(() => (this.course() && isComparable(this.history()!, this.view()) ? periods(this.course()!) : []).map((c) => ({
     label: c.label, tone: changeTone(c.eur), eur: signedEur(c.eur), percent: c.percent === null ? '' : signedPercent(c.percent),
   })));

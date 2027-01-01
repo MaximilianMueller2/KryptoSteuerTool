@@ -2,9 +2,10 @@
   <h2 i18n="@@todo.title">Zu erledigen</h2>
   @if (items().length) {
     <ul>
-      @for (i of items(); track i.id) {
-        <li><a [routerLink]="i.link" [queryParams]="i.query" [class.urgent]="i.urgent" [attr.data-testid]="'todo-' + i.id">@if (i.urgent) { <mat-icon aria-hidden="true">error</mat-icon> }{{ i.text }}<mat-icon class="go" aria-hidden="true">chevron_right</mat-icon></a></li>
+      @for (i of shown(); track i.id) {
+        <li><a [routerLink]="i.link" [queryParams]="i.query" [class.urgent]="i.urgent" [attr.data-testid]="'todo-' + i.id">@if (i.urgent) { <mat-icon aria-hidden="true">error</mat-icon> }<span><b>{{ i.text }}</b>@if (i.why) { <span class="muted small">{{ i.why }}</span> }</span><mat-icon class="go" aria-hidden="true">chevron_right</mat-icon></a></li>
       }
     </ul>
+    @if (items().length > shown().length) { <button matButton type="button" (click)="all.set(true)" data-testid="todo-all">Alle {{ items().length }} anzeigen</button> }
   } @else { <p class="muted" i18n="@@todo.none">Nichts offen.</p> }
 </section>

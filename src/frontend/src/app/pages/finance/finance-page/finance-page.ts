@@ -49,7 +49,6 @@ interface Section { id: string; label: string }
   selector: 'ks-finance-page',
   imports: [Alert, RouterLink, BankStep, Budget, CheckIn, Checkup, Debts, Goals, Hints, Ideas, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, PageSection, Planning, Protection, Regular, Review, SavingForecastPanel, SavingNow, SavingRate, Spending, Unclear, StaleNotice],
   templateUrl: './finance-page.html',
-  styleUrl: './finance-page.scss',
 })
 export class FinancePage {
   private readonly api = inject(FinanceApi);

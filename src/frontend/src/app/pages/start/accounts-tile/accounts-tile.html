@@ -7,6 +7,7 @@
         <span class="value">{{ r.valueText }}</span>
       </li>
     }
+    @if (shown().length < 4) { <li><a routerLink="/konten" [queryParams]="{ neu: 'ja' }" data-testid="add-account"><mat-icon aria-hidden="true">add</mat-icon><span i18n="@@accountsTile.add">Weiteres Konto hinzufügen</span></a></li> }
   </ul>
   @if (more() > 0) { <span class="muted small">und {{ more() }} weitere</span> }
 </ks-tile>

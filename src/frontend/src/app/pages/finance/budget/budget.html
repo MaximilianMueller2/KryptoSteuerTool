@@ -1,5 +1,4 @@
 @let v = view();
-<div class="columns">
   <section class="panel" data-testid="budget">
     <h2 i18n="@@budget.title">Dein Monat</h2>
     @if (v.free !== null) {
@@ -47,12 +46,14 @@
   @if (v.reserve; as r) {
     <section class="panel" data-testid="reserve">
       <h2 i18n="@@reserve.title">Deine Reserve</h2>
+      <div class="sides"><div>
       @if (lasts(); as l) {
         <p class="figure"><strong data-testid="reserve-months">{{ l }}</strong>&ngsp;<span i18n="@@reserve.lasts">könntest du ohne Einkommen auskommen</span></p>
         <div class="bar meter" role="img" [attr.aria-label]="euros(r.available) + ' von ' + euros(r.target!)"><span [style.width.%]="filled()"></span></div>
         <p class="small ends"><span>{{ euros(r.available) }}</span><span class="muted">Ziel {{ euros(r.target!) }}</span></p>
         <p data-testid="reserve-gap">{{ r.missing! > 0 ? 'Bis zu deinem Ziel fehlen ' + euros(r.missing!) + '.' : 'Dein Ziel ist erreicht.' }}</p>
       } @else { <p class="figure"><strong>{{ euros(r.available) }}</strong>&ngsp;<span i18n="@@reserve.cash">sind verfügbar. Wie lange das reicht, steht hier, sobald deine Ausgaben bekannt sind.</span></p> }
+      </div><div>
       <mat-form-field subscriptSizing="dynamic">
         <mat-label i18n="@@reserve.target">So lange soll sie reichen</mat-label>
         <mat-select [value]="v.reserveAutomatic ? 'auto' : r.targetMonths" [disabled]="busy()" (selectionChange)="setMonths($event.value === 'auto' ? null : $event.value)" data-testid="reserve-target">
@@ -68,6 +69,6 @@
           <p i18n="@@reserve.how2">Ohne eigene Wahl sind es drei Monate und zusätzlich so viele, wie dir im letzten Jahr am Stück gefehlt haben. Wer schwankend verdient, bekommt so ein höheres Ziel.</p>
         </div>
       </details>
+      </div></div>
     </section>
   }
-</div>
