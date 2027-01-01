@@ -9,8 +9,8 @@
 .to { color: var(--mat-sys-on-surface-variant); }
 .hero .gain { margin-left: auto; text-align: right; }
 .gain strong { color: var(--ks-ok); font: var(--mat-sys-headline-small); font-variant-numeric: tabular-nums; }
-.lead { margin: 12px 0; }
-.spans { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+h3 { margin: 0 0 12px; font: var(--mat-sys-title-large); }
+.spans { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 12px; }
 .spans button { min-height: 40px; padding: 6px 14px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; background: none; color: inherit; font: var(--mat-sys-label-large); cursor: pointer; }
 .spans .on { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); border-color: transparent; }
 .spans button:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }

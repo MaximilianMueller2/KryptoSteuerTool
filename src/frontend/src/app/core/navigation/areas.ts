@@ -49,13 +49,10 @@ export const NAV_AREAS: NavArea[] = [
   {
     id: 'plan', group: 'own', label: 'Finanzplan', icon: 'account_balance_wallet', purpose: 'Wohin dein Geld geht und was du daraus machen kannst', paths: ['finanzplan'],
     tabs: [
-      { path: '/finanzplan', view: 'ueberblick', label: 'Dein Stand', title: 'Finanzplan', id: 'now', icon: 'route', about: 'Wo stehe ich, und was ist der nächste Schritt?' },
+      { path: '/finanzplan', view: 'ueberblick', parts: ['bilanz', 'absichern'], label: 'Dein Stand', title: 'Finanzplan', id: 'now', icon: 'route', about: 'Wo stehe ich, und was ist der nächste Schritt?' },
       { path: '/finanzplan', view: 'ausgaben', parts: ['ungeklaert', 'regelmaessig'], label: 'Ausgaben', id: 'spending', icon: 'receipt', about: 'Wohin geht mein Geld, und was läuft regelmäßig?' },
-      { path: '/finanzplan', view: 'sparrate', parts: ['sparen'], label: 'Sparen', id: 'saving', icon: 'payments', about: 'Wie viel kann ich sparen, und was bringt am meisten?' },
-      { path: '/finanzplan', view: 'ziele', parts: ['leisten', 'reihenfolge'], label: 'Ziele und Pläne', id: 'planning', icon: 'flag', about: 'Was will ich erreichen, und kann ich es mir leisten?' },
-      { path: '/finanzplan', view: 'bilanz', parts: ['absichern'], label: 'Schulden und Schutz', id: 'protection', icon: 'shield', about: 'Was gehört mir nach allen Schulden, und wie bin ich versichert?' },
-      { path: '/finanzplan', view: 'monat', parts: ['kontrolle'], label: 'Rückblick', id: 'review', icon: 'calendar_month', about: 'Wie war der letzte Monat, und komme ich voran?' },
-      { path: '/finanzplan', view: 'frage', label: 'KI fragen', id: 'ai', icon: 'chat', about: 'Was sagt eine KI zu meiner eigenen Frage?' },
+      { path: '/finanzplan', view: 'sparrate', parts: ['sparen', 'ziele', 'leisten', 'reihenfolge', 'frage'], label: 'Sparen und Ziele', id: 'saving', icon: 'payments', about: 'Was lege ich zurück, was ginge noch, und wofür?' },
+      { path: '/finanzplan', view: 'monat', parts: ['kontrolle'], label: 'Rückblick', id: 'review', icon: 'calendar_month', about: 'Wie war der Monat, und komme ich voran?' },
     ],
   },
   {

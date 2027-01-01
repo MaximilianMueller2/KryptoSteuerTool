@@ -7,7 +7,7 @@ namespace KryptoSteuer.Importers.Tests.Finance;
 
 public enum Earning { Employee, Couple, SeparateAccounts, Pension, Weekly, Fortnightly, SelfEmployed, Student, Shifts, Seasonal }
 
-public enum Habit { None, Monthly, TwoTargets, Quarterly, Weekly, Share, Varying, Yearly, Raised, Stopped, Once }
+public enum Habit { None, Monthly, TwoTargets, Quarterly, Weekly, Share, Varying, Yearly, Raised, Stopped, Once, WithExtras }
 
 /// <summary>Was in einem erfundenen Haushalt wirklich gilt. Die App erfährt nur die Zahlungen.</summary>
 /// <param name="Income">Übliches Einkommen im Monat seit der letzten Änderung, ohne Sonderzahlungen.</param>
@@ -44,7 +44,7 @@ public static class Population
     public static Household Of(int seed)
     {
         var r = new Random(seed);
-        var (earning, habit) = ((Earning)(seed % 10), (Habit)r.Next(11));
+        var (earning, habit) = ((Earning)(seed % 10), (Habit)r.Next(12));
         var (main, second, common, aim, other) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
         var (list, bookings) = (new List<Payment>(), new List<Transaction>());
         bool Counts(DateOnly day) => day >= First && day <= Known;
@@ -131,6 +131,8 @@ public static class Population
             case Habit.Yearly: Move(main, aim, bank, step * 12, new(2025, 12, 10)); Move(main, aim, bank, step * 12, new(2026, 12, 10)); saved = step; break;
             case Habit.Raised: for (var m = 0; m < Months; m++) Move(main, aim, bank, m >= Months - 5 ? step * 2 : step, Month(m).AddDays(3)); saved = step * 2; break;
             case Habit.Stopped: for (var m = 0; m < Months - 6; m++) Move(main, aim, bank, step, Month(m).AddDays(3)); break;
+            // Ein Dauerauftrag und dazu, was am Monatsende noch übrig ist.
+            case Habit.WithExtras: for (var m = 0; m < Months; m++) { Move(main, aim, bank, step, Month(m).AddDays(3)); if (r.Next(5) > 0) Move(main, aim, bank, Math.Round(step * (decimal)(0.02 + 0.2 * r.NextDouble()), 2), Month(m).AddDays(16 + r.Next(10))); } saved = step; break;
             case Habit.Once: Move(main, aim, bank, step * 5, Month(11).AddDays(8)); break;
         }
         // Ohne festen Betrag gilt der Schnitt des letzten Jahres.

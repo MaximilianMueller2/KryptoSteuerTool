@@ -1,5 +1,6 @@
 @let v = view();
-<h3 i18n="@@saving.title">Deine Sparrate</h3>
+<section class="panel" data-testid="saving-rate">
+<h3>Sparrate im {{ monthOf(month()) }}</h3>
 @if (reading(); as r) {
   @if (r.word; as w) {
     <ks-dial [zones]="zones" [ticks]="r.ticks" [position]="r.position" [label]="'Sparrate ' + percentOf(r.rate) + ', Ziel ' + percentOf(r.agreed!) + ': ' + w.word" />
@@ -13,16 +14,17 @@
   @if (now(); as n) {
     @if (n.room !== null) {
       @if (n.perDay !== null) { <p class="room" data-testid="saving-room"><strong>{{ euros(n.room) }}</strong> kannst du {{ n.daysLeft === 1 ? 'heute noch' : 'bis Monatsende noch' }} ausgeben{{ n.daysLeft > 1 ? ', das sind ' + euros(n.perDay) + ' am Tag' : '' }}.@if (n.due >= 1) { <span class="muted small">Verträge über {{ euros(n.due) }}, die noch abgebucht werden, sind schon abgezogen.</span> }</p> }
-      @else { <p class="room" data-testid="saving-room"><strong>{{ euros(-n.room) }}</strong> mehr als geplant sind schon ausgegeben oder fest verplant. Jeder Euro, den du jetzt nicht ausgibst, bringt dich näher heran.</p> }
+      @else { <p class="room" data-testid="saving-room"><strong>{{ euros(-n.room) }}</strong> mehr als geplant sind schon ausgegeben oder fest verplant.</p> }
     }
     @if (n.before !== null) { <p class="small muted" data-testid="saving-before">Bis zum {{ n.last }}. hast du {{ euros(n.spentUntil) }} ausgegeben, im {{ n.previous }} waren es bis dahin {{ euros(n.before) }}.</p> }
   }
-  @if (lying(); as l) { <p class="small" data-testid="saving-lying">{{ saved() >= 1 ? 'Zur Seite gelegt hast du ' + euros(saved()) + '. ' : '' }}{{ euros(l) }} blieben auf dem Konto liegen. Leg sie zur Seite, damit sie nicht nebenbei verschwinden.</p> }
 } @else {
   <p class="muted" data-testid="saving-early">{{ v.income === null ? 'Dafür braucht es dein Einkommen und drei volle Monate mit Umsätzen deiner Bank.' : 'Für diesen Zeitraum fehlen noch volle Monate mit Umsätzen deiner Bank.' }}</p>
 }
 
 @if (view().automatic && !editing()) { <p class="small muted" data-testid="saving-auto"><ng-container i18n="@@saving.auto">Dieses Ziel hat die App an deinen regelmäßigen Überweisungen erkannt. Ändern sie sich, ändert es sich mit.</ng-container></p> }
+
+@if (drift(); as d) { <p class="small muted" data-testid="saving-drift">{{ d }}</p> }
 
 @if (editing()) {
   <form (ngSubmit)="save()" autocomplete="off" data-testid="saving-form">
@@ -39,6 +41,7 @@
     </div>
   </form>
 } @else if (agreement()) {
+  @if (raise(); as r) { <p class="small" data-testid="saving-raise">Seit drei Monaten bleiben mindestens {{ percentOf(r.lowest) }} übrig, mehr als dein Ziel.&ngsp;<button matButton type="button" [disabled]="busy()" (click)="agree({ percent: r.to, eur: null })" data-testid="saving-raise-to">Ziel auf {{ r.to }} % setzen</button></p> }
   <button matButton type="button" (click)="edit()" data-testid="saving-edit"><mat-icon>edit</mat-icon><ng-container i18n="@@saving.change">Ziel ändern</ng-container></button>
 } @else {
   <div class="agree" data-testid="saving-agree">
@@ -54,3 +57,4 @@
     <p i18n="@@saving.how3">Der laufende Monat ist geschätzt: Bisheriges, dazu Verträge, die noch abgebucht werden, und dein üblicher Alltag für die restlichen Tage. Kommt dein Gehalt einmal ein paar Tage früher oder später, zählt es trotzdem für seinen Monat.</p>
   </div>
 </details>
+</section>

@@ -1,10 +1,11 @@
-import { AdviceView, BalanceView, Check, Cover, OpenDebt, ProtectionView } from '../../core/api/finance-api';
+import { AdviceView, Check, Cover, OpenDebt, ProtectionView } from '../../core/api/finance-api';
 import { el, setup, text } from '../../testing';
-import { BalanceSheet } from './balance/balance-sheet';
 import { Checkup } from './checkup/checkup';
 import { rowOf, rowsOf, textOf } from './checkup/checkup-view';
+import { Debts } from './debts/debts';
+import { payoff, spanText } from './debts/debts-view';
 import { Protection } from './protection/protection';
-import { coverRow, payoff, spanText } from './protection/protection-view';
+import { coverRow } from './protection/protection-view';
 
 const check = (topic: Check['topic'], state: Check['state'], reason: Check['reason'], extra: Partial<Check> = {}): Check => ({ topic, state, reason, value: null, target: null, name: null, readyFrom: null, ...extra });
 const cover = (extra: Partial<Cover> = {}): Cover => ({ kind: 'Liability', state: 'Unknown', stated: false, seen: null, perYear: null, ...extra });
@@ -22,34 +23,22 @@ describe('Fahrplan', () => {
 
   it('stellt den wichtigsten Schritt nach vorn und alle Fragen dahinter', async () => {
     const view: AdviceView['checkup'] = { checks: [check('Standing', 'Good', 'Fine', { value: 9000 }), check('Goals', 'Open', 'NoGoals'), check('Safety', 'Urgent', 'NoCushion')], next: ['Safety', 'Goals'] };
-    expect(rowsOf(view)).toMatchObject({ good: 1, next: [{ topic: 'Safety', view: 'reihenfolge' }, { topic: 'Goals', view: 'ziele' }] });
-    expect(rowOf(check('Safety', 'Urgent', 'DearDebt', { name: 'Ratenkredit' }))).toMatchObject({ question: 'Was kosten meine Schulden?', view: 'absichern' });
+    expect(rowsOf(view)).toMatchObject({ good: 1, next: [{ topic: 'Safety', query: { ansicht: 'ziele' } }, { topic: 'Goals', query: { ansicht: 'ziele' } }] });
+    expect(rowOf(check('Safety', 'Urgent', 'DearDebt', { name: 'Ratenkredit' }))).toMatchObject({ question: 'Was kosten meine Schulden?', path: '/finanzplan', query: { ansicht: 'ziele' } });
     const fixture = setup(Checkup).create();
     fixture.componentRef.setInput('view', view);
     await fixture.whenStable();
     expect(text(fixture, 'checkup-next')).toContain('Reicht meine Reserve?');
     expect(text(fixture, 'checkup-count')).toContain('1 von 3 in Ordnung');
     expect(text(fixture, 'check-Standing')).toContain('9.000 €');
+    // Was jemand besitzt, steht schon unter „Vermögen“ und wird hier nicht wiederholt.
+    expect(el(fixture, 'check-Standing')!.querySelector('a')!.getAttribute('href')).toBe('/cockpit');
     // Der Stand ist ein Wort. „Ansehen“ steht nur auf dem Knopf, sonst hieße beides gleich.
     expect(text(fixture, 'check-Standing')).toContain('In Ordnung');
     expect(rowOf(check('Surplus', 'Watch', 'LowRate')).word).toBe('Ausbaufähig');
     fixture.componentRef.setInput('view', { checks: [view.checks[0]], next: [] });
     await fixture.whenStable();
     expect(el(fixture, 'checkup-done')).not.toBeNull();
-  });
-});
-
-describe('Vermögensbilanz', () => {
-  const view: BalanceView = { cash: 5000, invested: 15000, tied: 0, debts: 40000, net: -20000, kinds: [{ kind: 'Cash', value: 5000 }, { kind: 'Crypto', value: 15000 }], unpriced: ['Beispiel AG'] };
-  it('zeigt Besitz und Schulden im selben Maßstab und verschweigt nichts', async () => {
-    const fixture = setup(BalanceSheet).create();
-    fixture.componentRef.setInput('view', view);
-    await fixture.whenStable();
-    expect(text(fixture, 'balance-net')).toBe('−20.000 €');
-    expect(el(fixture, 'balance-tied')).toBeNull();
-    expect((fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.bar .owed')!.style.width).toBe('100%');
-    expect(text(fixture, 'balance-kinds')).toContain('75 %');
-    expect(text(fixture, 'balance-unpriced')).toContain('Beispiel AG');
   });
 });
 
@@ -74,18 +63,27 @@ describe('Versicherungen und Schulden', () => {
     expect([spanText(1), spanText(12), spanText(26), spanText(30, true), spanText(13, true)]).toEqual(['1 Monat', '1 Jahr', '2 Jahre und 2 Monate', '2 Jahren und 6 Monaten', '1 Jahr und 1 Monat']);
   });
 
-  it('nimmt eine Angabe an und wieder zurück und rechnet das Tilgen vor', async () => {
+  it('nimmt eine Angabe an und wieder zurück', async () => {
     const fixture = setup(Protection).create();
-    const view: ProtectionView = { covers: [cover({ state: 'Has', stated: true })], small: [{ name: 'Handyschutz', perYear: 48 }], perYear: 48, debts: [debt('Ratenkredit', 5000, 9, 150)] };
+    const view: ProtectionView = { covers: [cover({ state: 'Has', stated: true })], small: [{ name: 'Handyschutz', perYear: 48 }], perYear: 48, debts: [] };
     const answers: unknown[] = [];
     fixture.componentInstance.answered.subscribe((a) => answers.push(a));
     fixture.componentRef.setInput('view', view);
-    fixture.componentRef.setInput('free', 400);
     await fixture.whenStable();
     // Noch einmal auf die eigene Angabe: Sie gilt nicht mehr.
     el(fixture, 'cover-yes')!.click();
     expect(answers).toEqual([{ kind: 'Liability', has: null }]);
+  });
+
+  it('rechnet das Tilgen vor und zeigt ohne Kredit nichts', async () => {
+    const fixture = setup(Debts).create();
+    fixture.componentRef.setInput('debts', [debt('Ratenkredit', 5000, 9, 150)]);
+    fixture.componentRef.setInput('free', 400);
+    await fixture.whenStable();
     expect((el(fixture, 'debt-extra') as HTMLInputElement).value).toBe('200');
     expect(text(fixture, 'debt-result')).toMatch(/weniger Zinsen, und du bist .* früher schuldenfrei/);
+    fixture.componentRef.setInput('debts', []);
+    await fixture.whenStable();
+    expect(el(fixture, 'debts')).toBeNull();
   });
 });

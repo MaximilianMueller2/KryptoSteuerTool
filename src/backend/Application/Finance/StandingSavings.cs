@@ -21,7 +21,8 @@ public enum SavingPattern { Fixed, Share, Varying }
 /// <param name="AccountId">Zielkonto; <c>null</c>, wenn die App es nicht kennt.</param>
 /// <param name="Name">Empfänger laut Bank, für ein unbekanntes Konto.</param>
 /// <param name="Since">Erster Monat mit diesem Betrag.</param>
-/// <param name="Kept">Davon im Schnitt nicht wieder ausgegeben oder zurückgeholt; ohne Buchungen des Ziels gleich <paramref name="PerMonth"/>.</param>
+/// <param name="PerMonth">Was fest wiederkehrt, ohne <see cref="Extra"/>.</param>
+/// <param name="Kept">Was im Schnitt wirklich dort bleibt: Festes und Einzelnes abzüglich <see cref="Returned"/>.</param>
 /// <param name="BookedUntil">Bis wann es Buchungen des Zielkontos gibt; <c>null</c> ohne.</param>
 /// <param name="Use"><c>null</c>, solange die Buchungen des Ziels fehlen oder zu alt sind.</param>
 public sealed record StandingSaving(Guid? AccountId, string? Name, DateOnly Since, decimal PerMonth, decimal Kept, DateOnly? BookedUntil, SavingUse? Use)
@@ -30,7 +31,18 @@ public sealed record StandingSaving(Guid? AccountId, string? Name, DateOnly Sinc
     public Rhythm Rhythm { get; init; } = Rhythm.Monthly;
     /// <summary>Betrag je Mal; bei <see cref="SavingPattern.Share"/> der Anteil am Einkommen, bei <see cref="SavingPattern.Varying"/> der Schnitt.</summary>
     public decimal Each { get; init; } = PerMonth;
+    /// <summary>Im Schnitt je Monat zusätzlich überwiesen, in wechselnder Höhe.</summary>
+    public decimal Extra { get; init; }
+    /// <summary>Im Schnitt je Monat dort wieder ausgegeben oder zurückgeholt; 0, solange die Buchungen des Ziels fehlen.</summary>
+    public decimal Returned { get; init; }
+    /// <summary>Was als Sparziel taugt: das Feste, höchstens aber, was davon bleibt. Einzelnes obendrauf verpflichtet zu nichts.</summary>
+    public decimal Goal => Math.Min(PerMonth, Kept);
+    /// <summary>Die letzten Überweisungen, neueste zuerst: Aus ihnen ist der Betrag ermittelt.</summary>
+    public IReadOnlyList<SavingTransfer> Transfers { get; init; } = [];
 }
+
+/// <param name="Regular">Gehört zum festen Betrag.</param>
+public sealed record SavingTransfer(DateOnly Day, decimal Amount, bool Regular);
 
 /// <summary>Findet die letzte Höhe, auf der ein monatlicher Betrag geblieben ist, z. B. das Gehalt seit der letzten Erhöhung.</summary>
 internal static class Level
@@ -79,6 +91,9 @@ public static class StandingSavings
     private const decimal Least = 5m;
     /// <summary>Ohne festen Betrag braucht es mehr Monate, bis es eine Gewohnheit ist.</summary>
     private const int LeastShares = 4, VaryingMonths = 12;
+    /// <summary>Ein Dauerauftrag ist auf den Cent gleich; so viel Spielraum bleibt für Rundung.</summary>
+    private const decimal Exact = 0.01m;
+    private const int MostTransfers = 12;
 
     /// <returns>Größter Betrag zuerst.</returns>
     public static IReadOnlyList<StandingSaving> Of(SpendingView view, CashFlowInput input)
@@ -95,24 +110,69 @@ public static class StandingSavings
 
     private static StandingSaving? Habit(List<Payment> paid, List<DateOnly> months, SpendingView view, CashFlowInput input)
     {
-        var byMonth = paid.GroupBy(p => new DateOnly(p.Day.Year, p.Day.Month, 1)).ToDictionary(g => g.Key, g => -g.Sum(p => p.Amount));
-        var sums = months.Select(m => byMonth.GetValueOrDefault(m)).ToList();
-        if ((InBeat(paid, view.KnownUntil, true) ?? Monthly(sums, months) ?? InBeat(paid, view.KnownUntil, false) ?? ShareOf(sums, months, view) ?? Varying(sums, months)) is not { } found) return null;
-        var (account, since, perMonth) = (paid[0].Move?.Other, found.Since, found.PerMonth);
+        var found = Orders(paid, months, view.KnownUntil);
+        if (found is null && Single(paid, months, view.KnownUntil) is { } whole) found = new(whole, []);
+        if (found is null && (ShareOf(SumsOf(paid, months), months, view) ?? Varying(SumsOf(paid, months), months)) is { } loose) found = new(loose, []);
+        if (found is null) return null;
+        var (habit, extras) = found;
+        var (account, since, perMonth) = (paid[0].Move?.Other, habit.Since, habit.PerMonth);
         var bank = account is { } target && input.Banks.Contains(target);
         var booked = account is { } id ? bank ? view.KnownUntil : BookedUntil(id, input) : null;
         var use = booked is { } until && until.DayNumber - since.DayNumber >= LeastDays ? UseOf(account!.Value, paid, since, until, view, input) : null;
-        var kept = perMonth;
+        var returned = 0m;
         if (use is not null)
         {
             // Ein Haushaltskonto, von dem bezahlt wird, ist kein Sparen.
             if (bank && use.Spent > use.PaidIn / 2) return null;
             // Zurück aufs Hauptkonto zählt; eine Abhebung auf ein weiteres Sparkonto bleibt gespart.
-            var returned = view.Known.Where(k => k.Category == C.Saving && k.Payment.Amount > 0 && k.Payment.Move?.Other == account && k.Payment.Day >= since && k.Payment.Day <= use.Until).Sum(k => k.Payment.Amount);
-            kept = Math.Max(0m, kept - (Math.Max(0m, use.Spent) + returned) * DaysPerMonth / (use.Until.DayNumber - since.DayNumber + 1));
+            var back = view.Known.Where(k => k.Category == C.Saving && k.Payment.Amount > 0 && k.Payment.Move?.Other == account && k.Payment.Day >= since && k.Payment.Day <= use.Until).Sum(k => k.Payment.Amount);
+            returned = (Math.Max(0m, use.Spent) + back) * DaysPerMonth / (use.Until.DayNumber - since.DayNumber + 1);
         }
 
-        return new(account, account is null ? Merchants.ShopOf(paid[0])?.Name : null, since, perMonth, kept, booked, use) { Pattern = found.Pattern, Rhythm = found.Rhythm, Each = found.Each };
+        var span = months.Count(m => m >= since);
+        var extra = span == 0 ? 0m : -extras.Where(p => First(p.Day) is var m && m >= since && months.Contains(m)).Sum(p => p.Amount) / span;
+        return new(account, account is null ? Merchants.ShopOf(paid[0])?.Name : null, since, perMonth, Math.Max(0m, perMonth + extra - returned), booked, use)
+        {
+            Pattern = habit.Pattern, Rhythm = habit.Rhythm, Each = habit.Each, Extra = extra, Returned = returned,
+            Transfers = [.. paid.OrderByDescending(p => p.Day).ThenBy(p => p.Amount).Take(MostTransfers).Select(p => new SavingTransfer(p.Day, -p.Amount, habit.Pattern == SavingPattern.Fixed && !extras.Contains(p)))],
+        };
+    }
+
+    private sealed record Habitual(Found Found, IReadOnlyList<Payment> Extras);
+
+    private static List<decimal> SumsOf(IEnumerable<Payment> paid, List<DateOnly> months)
+    {
+        var byMonth = paid.GroupBy(p => First(p.Day)).ToDictionary(g => g.Key, g => -g.Sum(p => p.Amount));
+        return [.. months.Select(m => byMonth.GetValueOrDefault(m))];
+    }
+
+    private static Found? Single(List<Payment> paid, List<DateOnly> months, DateOnly knownUntil) => InBeat(paid, knownUntil, true) ?? Monthly(SumsOf(paid, months), months) ?? InBeat(paid, knownUntil, false);
+
+    /// <summary>Überweisungen, die mit genau demselben Betrag wiederkehren. Was in anderer Höhe dazukommt, macht sie nicht größer, sondern steht für sich.</summary>
+    /// <returns><c>null</c>, wenn das Feste nicht den größeren Teil ausmacht: Dann ist ein gleicher Betrag eher Zufall.</returns>
+    private static Habitual? Orders(List<Payment> paid, List<DateOnly> months, DateOnly knownUntil)
+    {
+        var (rest, orders, first) = (paid, new List<Found>(), new List<Payment>());
+        foreach (var amount in paid.GroupBy(p => -p.Amount).OrderByDescending(g => g.Key * g.Count()).ThenByDescending(g => g.Key).Select(g => g.Key))
+        {
+            var same = rest.Where(p => Math.Abs(-p.Amount - amount) <= Exact * amount).ToList();
+            // Ein zweiter Auftrag braucht einen Beleg mehr: Zweimal derselbe Betrag kommt auch zufällig vor.
+            if (same.Count < (orders.Count == 0 ? 2 : 3) || Single(same, months, knownUntil) is not { } order) continue;
+            orders.Add(order);
+            if (orders.Count == 1) first = same;
+            rest = [.. rest.Except(same)];
+        }
+
+        if (orders.Count == 0) return null;
+        // Kommt wiederholt etwas anderes statt des Festen, ist es kein Dauerauftrag, sondern etwa ein Anteil von jedem Lohn.
+        var (kept, others) = (SumsOf(first, months), SumsOf(paid.Except(first), months));
+        if (orders[0].Rhythm == Rhythm.Monthly && months.Where((m, i) => m >= orders[0].Since && kept[i] == 0m && others[i] >= orders[0].Each / 2).Count() > 1) return null;
+        // Mehrere Aufträge gelten zusammen erst, seit es alle gibt.
+        var since = orders.Max(o => o.Since);
+        decimal Sum(IEnumerable<Payment> of) => -of.Where(p => p.Day >= since).Sum(p => p.Amount);
+        if (Sum(rest) > Sum(paid) / 2) return null;
+        var largest = orders.MaxBy(o => o.PerMonth)!;
+        return new(orders.Count == 1 ? largest : new(SavingPattern.Fixed, Rhythm.Monthly, orders.Sum(o => o.PerMonth), orders.Sum(o => o.PerMonth), since), rest);
     }
 
     private sealed record Found(SavingPattern Pattern, Rhythm Rhythm, decimal Each, decimal PerMonth, DateOnly Since);

@@ -2,16 +2,14 @@ import { Component, computed, input, linkedSignal, output, signal } from '@angul
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
-import { SavingAgreement, SpendingMonth, SpendingView } from '../../../core/api/finance-api';
+import { SpendingMonth, SpendingView } from '../../../core/api/finance-api';
 import { BarPeriod, PeriodBars } from '../../../core/charts/period-bars/period-bars';
 import { formatDay, formatEur, formatEurShort } from '../../../core/charts/scales';
 import { entryId } from '../../../core/navigation/sub-page';
 import { isCovered, windowOf } from '../../wealth/cash-flow/flow-topics';
 import { noticeable } from '../budget/budget-view';
 import { Assignment, CategoryList } from '../category-list/category-list';
-import { SavingRate } from '../saving-rate/saving-rate';
-import { notesOf, percentOf, wordOf } from '../saving-rate/saving-view';
-import { SharesBar } from '../shares/shares';
+import { percentOf, readingOf, wordOf } from '../saving-rate/saving-view';
 import { shareText, sharesOf } from '../shares/shares-view';
 import { CategoryRow, isWhole, summaryOf, titleOf, totalOf } from '../spending-view';
 
@@ -24,15 +22,14 @@ const nameOf = (key: string) => long.format(dateOf(key));
 /** Ab diesem Betrag und Teil des Monats fragt die App nach einer Zahlung, die sie nicht zuordnen konnte. */
 const UNCLEAR_TIMES = 4, UNCLEAR_PART = 0.2;
 
-/** Das Jahr in Säulen, darunter der gewählte Monat mit Sparrate, Anteilen und Kategorien. */
-@Component({ selector: 'ks-spending', imports: [CategoryList, MatButtonModule, MatIconModule, PeriodBars, RouterLink, SavingRate, SharesBar], templateUrl: './spending.html', styleUrl: './spending.scss' })
+/** Das Jahr in Säulen, darunter der gewählte Monat und wofür das Geld war. */
+@Component({ selector: 'ks-spending', imports: [CategoryList, MatButtonModule, MatIconModule, PeriodBars, RouterLink], templateUrl: './spending.html', styleUrl: './spending.scss' })
 export class Spending {
   readonly view = input.required<SpendingView>();
   readonly busy = input(false);
   /** Monat, um den es laut Adresse geht (`2026-11`). */
   readonly wanted = input<string | null>(null);
   readonly assigned = output<Assignment>();
-  readonly agreed = output<SavingAgreement>();
 
   protected readonly series = [{ name: 'Ausgaben', color: 'var(--ks-c2)' }, { name: 'Voraussichtlich noch', color: 'repeating-linear-gradient(135deg, var(--ks-c2) 0 2px, transparent 2px 6px)' }];
   // Eigene Wahl; neue Daten setzen sie nie zurück. `undefined`: noch nichts gewählt, `null`: alle Monate.
@@ -91,9 +88,12 @@ export class Spending {
 
   protected readonly chosen = computed(() => (this.picked() ? this.windowMonths().filter((m) => keyOf(m) === this.picked()) : this.windowMonths()));
   protected readonly keys = computed(() => this.chosen().map(keyOf));
-  protected readonly saved = computed(() => this.chosen().filter((m) => this.view().saving?.months.some((s) => s.month === m.month)).reduce((s, m) => s + (m.saved ?? 0), 0));
-  /** Ohne Bezug zum gewählten Monat; sie gelten für den ganzen Weg. */
-  protected readonly notes = computed(() => (this.view().saving ? notesOf(this.view().saving!) : []));
+  /** Was vom Einkommen der gezeigten Monate nicht ausgegeben wurde; die Sparrate und das Ziel dazu stehen unter „Sparen und Ziele“. */
+  protected readonly left = computed(() => {
+    const r = this.view().saving && readingOf(this.view().saving!, this.keys());
+    if (!r) return null;
+    return { label: r.left < 0 ? 'Mehr als eingenommen' : r.running ? 'Bleibt voraussichtlich übrig' : 'Übrig geblieben', value: formatEur(Math.round(Math.abs(r.left))), rate: `${percentOf(Math.abs(r.rate))} vom Einkommen` };
+  });
   protected readonly shares = computed(() => sharesOf(this.view(), this.chosen()));
   protected readonly summary = computed(() => {
     const [s, shares] = [summaryOf(this.view(), this.chosen(), formatEur), this.shares()];

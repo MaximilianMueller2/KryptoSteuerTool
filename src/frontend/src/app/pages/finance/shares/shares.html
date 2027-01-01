@@ -1,9 +1,0 @@
-@let v = view();
-<h3>{{ v.ofIncome ? 'So verteilt sich dein Einkommen' : 'So verteilen sich deine Ausgaben' }}</h3>
-<div class="bar" role="img" [attr.aria-label]="label()" data-testid="shares-bar">@for (p of v.parts; track p.id) { <span [style.flex-grow]="p.value" [style.background]="p.color" [title]="p.label + ': ' + eur(p.value) + ', ' + shareText(p.share)"></span> }</div>
-<ul>
-  @for (p of v.parts; track p.id) { <li [attr.data-testid]="'share-' + p.id"><span class="dot" [style.background]="p.color"></span><span class="grow">{{ p.label }}</span><span class="muted num">{{ eur(p.value) }}</span><strong>{{ shareText(p.share) }}</strong></li> }
-</ul>
-@if (v.ofIncome && v.spent > 1) { <p class="small over" data-testid="shares-over">Ausgegeben wurden {{ shareText(v.spent) }} des Einkommens. Das ist mehr, als hereinkam.</p> }
-@else if (v.fromBefore >= 1) { <p class="small muted" data-testid="shares-before">{{ eur(v.fromBefore) }} des zur Seite Gelegten stammen aus früherem Guthaben: So viel ging mehr hinaus, als hereinkam.</p> }
-@if (v.months < chosen()) { <p class="small muted" data-testid="shares-months">Aus {{ v.months === 1 ? '1 vollen Monat' : v.months + ' vollen Monaten' }}; angebrochene zählen hier nicht mit.</p> }

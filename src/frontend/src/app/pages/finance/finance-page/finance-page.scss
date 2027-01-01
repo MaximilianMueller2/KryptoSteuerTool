@@ -1,0 +1,2 @@
+/* Ziele und die Reihenfolge dahin gehören zusammen und stehen deshalb nebeneinander. */
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(380px, 100%), 1fr)); gap: 0 16px; }

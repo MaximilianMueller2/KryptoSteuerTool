@@ -1,7 +1,7 @@
 @if (forecast(); as f) {
   @let t = total()!;
   <section class="panel" data-testid="saving-forecast">
-    <h2 i18n="@@savingForecast.title">Die nächsten Monate</h2>
+    <h3 i18n="@@savingForecast.title">So viel deines Einkommens bleibt voraussichtlich übrig</h3>
     <div class="hero" aria-live="polite">
       <p data-testid="rate-before"><span class="tag" i18n="@@savingForecast.before">Vorher</span><strong>{{ percentOf(t.before) }}</strong><span class="muted">{{ euros(t.left) }} im Jahr übrig</span></p>
       @if (better()) {
@@ -10,7 +10,6 @@
         <p class="gain" data-testid="rate-gain"><span><strong>+{{ euros(t.leftAfter - t.left) }}</strong>&ngsp;<span i18n="@@savingForecast.year">mehr im Jahr</span></span></p>
       }
     </div>
-    <p class="lead" i18n="@@savingForecast.lead">So viel deines Einkommens bleibt voraussichtlich übrig, geschätzt aus deinen bisherigen Einnahmen und Ausgaben.</p>
 
     <div class="spans" role="group" aria-label="Wie weit voraus?" i18n-aria-label="@@savingForecast.spans">@for (s of spans; track s) { <button type="button" [class.on]="ahead() === s" [attr.aria-pressed]="ahead() === s" (click)="ahead.set(s)" [attr.data-testid]="'ahead-' + s">{{ s }} Monate</button> }</div>
     <ks-group-bars [groups]="groups()" [series]="series" [selected]="shown()?.key ?? null" [limit]="agreed()" [divide]="divide()" [format]="axis" (picked)="pick($event)" />
@@ -29,7 +28,7 @@
     <details class="more" data-testid="forecast-how"><summary i18n="@@savingForecast.how">So gerechnet</summary>
       <div class="muted small">
         <p>Gelernt aus {{ f.basis }} vollen Monaten. „Vorher“ schreibt sie fort: übliches Einkommen, Verträge in dem Monat, in dem sie fällig werden, dein üblicher Alltag und ein gleichmäßiger Anteil für Seltenes wie Urlaub und Reparaturen.</p>
-        <p i18n="@@savingForecast.how1">„Nach Optimierungen“ zieht ab, was unten bei „Was bringt am meisten?“ angehakt ist, gleichmäßig auf alle Monate verteilt. Gewohnheiten zählen zur Hälfte, ein Abo ganz. Ob es so kommt, liegt an dir: Nimmst du dir dort etwas vor, misst die App nach, was es gebracht hat.</p>
+        <p i18n="@@savingForecast.how1">„Nach Optimierungen“ zieht ab, was darunter bei den Vorschlägen angehakt ist, gleichmäßig auf alle Monate verteilt. Gewohnheiten zählen zur Hälfte, ein Abo ganz. Ob es so kommt, liegt an dir: Nimmst du dir dort etwas vor, misst die App nach, was es gebracht hat.</p>
         <p>{{ f.checks ? 'Nachgerechnet mit dem, was damals bekannt war: In ' + f.checks.hits + ' von ' + f.checks.count + ' früheren Monaten lagen die Ausgaben in der vorhergesagten Spanne.' : 'Zum Nachrechnen früherer Vorhersagen reichen deine Monate noch nicht.' }}</p>
         <p i18n="@@savingForecast.how2">Künftige Gehaltserhöhungen, Weihnachtsgeld, neue Verträge und steigende Preise kennt die Rechnung nicht. Sie zeigt nur, was übrig bleibt. Was aus dem Geld wird, wenn du es anlegst, sagt sie nicht, denn das kann niemand vorhersagen.</p>
       </div>

@@ -32,18 +32,14 @@
         </form></li>
       }
       @for (p of parts(); track p.id) {
-        @if (p.id !== 'free') {
-          <li [attr.data-testid]="'budget-' + p.id"><span class="dot" [style.background]="p.color"></span><span class="grow"><span class="name">{{ p.label }}</span><span class="muted small">{{ p.note }}</span></span><strong>{{ euros(p.value) }}</strong></li>
-        } @else {
-          <li class="sum"><span class="dot" [style.background]="p.color"></span><span class="grow"><span class="name">{{ p.label }}</span>@if (v.saving > 0) { <span class="muted small" data-testid="saving">{{ euros(v.saving) }} davon sparst du im Schnitt schon oder legst sie an</span> }</span><strong>{{ euros(p.value) }}</strong></li>
-        }
+        <li [attr.data-testid]="'budget-' + p.id"><span class="dot" [style.background]="p.color"></span><span class="grow"><span class="name">{{ p.label }}</span><span class="muted small">{{ p.note }}</span></span><strong>{{ euros(p.value) }}</strong></li>
       }
     </ul>
     <details class="more" data-testid="budget-how"><summary i18n="@@budget.how">So gerechnet</summary>
       <div class="muted small">
         @if (v.from && v.to) { <p>Aus {{ v.months }} vollen Monaten, {{ monthOf(v.from) }} bis {{ monthOf(v.to) }}.</p> }
         <p i18n="@@budget.how1">Einkommen und Alltag sind die Mitte deiner Monate: Ein einzelner teurer Monat oder das Weihnachtsgeld verschiebt sie nicht. Beim Einkommen zählen die Monate seit der letzten Gehaltsänderung. Schwankt es, zum Beispiel bei Selbstständigen oder Saisonarbeit, gilt der Schnitt von bis zu zwölf Monaten. Lohn, der alle ein, zwei oder vier Wochen kommt, ist auf den Monat umgerechnet.</p>
-        <p i18n="@@budget.how2">Damit große Ausgaben trotzdem zählen, kommt ihr Schnitt als „Seltenes und Großes“ dazu. Kommt eine davon nie wieder, ordne sie unter „Wohin geht mein Geld?“ als „Umgebucht“ ein.</p>
+        <p i18n="@@budget.how2">Damit große Ausgaben trotzdem zählen, kommt ihr Schnitt als „Urlaub und Größeres“ dazu. Kommt eine davon nie wieder, ordne sie unter „Ausgaben“ als „Umgebucht“ ein.</p>
       </div>
     </details>
   </section>

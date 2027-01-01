@@ -1,34 +1,20 @@
 @if (review(); as r) {
   <section class="panel" data-testid="review">
     <div class="head">
-      <button matIconButton type="button" [disabled]="!older()" (click)="own.set(older())" aria-label="Ein Monat früher" i18n-aria-label="@@review.older" data-testid="review-older"><mat-icon>chevron_left</mat-icon></button>
       <h3 aria-live="polite" data-testid="review-month">{{ monthOf(r.month) }}</h3>
+      <button matIconButton type="button" [disabled]="!older()" (click)="own.set(older())" aria-label="Ein Monat früher" i18n-aria-label="@@review.older" data-testid="review-older"><mat-icon>chevron_left</mat-icon></button>
       <button matIconButton type="button" [disabled]="!newer()" (click)="own.set(newer())" aria-label="Ein Monat später" i18n-aria-label="@@review.newer" data-testid="review-newer"><mat-icon>chevron_right</mat-icon></button>
     </div>
-    <p class="figure" [class.short]="r.left < 0" data-testid="review-left"><strong>{{ eur(r.left < 0 ? -r.left : r.left) }}</strong>&ngsp;<span>{{ r.left < 0 ? 'mehr ausgegeben als eingenommen' : 'sind übrig geblieben' }}@if (r.usualLeft !== null) {, üblich sind {{ eur(r.usualLeft) }}}</span></p>
-    <dl>
-      @for (b of bars(); track b.name) { <div><dt>{{ b.name }}</dt><dd><span class="bar" aria-hidden="true"><span [style.width.%]="b.width" [style.background]="b.color"></span></span><strong>{{ eur(b.value) }}</strong></dd></div> }
+    <p class="headline" data-testid="review-headline">{{ headline()!.main }}@if (headline()!.why; as w) {&ngsp;<span class="muted">{{ w }}</span>}</p>
+    <dl class="figures" data-testid="review-figures">
+      @for (f of figures(); track f.id) {
+        <div [attr.data-testid]="'figure-' + f.id"><dt>{{ f.label }}</dt><dd><strong>{{ f.value }}</strong><span class="small" [class]="f.tone">{{ f.compare }}</span></dd></div>
+      }
     </dl>
-    @if (r.saved > 0) { <p data-testid="review-saved">{{ eur(r.saved) }} hast du gespart oder angelegt.</p> }
-
-    <h4 i18n="@@review.different">Was war anders?</h4>
-    @if (r.changes.length || r.contracts.length) {
-      <ul data-testid="review-changes">
-        @for (c of r.changes; track c.id) {
-          <li class="open"><details [attr.data-testid]="'change-' + c.id"><summary><mat-icon aria-hidden="true">{{ c.icon }}</mat-icon><span class="grow"><span>{{ c.label }}</span>@if (c.main?.merchant; as m) { <span class="muted small">vor allem {{ m }}, {{ eur(-c.main!.amount) }}</span> }</span><span class="change">{{ c.change > 0 ? eur(c.change) + ' mehr' : eur(-c.change) + ' weniger' }}</span><mat-icon class="arrow" aria-hidden="true">expand_more</mat-icon></summary>
-            <div class="inside small"><p>Üblich sind {{ eur(c.usual) }} im Monat, diesmal waren es {{ eur(c.usual + c.change) }}.</p>
-              @if (c.payments.length) { <ul>@for (p of c.payments.slice(0, 8); track p.id) { <li><span class="muted day">{{ p.day | date: 'dd.MM.' }}</span><span class="grow">{{ titleOf(p) }}</span><span class="change">{{ eur(-p.amount) }}</span></li> }</ul> }
-              @if (c.payments.length > 8) { <p class="muted">und {{ c.payments.length - 8 }} kleinere</p> }</div></details></li>
-        }
-        @for (n of r.contracts; track n.id) { <li><mat-icon aria-hidden="true">{{ n.icon }}</mat-icon><span class="grow">{{ n.text }}</span></li> }
-      </ul>
-    } @else { <p class="muted" data-testid="review-same">{{ r.usualLeft === null ? 'Zum Vergleichen braucht es drei volle Monate davor.' : 'Nichts Auffälliges, ein üblicher Monat.' }}</p> }
-
-    @if (r.largest.length) {
-      <h4 i18n="@@review.largest">Größte einzelne Ausgaben</h4>
-      <ul data-testid="review-largest">@for (p of r.largest; track p.id) { <li><span class="muted day">{{ p.day | date: 'dd.MM.' }}</span><span class="grow">{{ titleOf(p) }}</span><span class="change">{{ eur(-p.amount) }}</span></li> }</ul>
+    @if (bars().length > 1) {
+      <h4 i18n="@@review.byMonth">Übrig je Monat</h4>
+      <ks-period-bars [periods]="bars()" [series]="series" [selected]="r.month" [format]="axis" (picked)="own.set($event)" />
     }
-    <p class="small"><a routerLink="/finanzplan" [queryParams]="{ ansicht: 'ausgaben' }" data-testid="review-all" i18n="@@review.all">Alle Ausgaben ansehen</a></p>
     <details class="more"><summary i18n="@@review.how">So gerechnet</summary>
       <div class="muted small">
         <p i18n="@@review.how1">Der Rückblick zeigt nur Monate, die ganz bekannt sind. Umbuchungen auf eigene Konten und Eingezahltes bei Brokern zählen nicht als Ausgabe.</p>
@@ -36,4 +22,35 @@
       </div>
     </details>
   </section>
+
+  <div class="pair">
+    <section class="panel" data-testid="review-different">
+      <h3 i18n="@@review.different">Was war anders?</h3>
+      @if (r.changes.length) {
+        <ul data-testid="review-changes">
+          @for (c of changes(); track c.id) {
+            <li><details [attr.data-testid]="'change-' + c.id"><summary>
+              <span class="name">{{ c.label }}</span><span class="num">{{ c.text }}</span><mat-icon class="arrow" aria-hidden="true">expand_more</mat-icon>
+              <span class="track" aria-hidden="true"><span [class]="c.change > 0 ? 'more' : 'less'" [style.width.%]="c.width"></span></span>
+              @if (c.main?.merchant; as m) { <span class="muted small main">vor allem {{ m }}</span> }
+            </summary>
+            <div class="inside small"><p class="muted">Üblich {{ eur(c.usual) }}, diesmal {{ eur(c.usual + c.change) }}</p>
+              @if (c.payments.length) { <ul>@for (p of c.payments.slice(0, 8); track p.id) { <li class="line"><span class="muted day">{{ p.day | date: 'dd.MM.' }}</span><span class="grow">{{ titleOf(p) }}</span><span class="num">{{ eur(-p.amount) }}</span></li> }</ul> }
+              @if (c.payments.length > 8) { <p class="muted">und {{ c.payments.length - 8 }} kleinere</p> }</div></details></li>
+          }
+        </ul>
+      } @else { <p class="muted" data-testid="review-same">{{ r.usualLeft === null ? 'Zum Vergleichen braucht es drei volle Monate davor.' : 'Nichts Auffälliges, ein üblicher Monat.' }}</p> }
+      @if (r.contracts.length) {
+        <h4 i18n="@@review.contracts">Verträge</h4>
+        <ul data-testid="review-contracts">@for (n of r.contracts; track n.id) { <li class="line"><span class="grow"><span>{{ n.name }}</span><span class="muted small">{{ n.what }}</span></span><span class="num">{{ n.value }}</span></li> }</ul>
+      }
+    </section>
+    <section class="panel" data-testid="review-biggest">
+      <h3 i18n="@@review.largest">Größte einzelne Ausgaben</h3>
+      @if (r.largest.length) {
+        <ul data-testid="review-largest">@for (p of r.largest; track p.id) { <li class="line"><span class="grow"><span>{{ titleOf(p) }}</span><span class="muted small">{{ p.day | date: 'dd.MM.' }}, {{ labelOf(p.category) }}</span></span><span class="num">{{ eur(-p.amount) }}</span></li> }</ul>
+      } @else { <p class="muted" i18n="@@review.onlyContracts">Außer deinen Verträgen war nichts dabei.</p> }
+      <a class="all" matButton routerLink="/finanzplan" [queryParams]="{ ansicht: 'ausgaben', eintrag: r.month.slice(0, 7) }" data-testid="review-all">Alle Ausgaben im {{ monthOf(r.month) }}</a>
+    </section>
+  </div>
 }

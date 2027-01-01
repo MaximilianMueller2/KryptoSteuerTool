@@ -12,6 +12,8 @@ export interface ReviewDone { span: ReviewSpan; done: boolean }
 @Component({ selector: 'ks-check-in', imports: [MatButtonModule, MatIconModule, RouterLink], templateUrl: './check-in.html', styleUrl: './check-in.scss' })
 export class CheckIn {
   readonly reviews = input.required<ReviewSlot[]>();
+  /** Ein Hinweis führt hierher; dann steht das Fällige offen. */
+  readonly wanted = input(false);
   readonly busy = input(false);
   readonly finished = output<ReviewDone>();
 
@@ -22,7 +24,7 @@ export class CheckIn {
   protected readonly anyNew = computed(() => this.worth().find((w) => w.caution)?.caution ?? null);
   /** Eigene Wahl; neue Daten klappen nichts auf oder zu. */
   private readonly own = signal<Partial<Record<ReviewSpan, boolean>>>({});
-  private readonly first = computed(() => this.reviews().find((r) => r.due)?.span ?? null);
+  private readonly first = computed(() => (this.wanted() ? this.reviews().find((r) => r.due)?.span : null) ?? null);
   protected readonly isOpen = (span: ReviewSpan): boolean => this.own()[span] ?? span === this.first();
 
   protected toggle(span: ReviewSpan, event: Event): void {
