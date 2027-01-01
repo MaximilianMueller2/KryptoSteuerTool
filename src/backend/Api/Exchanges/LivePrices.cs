@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using KryptoSteuer.Api.Licensing;
 using KryptoSteuer.Application;
 using KryptoSteuer.Application.Imports;
 
@@ -81,7 +82,7 @@ public static class LiveFeeds
                 var configured = sp.GetRequiredService<IConfiguration>()[$"Prices:{name}Url"];
                 client.BaseAddress = new Uri(string.IsNullOrWhiteSpace(configured) ? url : configured);
                 client.Timeout = TimeSpan.FromSeconds(8);
-            }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AutomaticDecompression = System.Net.DecompressionMethods.All });
+            }).AddLicenceGate(url).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AutomaticDecompression = System.Net.DecompressionMethods.All });
         return services;
     }
 }

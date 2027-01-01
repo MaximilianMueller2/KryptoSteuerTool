@@ -1,13 +1,15 @@
-using KryptoSteuer.Api.Ai;
 using KryptoSteuer.Api;
+using KryptoSteuer.Api.Ai;
 using KryptoSteuer.Api.Bitcoin;
-using KryptoSteuer.Api.Exchanges;
 using KryptoSteuer.Api.Endpoints;
+using KryptoSteuer.Api.Exchanges;
+using KryptoSteuer.Api.Licensing;
 using KryptoSteuer.Api.Market;
 using KryptoSteuer.Api.Security;
 using KryptoSteuer.Api.Social;
 using KryptoSteuer.Application;
 using KryptoSteuer.Application.Health;
+using KryptoSteuer.Application.Licensing;
 using KryptoSteuer.Importers;
 using KryptoSteuer.Infrastructure;
 using KryptoSteuer.Infrastructure.Persistence;
@@ -21,6 +23,7 @@ builder.Services.AddApplication();
 builder.Services.AddInfrastructure();
 builder.Services.AddImporters();
 builder.Services.AddExchanges(builder.Configuration);
+builder.Services.AddLicences();
 builder.Services.AddBitcoinSources();
 builder.Services.AddMarketSources();
 builder.Services.AddAi();
@@ -53,6 +56,12 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
             $"Datenbank auf {csb.Host}:{csb.Port} nicht erreichbar ({ex.Message}). " +
             "Lokal starten mit: docker compose up -d postgres (Docker muss laufen), dann die API neu starten.", ex);
     }
+}
+
+if (app.Services.GetRequiredService<LicencePolicy>() is { Use: not DataUse.Private } policy)
+{
+    await using var scope = app.Services.CreateAsyncScope();
+    await policy.EnsureNoOwnDataAsync(scope.ServiceProvider.GetRequiredService<AppDbContext>(), CancellationToken.None);
 }
 
 // Rückweg von der Bank (docker-compose.yml). Klappt es nicht, startet die App trotzdem: Die Adresse lässt sich dann einfügen.
@@ -114,6 +123,7 @@ app.MapForecastEndpoints();
 app.MapChartEndpoints();
 app.MapMarketEndpoints();
 app.MapFredEndpoints();
+app.MapLicenceEndpoints();
 app.MapAiEndpoints();
 app.MapRiskEndpoints();
 app.MapSocialEndpoints();

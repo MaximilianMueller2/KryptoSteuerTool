@@ -36,18 +36,14 @@
   </ol>
 </section>
 
+<ks-data-licences />
+
 <section class="panel" data-testid="about-more">
   <h2 i18n="@@about.more">Gut zu wissen</h2>
   <details class="more"><summary i18n="@@about.forecast">Wie verlässlich sind Prognosen?</summary>
     <p i18n="@@about.forecastText">Eine Prognose ist eine Rechnung aus früheren Kursen, kein Versprechen. Daneben steht immer, wie oft sie früher stimmte. Kurse können stark fallen, bis zum Totalverlust. In die Steuer geht davon nichts ein.</p></details>
   <details class="more"><summary i18n="@@about.ai">Wo arbeitet eine KI mit?</summary>
     <p i18n="@@about.aiText">Nur bei Kursprognosen, beim Black-Swan-Barometer und bei eigenen Finanzfragen, und nur, wenn du sie einrichtest. Was von ihr stammt, steht dabei. Eine KI kann sich irren und Dinge erfinden. Alles andere, auch die Steuer, rechnet die App mit festen Regeln.</p></details>
-  <details class="more" data-testid="about-sources"><summary i18n="@@about.sources">Woher kommen die Marktdaten?</summary>
-    <dl>
-      @for (s of sources; track s.title) { <dt>{{ s.title }}</dt><dd>{{ s.from }}</dd> }
-    </dl>
-    <p i18n="@@about.private">Mehrere Anbieter erlauben ihre Daten nur für dich selbst: nicht gewerblich nutzen, nicht veröffentlichen oder weitergeben. Alle Angaben sind ohne Gewähr und können verspätet oder falsch sein.</p>
-    <p class="muted small" lang="en">This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.</p></details>
   <details class="more"><summary i18n="@@about.brands">Wem gehören Namen, Logos und Fotos?</summary>
     <p i18n="@@about.brandsText">Namen und Logos gehören den jeweiligen Anbietern und dienen nur zum Erkennen. Keiner davon steht hinter dieser App. Urheber und Lizenz der Fotos stehen direkt am Bild.</p>
     <p><a href="/logos/LICENSE.txt" target="_blank" i18n="@@about.logos">Lizenzen der Logos</a></p></details>

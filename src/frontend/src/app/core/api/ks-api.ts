@@ -7,7 +7,7 @@ import {
   AccountLedgerStatus,
   BatchCommitResult,
   BatchFileResult,
-  ApiProviderKey, BankMove, BankReturn, BankStart, BankStatus, ScalableStatus, WalletStatus,
+  ApiProviderKey, BankMove, BankReturn, BankStart, BankStatus, LicenceView, ScalableStatus, WalletStatus,
   Balances,
   Connections,
   SyncRunView,
@@ -204,6 +204,11 @@ export class KsApi {
 
   confirmBank(accountId: string, address: string): Observable<BankStatus> {
     return this.http.post<BankStatus>(`/api/accounts/${accountId}/bank/confirm`, { address });
+  }
+
+  /** Was jede Datenquelle erlaubt. */
+  licences(): Observable<LicenceView> {
+    return this.http.get<LicenceView>('/api/licences');
   }
 
   cancelBank(accountId: string): Observable<void> {
