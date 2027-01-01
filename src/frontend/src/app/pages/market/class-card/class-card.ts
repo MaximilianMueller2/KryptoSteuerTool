@@ -27,6 +27,9 @@ export class ClassCard {
   readonly kind = input.required<NavClass>();
   readonly worlds = input.required<MarketWorld[]>();
 
+  /** Die Daten sind noch unterwegs; „fehlen“ hieße, es kommt nichts mehr. */
+  readonly loading = input(false);
+
   /** Jede Karte merkt sich selbst, ob sie Linie oder Kerzen zeigt. */
   protected readonly card = computed(() => `class-${this.kind().id}`);
   private readonly own = computed(() => this.kind().worlds.flatMap((id) => this.worlds().find((w) => w.id === id) ?? []));

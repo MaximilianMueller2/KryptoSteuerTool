@@ -46,7 +46,8 @@ describe('Wo liegt mein Geld?', () => {
     expect(step({ platform: 'ING', type: 'Broker' })).toBeNull();
     expect(step({ platform: 'ScalableCapital', type: 'Broker' }, old)).toBe('upload');
     expect(step({ source: 'CashLive', atUtc: NOW, platform: 'TradeRepublic', type: 'Broker' }, old, [connection({ provider: 'bank', bookings: false, live: false })])).toBe('upload');
-    expect(step({ lastBookingUtc: null })).toBe('start');
+    expect(step({ lastBookingUtc: null })).toBe('connect');
+    expect(step({ platform: 'ING', type: 'Broker', lastBookingUtc: null })).toBe('upload');
     expect(step({ platform: 'Ledger', type: 'Wallet' })).toBe('connect');
     expect(step({ platform: 'Ledger', type: 'Wallet' }, [], [connection({ provider: 'wallet', bookings: false, live: false })])).toBeNull();
     const cardano = of(view([position({ name: 'Cardano', symbol: 'ADA' })], [place({ source: 'Bookings', atUtc: null, platform: 'Ledger', type: 'Wallet' })]));
@@ -77,7 +78,7 @@ describe('Wo liegt mein Geld?', () => {
     expect(text(fixture, 'place-Börse')).toMatch(/Börse ?live ?600 € ?100 %/);
     expect(el(fixture, 'place-account')!.getAttribute('href')).toBe('/konten?konto=a');
     expect(text(fixture, 'places-empty')).toContain('1 Konto ohne Bestand');
-    expect(text(fixture, 'places-empty')).toContain('Buchungen holen');
+    expect(text(fixture, 'places-empty')).toContain('Verbinden');
     expect(text(fixture, 'places-live')).toContain('100 % davon');
   });
 });

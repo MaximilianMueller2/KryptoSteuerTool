@@ -1,6 +1,6 @@
 <header class="page-head">
   <div class="title"><h1 data-testid="title">{{ title() }}</h1><ks-page-info [views]="true">{{ tab().about }}</ks-page-info></div>
-  @if (!editing()) {
+  @if (!editing() && !(view() && empty())) {
     <button matButton="tonal" (click)="add()" data-testid="add"><mat-icon>add</mat-icon><ng-container i18n="@@wealth.add">Besitz eintragen</ng-container></button>
   }
 </header>
@@ -49,16 +49,16 @@
       }
       @default {
         <ks-wealth-summary id="gesamt" [view]="v" [history]="history()" />
-        @for (h of v.cashHints; track h.accountId) {
-          <div class="banner info" data-testid="cash-hint">
-            <mat-icon>info</mat-icon>
-            <span class="grow"><ng-container i18n="@@wealth.cashHint">Guthaben auf dem Verrechnungskonto fehlt, der Export enthält es nicht vollständig:</ng-container>&ngsp;<strong>{{ h.account }}</strong></span>
-            <button matButton (click)="add(h)" i18n="@@wealth.cashAdd">Betrag eintragen</button>
-          </div>
+        @if (v.cashHints.length) {
+          <section class="panel cash" data-testid="cash-hint">
+            <h2 i18n="@@wealth.cashTitle">Hier fehlt noch das Guthaben</h2>
+            <p class="muted" i18n="@@wealth.cashHint">In der Datei des Brokers stehen nur Käufe und Verkäufe, nicht das freie Geld auf dem Verrechnungskonto. Es ist oben deshalb nicht mitgezählt.</p>
+            <ul>@for (h of v.cashHints; track h.accountId) { <li><strong>{{ h.account }}</strong><button matButton type="button" (click)="add(h)" [attr.aria-label]="'Guthaben bei ' + h.account + ' eintragen'" i18n="@@wealth.cashAdd">Betrag eintragen</button></li> }</ul>
+          </section>
         }
         <ks-wealth-places id="orte" [view]="v" (reviewed)="edit($event)" />
+        <ks-wealth-reach id="reicht" [view]="v" [history]="history()" />
         <ks-wealth-pie id="anteile" [view]="v" />
-        <ks-wealth-equivalent id="gegenwert" [view]="v" [history]="history()" />
       }
     }
     <p class="page-note" i18n="@@wealth.note">Richtwerte zu den laufenden Kursen von Bitvavo, Binance, Bitget, Bybit und OKX, sonst von CoinGecko; Edelmetalle zu den Terminkontrakten bei OKX. Für die Steuer verwendet die App diese Werte nicht.</p>

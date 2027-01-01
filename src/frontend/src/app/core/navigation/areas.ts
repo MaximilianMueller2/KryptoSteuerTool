@@ -41,13 +41,14 @@ export const NAV_AREAS: NavArea[] = [
     ],
     sections: [
       { fragment: 'orte', label: 'Wo liegt mein Geld?', id: 'places', icon: 'pin_drop', about: 'Welches Konto hält wie viel, und wie aktuell ist es?' },
+      { fragment: 'reicht', label: 'Wie lange reicht dein Geld?', id: 'reach', icon: 'hourglass_empty', about: 'Wie lange könnte ich davon leben, ohne Einkommen?' },
       { fragment: 'anteile', label: 'Anteile', id: 'shares', icon: 'donut_small', about: 'Was macht wie viel davon aus?' },
       { fragment: 'futures', label: 'Offene Futures', id: 'futures', icon: 'speed', about: 'Wie viel steckt gerade in Futures, und wie steht es?' },
       { fragment: 'geldfluss', label: 'Geldfluss', id: 'cash-flow', icon: 'swap_vert', about: 'Was kommt rein, was geht raus?' },
     ],
   },
   {
-    id: 'plan', group: 'own', label: 'Finanzplan', icon: 'account_balance_wallet', purpose: 'Wohin dein Geld geht und was du daraus machen kannst', paths: ['finanzplan'],
+    id: 'plan', group: 'own', label: 'Finanzplan', icon: 'checklist', purpose: 'Wohin dein Geld geht und was du daraus machen kannst', paths: ['finanzplan'],
     tabs: [
       { path: '/finanzplan', view: 'ueberblick', parts: ['bilanz', 'absichern'], label: 'Dein Stand', title: 'Finanzplan', id: 'now', icon: 'route', about: 'Wo stehe ich, und was ist der nächste Schritt?' },
       { path: '/finanzplan', view: 'ausgaben', parts: ['ungeklaert', 'regelmaessig'], label: 'Ausgaben', id: 'spending', icon: 'receipt', about: 'Wohin geht mein Geld, und was läuft regelmäßig?' },

@@ -1,6 +1,6 @@
 <article [attr.data-testid]="'class-card-' + kind().id">
   <h2><a [routerLink]="pages()[0].link">{{ kind().label }}</a>@if (verdict(); as v) { <span class="word" [class]="v.tone"><mat-icon aria-hidden="true">{{ v.icon }}</mat-icon>{{ v.word }}</span> }</h2>
-  @if (verdict(); as v) { <ks-tone-scale [position]="v.position" [average]="true" [label]="kind().label + ': ' + v.word" /> } @else { <p class="muted small" i18n="@@class.missing">Dazu fehlen gerade Daten.</p> }
+  @if (verdict(); as v) { <ks-tone-scale [position]="v.position" [average]="true" [label]="kind().label + ': ' + v.word" /> } @else { <p class="muted small">{{ loading() ? 'Wird geladen …' : 'Dazu fehlen gerade Daten.' }}</p> }
   @if (lead(); as l) {
     <div class="lead">
       <div class="name"><span>{{ l.name }}</span><ks-chart-style [card]="card()" /></div>

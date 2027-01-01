@@ -364,8 +364,8 @@ Eine Seite für alles, was jemand besitzt oder schuldet. Der Bestand kommt aus d
 
 - **Gesamtwert, Anteile, Verlauf.** Alles, was jemand besitzt, mit laufenden Kursen und den Haltefristen je Position.
   Cockpit (`/cockpit`, `Application/Wealth`, `/api/wealth`) ist umgesetzt; siehe `docs/10-cockpit.md`. Reine Anzeige, geht nie in die Steuer ein. Bestand (`StockBook`) und Verlauf (`WealthHistoryBuilder`, `DailyCoinPrices`) kommen aus den Buchungen, nicht aus den Lots der Steuer. Das Kreisdiagramm der Anteile je Position ist `wealth-pie`. „Dein Bestand heute“ mit Haltefristen (`holdings-table`, `#bestand`) steht hier statt bei „Konten“ (ausdrücklicher Wunsch). Offen: automatische Kurse für Wertpapiere (keine freie amtliche Quelle).
-- **Größenordnung.** Zeigt das Vermögen als schlichten Balken zwischen bekannten Preisen in Deutschland.
-  Größenordnung (#127, neu gestaltet mit #163; `wealth-equivalent`, `equivalents.ts`, `pick-equivalent.ts`) ist umgesetzt; siehe `docs/10-cockpit.md`. Sachlich, ohne Fotos, Luxusgüter und Weiterblättern (ausdrücklicher Wunsch). Nur Frontend, keine KI, keine eigene Summe. Die Auswahl wechselt erst 10 % hinter der Grenze; der Browser merkt sich nie, was gezeigt wurde. Jeder Preis braucht Quelle und Stand. Nie eine Kaufempfehlung und kein Spiel daraus machen.
+- **Wie lange reicht dein Geld?** Misst das Vermögen an den eigenen Ausgaben statt an Preisen von Dingen.
+  Reichweite (#191, ersetzt „Größenordnung“; `wealth-reach`, `reach-view.ts`) ist umgesetzt; siehe `docs/10-cockpit.md`. Jeder soll seine Summe einordnen können (ausdrücklicher Wunsch), aber nie wieder mit Dingen zum Kaufen: Das wirkte verspielt. Nur heutige Werte und Ausgaben, immer abgerundet, nie mit angenommener Rendite, kein Zielwert, kein Urteil. Immobilien zählen nicht mit, stehen aber da. Nur Frontend, keine KI.
 - **Wo liegt mein Geld?** Zeigt je Konto, wie viel dort liegt und wie aktuell die Angabe ist.
   „Wo liegt mein Geld?“ (Etappe A; `wealth-places`, `WealthPlace`, `AccountStanding`, `SyncRun`, `IConnectionStore`, `sync-runs`) ist umgesetzt; siehe `docs/10-cockpit.md` und `docs/04-importe.md`. Je Konto genau eine Quelle: abgerufen, letzter bestätigter Stand, Buchungen, eigener Eintrag; nie zwei zusammen. „Live“ nur bis 15 Minuten.
 - **Richtig zählen.** Regeln, damit „heute“, offene Futures und doppelt gelieferte Buchungen stimmen.
@@ -523,7 +523,6 @@ Was fehlt oder nur eingeschränkt geprüft ist. Wer hier weiterbaut, streicht de
 | Rückrechnung der Chartmuster und Einzelaktien | `tools/ChartStudy` (ohne Zusatz, `-- maerkte`, `-- aktien`) | jährlich und nach jeder Änderung an den Regeln |
 | Bedingungen der Datenquellen | `DataLicences`, `docs/32-konformitaet.md`, Abschnitt 5 | jährlich und vor jeder neuen Quelle |
 | Markenliste des Finanzplans | `scripts/marken-erzeugen.mjs`, `brands.txt`, `brands-world.txt` | jährlich |
-| Preise unter „Größenordnung“ | `equivalents.ts` | jährlich |
 | Modellname und Bedingungen von Gemini, Preis je Beitrag bei X | `GeminiAnalyst`, `ai-consent`, `PostUsd`, `docs/13-ki-analyse.md` | jährlich |
 
 ## 13. Wo steht was

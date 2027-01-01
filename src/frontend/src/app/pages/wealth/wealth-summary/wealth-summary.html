@@ -3,12 +3,14 @@
     <span class="label" i18n="@@wealth.total">Dein Vermögen</span>
     <strong class="total" data-testid="total">{{ known() ? eur(view().totalEur) : '–' }}</strong>
     @if (live()) { <ks-live-badge [atUtc]="view().atUtc" /> }
+    @if (withoutValue().length > 0) {
+      <span class="muted small missing" data-testid="without-value"><mat-icon>info</mat-icon><span><ng-container i18n="@@wealth.without">Ohne bekannten Wert, nicht mitgezählt:</ng-container>&ngsp;{{ withoutValue().join(', ') }}</span></span>
+    }
+  </div>
+  <div>
     @if (changes().length > 0) {
       <table data-testid="changes"><tbody>@for (c of changes(); track c.label) { <tr><th scope="row">{{ c.label }}</th><td [class]="c.tone">{{ c.text }}</td><td class="muted">{{ c.percent }}</td></tr> }</tbody></table>
       <span class="muted small" i18n="@@wealth.changeNote">Gewinn oder Verlust ohne Ein- und Auszahlungen, „heute“ ab 0 Uhr</span>
-    }
-    @if (withoutValue().length > 0) {
-      <span class="muted small missing" data-testid="without-value"><mat-icon>info</mat-icon><span><ng-container i18n="@@wealth.without">Ohne bekannten Wert, nicht mitgezählt:</ng-container>&ngsp;{{ withoutValue().join(', ') }}</span></span>
     }
   </div>
   <ul data-testid="shares">

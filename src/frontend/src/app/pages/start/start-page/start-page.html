@@ -45,7 +45,7 @@
   <section class="group">
     <header><h2 i18n="@@start.market">Markt</h2><ks-page-info><ng-container i18n="@@start.marketText">Zum Nachschauen, für alle gleich. Hat nichts mit deinen Zahlen zu tun.</ng-container></ks-page-info></header>
     <div class="grid">
-      <ks-market-tile [worlds]="worlds()?.worlds ?? []" />
+      <ks-market-tile [worlds]="worlds()?.worlds ?? []" [loading]="!!worlds()?.refreshing" />
       <ks-news-tile />
     </div>
   </section>

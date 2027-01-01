@@ -17,6 +17,8 @@ import { Tile } from '../tile/tile';
 @Component({ selector: 'ks-market-tile', imports: [MarketWords, RouterLink, Tile], templateUrl: './market-tile.html', styleUrl: './market-tile.scss' })
 export class MarketTile {
   readonly worlds = input<MarketWorld[]>([]);
+  /** Noch unterwegs; „keine Daten“ hieße, es kommt nichts mehr. */
+  readonly loading = input(false);
   private readonly price = remembered<BitcoinPrice>('btc-price');
   private readonly forecast = remembered<ForecastView>('btc-forecast');
 
@@ -38,7 +40,7 @@ export class MarketTile {
   });
   protected readonly marks = computed(() => this.worlds().map((w) => {
     const v = w.score === null ? null : verdict(w.score);
-    return { ...worldDef(w.id), word: v?.word ?? 'keine Daten', css: v?.tone === 'good' || v?.tone === 'bad' ? v.tone : '' };
+    return { ...worldDef(w.id), word: v?.word ?? (this.loading() ? 'wird geladen' : 'keine Daten'), css: v?.tone === 'good' || v?.tone === 'bad' ? v.tone : '' };
   }));
 
   constructor() {

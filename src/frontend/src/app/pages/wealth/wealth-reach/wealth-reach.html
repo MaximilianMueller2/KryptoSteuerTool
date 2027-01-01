@@ -1,0 +1,36 @@
+@if (visible()) {
+  <section class="panel" aria-labelledby="reicht-titel" data-testid="reach">
+    <div class="head"><h2 id="reicht-titel" i18n="@@reach.title">Wie lange reicht dein Geld?</h2>
+      <ks-page-info i18n="@@reach.about">Eine Summe allein sagt wenig. Hier steht sie neben deinem eigenen Leben: So lange könntest du davon deine üblichen Ausgaben bezahlen, wenn kein Euro mehr hereinkäme. Gerechnet mit den Werten und Ausgaben von heute, ohne Erträge, steigende Preise und Steuern auf Verkäufe.</ks-page-info></div>
+    @if (loading() && !costs()) { <mat-progress-bar mode="indeterminate" /> }
+    @if (reach(); as r) {
+      <p class="answer"><strong data-testid="reach-duration">{{ duration(r.months) }}</strong>&ngsp;<span class="muted" i18n="@@reach.basis">bei {{ eur(costs()!) }} Ausgaben im Monat und ohne neues Einkommen</span></p>
+      <div class="line" aria-hidden="true">
+        <div class="bar">@for (p of r.parts; track p.id) { <span [style.width.%]="p.width" [style.background]="p.color"></span> }</div>
+        <div class="ticks"><span class="start" i18n="@@reach.today">Heute</span>@for (t of r.ticks; track t.at) { <span [style.left.%]="t.at" [class.end]="$last">{{ t.label }}</span> }</div>
+      </div>
+      <ul class="parts">
+        @for (p of r.parts; track p.id) {
+          <li data-testid="reach-part"><span class="dot" aria-hidden="true" [style.background]="p.color"></span>
+            <span class="name">{{ p.label }}<span class="muted">{{ p.note }}</span></span>
+            <span class="eur">{{ eur(p.eur) }}<span class="muted">{{ $first ? 'reicht ' : 'damit ' }}{{ p.until }}</span></span></li>
+        }
+      </ul>
+      @if (before(); as b) { <p data-testid="reach-before" i18n="@@reach.before">Vor einem Jahr, mit denselben Ausgaben gerechnet: {{ duration(b) }}.</p> }
+      @if (r.tied.length || r.debts) {
+        <p class="muted" data-testid="reach-without">
+          @if (r.tied.length) { <ng-container i18n="@@reach.tied">Nicht mitgezählt, weil es sich nicht schnell zu Geld machen lässt:</ng-container>&ngsp;@for (t of r.tied; track t.label) {{{ $first ? '' : ', ' }}{{ t.label }} ({{ eur(t.eur) }})}. }
+          @if (r.debts) { <ng-container i18n="@@reach.debts">Schulden von {{ eur(r.debts) }} sind nicht abgezogen.</ng-container> @if (measured()) { <ng-container i18n="@@reach.rates">Die Raten stecken schon in deinen Ausgaben.</ng-container> } }
+        </p>
+      }
+    }
+    @if (!loading() && measured() === null) {
+      <div class="ask">
+        <mat-form-field subscriptSizing="dynamic"><mat-label i18n="@@reach.costs">Deine Ausgaben im Monat, ungefähr</mat-label>
+          <input matInput inputmode="decimal" [ngModel]="stated()" (ngModelChange)="stated.set($event)" placeholder="z. B. 1.800" data-testid="reach-costs" /><span matTextSuffix>€</span>
+          @if (bad()) { <mat-hint class="bad" i18n="@@reach.bad">Bitte eine Zahl eingeben, z. B. 1.800.</mat-hint> }</mat-form-field>
+        <p class="muted"><ng-container i18n="@@reach.byBank">Mit Miete, Einkäufen und Verträgen. Genauer misst es die App aus deinem Bankkonto.</ng-container>&ngsp;<a routerLink="/konten" [queryParams]="{ art: 'bank' }" i18n="@@reach.bank">Bank verbinden</a></p>
+      </div>
+    }
+  </section>
+}

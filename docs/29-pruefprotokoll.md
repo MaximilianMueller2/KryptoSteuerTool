@@ -8,6 +8,14 @@ So sieht ein Eintrag aus: Datum, Aufgabe mit Nummer, Zahl der Tests je Suite, Li
 
 ## Einträge
 
+### 02.01.2027: „Wie lange reicht dein Geld?“ und der erste Besuch (#191)
+
+- **Anlass:** Ausdrücklicher Wunsch: Der Größenvergleich soll einen Grund haben, da zu sein, und für jeden ernst wirken. Dazu ein Durchgang als jemand, der die App zum ersten Mal öffnet.
+- **Gebaut:** `wealth-reach` statt `wealth-equivalent`. Erster Schritt vorn auf der leeren Seite „Konten“, kein „Weiter“ im leeren Finanzplan, „wird geladen“ statt „keine Daten“, ein Hinweis für alle fehlenden Guthaben, gleiche Knöpfe in „Wo liegt mein Geld?“ und „Konten“, eigenes Zeichen für den Finanzplan, Anteile über die ganze Breite.
+- **Geprüft:** alle Frontend-Tests, Lint, Build. Im Browser leer und mit erfundenen Konten auf 1440, 1200, 900, 390 und 320 px, hell und dunkel. Am Backend wurde nichts geändert.
+- **Gefunden:** Ein Test las das Schritt-Fenster manchmal, bevor der Inhalt gezeichnet war. Er wartet jetzt darauf.
+- **Grenze:** Ob Menschen ohne Vorwissen sich zurechtfinden, hat niemand außerhalb des Projekts ausprobiert.
+
 ### 01.01.2027: Finanzplan auf Anhieb verständlich, Jahresrückblick (#190)
 
 - **Anlass:** Ausdrücklicher Wunsch: Man soll sofort wissen, was welche Zahl bedeutet, was „Optimierung“ meint und wie man mit dem Plan arbeitet, und man braucht die früheren Jahre.

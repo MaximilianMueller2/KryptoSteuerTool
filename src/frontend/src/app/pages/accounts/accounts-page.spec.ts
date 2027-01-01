@@ -48,6 +48,16 @@ describe('AccountsPage', () => {
     expect(inWindow('way-api')).not.toBeNull();
   });
 
+  it('nennt ohne Konto zuerst den ersten Schritt', async () => {
+    const { http, create } = setup(AccountsPage);
+    const fixture = create();
+    http.expectOne('/api/accounts').flush([]);
+    await fixture.whenStable();
+    expect(text(fixture, 'first-account')).toContain('Wo liegt dein Geld?');
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('[data-testid="add-account"]')).toHaveLength(1);
+    expect(el(fixture, 'first-account')!.compareDocumentPosition(el(fixture, 'upload-card')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('führt über das Menü zu Datei, Angaben und Hilfe', async () => {
     const { http, create } = setup(AccountsPage);
     const fixture = create();

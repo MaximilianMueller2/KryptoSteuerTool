@@ -22,11 +22,11 @@ import { DepotLens } from '../depot-lens/depot-lens';
 import { HoldingsTable } from '../holdings-table/holdings-table';
 import { OpenFutures } from '../open-futures/open-futures';
 import { PossessionForm } from '../possession-form/possession-form';
-import { WealthEquivalent } from '../wealth-equivalent/wealth-equivalent';
 import { WealthGroup } from '../wealth-group/wealth-group';
 import { WealthHistory } from '../wealth-history/wealth-history';
 import { WealthPlaces } from '../wealth-places/wealth-places';
 import { WealthPie } from '../wealth-pie/wealth-pie';
+import { WealthReach } from '../wealth-reach/wealth-reach';
 import { WealthSummary } from '../wealth-summary/wealth-summary';
 import { coinsOf, dayIn, dayWatch, pricesOf, withLive } from '../wealth-classes';
 import { PageInfo } from '../../../core/navigation/page-info/page-info';
@@ -40,7 +40,7 @@ interface Editing { id: string | null; value: Partial<PossessionValue> }
 /** Cockpit: alle Besitztümer mit aktuellem Wert, Aufteilung und Verlauf. */
 @Component({
   selector: 'ks-wealth-page',
-  imports: [PageInfo, Alert, RouterLink, CashFlow, DepotLens, HoldingsTable, MatButtonModule, MatIconModule, MatProgressBarModule, NextPage, OpenFutures, PossessionForm, StaleNotice, WealthEquivalent, WealthGroup, WealthHistory, WealthPie, WealthPlaces, WealthSummary],
+  imports: [PageInfo, Alert, RouterLink, CashFlow, DepotLens, HoldingsTable, MatButtonModule, MatIconModule, MatProgressBarModule, NextPage, OpenFutures, PossessionForm, StaleNotice, WealthGroup, WealthHistory, WealthPie, WealthPlaces, WealthReach, WealthSummary],
   templateUrl: './wealth-page.html',
   styleUrl: './wealth-page.scss',
 })

@@ -270,7 +270,7 @@ Die Seite zeigt dein gesamtes Vermögen auf vier Seiten: **Gesamtwert** (wie vie
 Die Kurse deiner Coins laufen mit („Live“). Sind die Kursquellen gestört, gilt der letzte bekannte Kurs mit seinem Datum. Fonds auf einen Coin folgen geschätzt dessen Kurs. Bei anderen Wertpapieren gilt der Kurs von Scalable, wenn du es verbunden hast, sonst der deines letzten Kaufs oder Verkaufs; über den Stift trägst du den heutigen ein. Der Verlauf reicht bis zu deiner ersten Buchung zurück: Die Linie „Wert“ zeigt, was du hattest, „Eingezahlt“ dein eigenes Geld, dazwischen liegt der Gewinn oder Verlust. Beim ersten Mal lädt die App dafür frühere Kurse, das kann eine Minute dauern. Mit der Steuer hat das
 Vermögen nichts zu tun. Einzelheiten: `docs/10-cockpit.md`.
 
-**Größenordnung:** Unter **Gesamtwert** ganz unten steht dein Vermögen neben bekannten Preisen in Deutschland, zum Beispiel einem Neuwagen oder einer Eigentumswohnung. „Woher kommen die Preise?“ nennt Quellen und Stand. Magst du die Karte nicht, blende sie aus; der Browser merkt sich das.
+**Wie lange reicht dein Geld?** (unter **Gesamtwert**) misst dein Vermögen an deinem eigenen Leben: So lange könntest du davon deine üblichen Ausgaben bezahlen, ohne dass Neues hereinkommt. Darunter steht, was sofort da ist und was du erst verkaufen müsstest. Deine Ausgaben kennt die App vom Bankkonto; ohne trägst du sie ungefähr ein.
 
 **Gold, Kredite und Schätzwerte:** Gold, Silber, Platin und Palladium trägst du am besten nach Gewicht ein, dann folgt der Wert dem Kurs. Barren haben meist den Feingehalt 999,9, Schmuck einen Stempel wie 585. Gibst du bei einem Kredit Rate und Zins an, sinkt die Restschuld jeden Monat von selbst, und du siehst, wann er voraussichtlich abbezahlt ist.
 Bei allem anderen fragt die App nach einer Weile, ob der Wert noch stimmt; „Stimmt noch“ genügt.
@@ -280,7 +280,7 @@ Tippst du auf eine Säule, stehen oben die Zahlen dieses Monats. Überweisungen 
 
 **Rendite:** Beim Verlauf steht neben dem Gewinn die Rendite in Prozent. Sie berücksichtigt, wann du wie viel eingezahlt hast. Ab einem Jahr nennt die App den Schnitt je Jahr; was das für den ganzen Zeitraum heißt, steht unter „So gerechnet“.
 
-**Wo liegt mein Geld?** zeigt jedes Konto mit Wert, Anteil und Stand. Ein grüner Punkt heißt: Das Konto hält sich selbst aktuell. Ist eine Börse gestört, gilt ihr letzter bekannter Stand mit Uhrzeit. Kannst du etwas verbessern, steht der Knopf dafür daneben, zum Beispiel „Live verbinden“. Antippen zeigt, was dort liegt.
+**Wo liegt mein Geld?** zeigt jedes Konto mit Wert, Anteil und Stand. Ein grüner Punkt heißt: Das Konto hält sich selbst aktuell. Ist eine Börse gestört, gilt ihr letzter bekannter Stand mit Uhrzeit. Kannst du etwas verbessern, steht der Knopf dafür daneben, zum Beispiel „Verbinden“. Antippen zeigt, was dort liegt.
 
 **Was steckt wirklich in deinem Depot?** zerlegt deine Fonds in ihre Firmen und zählt sie mit deinen Aktien zusammen. Du siehst die größten Firmen (antippen zeigt, über welche Fonds du sie hältst), Länder und Branchen mit einem Strich für den Weltmarkt und Fonds, die sich stark überschneiden. „Nicht mitgezählt“ nennt, was sich nicht zerlegen lässt, zum Beispiel Gold.
 

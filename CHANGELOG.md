@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Wie lange reicht dein Geld?** Unter „Vermögen“ steht statt des Vergleichs mit Autos und Wohnungen jetzt, wie lange du von deinem Geld leben könntest, gemessen an deinen eigenen Ausgaben.
+- **Leichter anfangen:** Ohne Konto zeigt jede Seite genau den ersten Schritt. „Wo liegt mein Geld?“ und „Konten“ haben dieselben Knöpfe, und fehlendes Guthaben beim Broker steht in einem Hinweis statt in mehreren.
 - **Finanzplan, den man sofort versteht:** Oben steht, was dir im Monat bleibt, darunter in drei Schritten, wie du mit dem Plan arbeitest: ansehen, ändern, nachsehen. Statt „Optimierungen“ heißt es „Mit den Vorschlägen“, und die Beträge stehen in Euro statt nur in Prozent.
 - **Wie war das Jahr?** Der Rückblick fasst jetzt auch jedes Jahr zusammen: eingenommen, ausgegeben, übrig, wofür, und was anders war als im Jahr davor.
 - **Alles Schritt für Schritt, überall gleich:** Auch die Zugänge für KI, US-Notenbank, Börsenaufsicht und X, „Krypto prüfen“ und die Steuererklärung nutzen jetzt denselben Aufbau: oben der Fortschritt, eine Frage, unten links „Zurück“, rechts „Weiter“. Ob die KI auch bei deinen eigenen Finanzen helfen darf, ist eine eigene Frage am Ende.
