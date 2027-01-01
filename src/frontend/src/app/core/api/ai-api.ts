@@ -31,7 +31,7 @@ export interface AiZone { low: number; high: number; reason: string }
 export type AiTopic =
   | 'policy' | 'data' | 'liquidity' | 'budget' | 'etf' | 'derivatives' | 'regulation' | 'geopolitics' | 'companies' | 'technology' | 'systemic' | 'sentiment'
   | 'earnings' | 'valuation' | 'trade' | 'politics' | 'currency' | 'flows'
-  | 'supply' | 'inventories' | 'china' | 'weather' | 'shipping' | 'dollar' | 'centralbanks' | 'speculators'
+  | 'supply' | 'costs' | 'curve' | 'inventories' | 'china' | 'weather' | 'shipping' | 'dollar' | 'centralbanks' | 'speculators'
   | 'results' | 'estimates' | 'customers' | 'industry' | 'position' | 'state' | 'capital' | 'management';
 /** `unknown`: nichts Belegtes gefunden. `term`: wirkt Wochen oder Monate. */
 export interface AiFactor { topic: AiTopic; effect: 'good' | 'neutral' | 'bad' | 'unknown'; term: 'short' | 'long'; text: string; url: string | null }

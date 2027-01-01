@@ -5,7 +5,7 @@ Welche Faktoren bewegen Aktien, Fonds und traditionelle Märkte, was davon macht
 ## Das Ergebnis in vier Sätzen
 
 1. Die Faktoren sind sinnvoll, um zu **verstehen**, was gerade geschieht. Fast alle zeigt die App schon, nur an anderer Stelle als in der Prognose.
-2. Als **Vorhersage** taugen sie nicht: Keiner von 33 hätte die Kursspannen in beiden Hälften der Geschichte spürbar genauer gemacht, wenn es um ein Jahr geht. Gemischt war es nicht besser.
+2. Als **Vorhersage** taugen sie kaum: Keiner der 33 vom 30.12.2026 hätte die Kursspannen in beiden Hälften der Geschichte spürbar genauer gemacht, wenn es um ein Jahr geht. Gemischt war es nicht besser. Einzige Ausnahme seit dem 01.01.2027: die Öllager bei Öl (eigener Abschnitt unten).
 3. Die vorgeschlagenen Gewichte sind nur **zum Teil prüfbar**. Der Makro-Teil von 60/25/15 machte Prognosen für drei und sechs Monate ungenauer; 70/20/10 änderte fast nichts. Deshalb haben die Faktoren in der Mitte der Spannen das Gewicht 0, und die Seite zeigt das samt Messwert.
 4. Bei **Einzelaktien** kommt der größte Teil der Bewegung von der Firma selbst. Deshalb zeigt der Aktien-Check diesen Anteil, und eine KI kann auf Wunsch nachsehen, was dahintersteckt.
 
@@ -120,6 +120,83 @@ Die Faktoren einer Mischung ergeben zusammen einen Punktestand mit drei Zuständ
 - Wie stark eine Aktie mit dem Markt geht (Beta), blieb zwischen erster und zweiter Hälfte stabil (Korrelation 0,91).
 - **Zinsen, Dollar, Öl:** verglichen wurde das Drittel der Tage mit dem stärksten Anstieg mit dem Drittel mit dem stärksten Rückgang. Einen klaren Unterschied gab es bei Zinsen für 5, bei Öl für 9 und beim Dollar für 18 der 67 Aktien. Die Wirkung der Zinsen war nicht beständig (Korrelation der beiden Hälften −0,21). Deshalb stehen sie nicht einzeln auf der Seite.
 
+## Rohstoffe: Lager, Kosten, Terminkurve, Wetter (01.01.2027)
+
+Abgleich mit der zweiten Liste des Nutzers, die nur Rohstoffe betrifft. Ergebnis: **Ein Faktor zählt neu, die Öllager bei Öl, zur Hälfte.** Alles andere half nicht verlässlich, steckt schon in der Rechnung oder hat keine laufende freie Quelle.
+
+### Abgleich
+
+| Punkt der Liste | in der App | gemessen, Ergebnis |
+|---|---|---|
+| Lagerbestände gegen fünf Jahre, Öl | Marktlage, **Kursprognose** | ja, **zählt** |
+| Lagerbestände, Gas | Marktlage | ja, half mit den Tageskursen der App nur im späteren Zeitraum |
+| Reichweite in Tagen, Cushing, Förderung, Raffinerien | geprüft | ja, half nicht |
+| Lager der Metallbörsen (LME, COMEX, SHFE) | KI | keine freie Geschichte |
+| Vorrat zu Verbrauch bei Ernten (USDA) | Marktlage | ja, half nicht |
+| Förderkosten als Preisboden (AISC, Breakeven) | KI | keine freie Reihe; ersatzweise Preis gegen zehn Jahre: half, misst aber fast dasselbe wie der 200-Week MA, der schon zählt |
+| Investitionen, lange Zyklen | KI | nein; zu wenige Zyklen seit 1960 |
+| Bohrtürme (Rig Count) | geprüft | half zweimal, vor allem bei Gas; die EIA liefert seit Februar 2026 keine neuen Werte |
+| Quoten der OPEC+, Engpässe auf Seewegen | Termine, KI | nein, Ereignisse statt Zahlenreihe |
+| Industrie in China, PMI | Marktlage, KI | Frühindikator der OECD: half nicht |
+| Energiewende, Stromnetze, Rechenzentren | KI | nein, keine Reihe mit Geschichte |
+| Energie- und Düngerkosten | KI | ja, half nicht. Kohle bei Aluminium sah gut aus, aber nur bei einer bestimmten Grenze |
+| Realzins, Dollar, Zentralbanken | Marktlage, KI | Zins und Dollar: half nicht; Käufe der Zentralbanken haben keine freie Reihe |
+| El Niño, La Niña | KI | ja, half nicht, auch nicht je Ernte |
+| Dürre, Frost, Exportverbote | KI | nein, Ereignisse |
+| Terminkurve (Contango, Backwardation) | Hinweis zu Fonds, KI | half zweimal bei Öl und Gas; die freien Terminpreise der EIA enden am 05.04.2024 |
+| Jahreszeit | Indikatoren | ja, half nicht |
+| COT Report, extreme Wetten | Marktlage, Indikatoren | ja, half nicht |
+| die vier Schritte zusammen | – | ja, half nicht |
+
+### Messwerte
+
+Rechnung wie oben, mit 13 Rohstoffen der Weltbank in Dollar. Geteilt in der Mitte des jeweils eigenen Zeitraums, weil viele Reihen erst in den Achtzigern beginnen. Erste Hälfte / zweite Hälfte, unter 1 ist besser.
+
+| Faktor | Werte | 6 Monate | 1 Jahr | 2 Jahre |
+|---|---|---|---|---|
+| Bohrtürme, Veränderung in zwölf Monaten | Öl, Gas | 0,993 / 0,989 | 0,968 / 0,976 | 0,991 / 0,961 |
+| Terminkurve | Öl, Gas | 0,991 / 0,981 | 0,981 / 0,964 | 0,983 / 0,953 |
+| Reichweite der Lager | Öl | | 1,011 / 0,973 | |
+| Lager in Cushing | Öl | | 0,998 / 1,025 | |
+| Auslastung der Raffinerien | Öl | | 0,998 / 0,996 | |
+| Förderung der USA | Öl | | 1,025 / 0,997 | |
+| Vorrat zu Verbrauch | Ernten | | 1,011 / 0,997 | |
+| Preis gegen zehn Jahre | ohne Edelmetalle | | 0,992 / 0,992 | |
+| Frühindikator China | Metalle, Öl | | 1,011 / 1,000 | |
+| Energiepreis | Metalle | | 1,017 / 1,006 | |
+| Energiepreis | Ernten | | 1,012 / 1,005 | |
+| Dünger | Ernten | | 1,018 / 1,001 | |
+| Kohle, Grenzen −10 / +20 % | Aluminium | 0,966 / 0,999 | 0,946 / 0,965 | 1,044 / 0,968 |
+| Kohle, Grenzen −5 / +30 % | Aluminium | 1,005 / 0,998 | 1,014 / 0,971 | 1,046 / 0,969 |
+| Kupfer als Zeichen der Industrie | Silber, Platin | | 1,013 / 1,003 | |
+| El Niño und La Niña (ONI, ±0,5) | Ernten | 1,003 / 1,006 | 1,001 / 1,002 | 1,022 / 0,999 |
+| | nur Weizen, Mais, Soja | 0,989 / 1,008 | 0,985 / 0,996 | 1,063 / 0,996 |
+| COT, äußerste 10 % | alle mit Daten | | 1,000 / 0,999 | |
+| Jahreszeit | alle | | 1,001 / 1,000 | |
+| vier Schritte zusammen | alle | 1,003 / 1,000 | 1,005 / 1,000 | 1,010 / 0,999 |
+
+Der Frühindikator der OECD für die USA half bei Kupfer und Aluminium auf sechs Monate (0,991 und 0,982). Er zählt trotzdem nicht: Die OECD rechnet frühere Werte laufend neu, man hätte damals andere gesehen. Dasselbe gilt schwächer für den ONI.
+
+### Öllager: was zählt und wie (`StockSigns`, `StockEffects`)
+
+Rohöl, Diesel und Benzin in den USA zusammen (Benzin ab 1995), verglichen mit derselben Woche der fünf Vorjahre, bekannt sechs Tage nach dem Stichtag. Ab 5 % darüber gelten die Lager als voll, ab 5 % darunter als knapp.
+
+Gemessen mit der **Rechnung der App** (`AssetOutlook.Backtest`, Tageskurse Brent):
+
+| | 6 Monate | 1 Jahr | 2 Jahre |
+|---|---|---|---|
+| in Euro, Hälften bis und ab 2016 | 0,978 / 0,965 | 0,957 / 0,957 | 0,918 / 0,942 |
+| in Dollar, Hälften bis und ab 2010 | 0,991 / 0,963 | 0,982 / 0,961 | 0,961 / 0,941 |
+| zufällig verschobene Reihen waren so gut (Euro / Dollar) | 0 % / 1,7 % | 0 % / 0,3 % | 0 % / 0 % |
+
+- **Richtung:** anders, als man es oft liest. Nach vollen Lagern stieg der Preis eher, nach knappen und üblichen weniger. Die naheliegende Erklärung: Knappheit ist dann schon bezahlt. Belegt ist nur das Muster, nicht der Grund. Gelernte Verschiebung auf sechs Monate, logarithmisch: +0,10 bei vollen (zuletzt Anfang 2021), −0,06 bei üblichen (Ende 2026), −0,04 bei knappen Lagern (August 2026).
+- **Gelernt** wird aus den Monatspreisen von Öl und Gas zusammen. Nur mit den Tageskursen in Euro seit 1999 half es auf ein Jahr in der ersten Hälfte nicht (1,014 und 0,985), weil es zu wenige frühere Fälle gab.
+- **Nicht** für Gas (ein Jahr: 1,010 und 0,982), nicht unter sechs Monaten und nicht über zwei Jahren.
+- **Andere Grenzen** ergaben für Öl auf ein und zwei Jahre dasselbe Bild (3 und 8 % statt 5 %). Auf sechs Monate half 8 % in Dollar nur im späteren Zeitraum.
+- **Vorsicht:** Geprüft wurden rund 40 Faktoren und Abwandlungen; dass einer davon zufällig gut aussieht, ist nicht ausgeschlossen. Auch die Beschränkung auf Öl und auf sechs Monate bis zwei Jahre kam erst nach der Messung. Deshalb zählt der Faktor nur zur Hälfte, und die Seite nennt seine Wirkung.
+
+Ist der Stand älter als 45 Tage, wirkt er nicht mehr. Die Prognosen für ein Jahr und länger bleiben bei Öl gesperrt, weil ihre Spannen früher zu selten trafen; sichtbar wirkt der Faktor heute auf sechs Monate.
+
 ## Was die App zeigt
 
 - **Kursprognose, „Was steckt in der Prognose?“** (`market/factor-map`, Zahlen in `factor-table.ts`): Einleitung in zwei Sätzen, darunter aufklappbar jeder Faktor mit beiden Messwerten, dazu, was die KI nachsieht und wofür eine Quelle fehlt.
@@ -132,7 +209,7 @@ Rechenweg von `StockForces`: Bewegungen zwischen aufeinanderfolgenden US-Handels
 ## Regeln zum Weiterbauen
 
 - Kein Faktor kommt mit einem Gewicht in die Prognose, der nicht in beiden Hälften hilft. Das gilt auch, wenn er einleuchtet.
-- Ändert sich die Rechnung der Kursprognose, alles hier neu messen und `factor-table.ts` anpassen. Ein Test hält fest, dass bisher kein Faktor zweimal half; der Satz auf der Seite beruht darauf.
+- Ändert sich die Rechnung der Kursprognose, alles hier neu messen und `factor-table.ts` anpassen. Tests halten fest, wie viele Faktoren geprüft sind, wie viele zweimal halfen und dass jeder davon sagt, was daraus wurde; die Sätze auf der Seite beruhen darauf.
 - Reihen von FRED nur auszählen, nie zum Lernen eines Modells nutzen ([32](32-konformitaet.md)).
 
 ## Grenzen

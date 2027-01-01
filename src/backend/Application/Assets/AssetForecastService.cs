@@ -56,18 +56,25 @@ public sealed class AssetForecastService(IServiceScopeFactory scopes, AssetForec
             Asset[] assets = [.. AssetCatalog.All.Where(a => a.Class == kind)];
             var store = scope.ServiceProvider.GetRequiredService<IMarketSeriesStore>();
             var (series, currency) = await AssetPoints.LoadAsync(store, assets, CancellationToken.None);
-            cache.Known[kind] = Calculate(kind, assets, series, currency, store.Unchanged());
+            var stocks = new Dictionary<string, IReadOnlyList<SeriesPoint>>();
+            if (kind == AssetClass.Commodities)
+            {
+                await store.PreloadAsync(StockSigns.Series, CancellationToken.None);
+                foreach (var id in StockSigns.Series) stocks[id] = await store.LoadAsync(id, CancellationToken.None);
+            }
+
+            cache.Known[kind] = Calculate(kind, assets, series, StockEffects.Of(stocks), currency, store.Unchanged());
         });
         // Fehlten eben noch Kurse, lohnt das Warten; sonst nur, wenn die Rechnung ohnehin gleich fertig ist.
         await SingleRun.WithinAsync(run, known is null || known.Board.Missing.Count > 0 ? FirstPatience : Patience, cancellationToken);
         return cache.Known.GetValueOrDefault(kind) ?? throw new TimeoutException("Die Prognose wird noch gerechnet.");
     }
 
-    private static AssetForecastCache.Result Calculate(AssetClass kind, Asset[] assets, IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>> series, string currency, Func<bool> current)
+    private static AssetForecastCache.Result Calculate(AssetClass kind, Asset[] assets, IReadOnlyDictionary<string, IReadOnlyList<SeriesPoint>> series, StockEffects? stocks, string currency, Func<bool> current)
     {
         // Tageskurse und Monatsmittel schwanken verschieden und werden deshalb nie gemeinsam gerechnet.
         var forecasts = assets.GroupBy(a => a.Monthly)
-            .SelectMany(g => AssetOutlook.Calculate([.. g.Select(a => new OutlookMarket(a.Id, series[a.Id], a.Extra))], kind == AssetClass.Stocks ? OutlookRules.Stocks : g.Key ? OutlookRules.MonthlyCommodities : OutlookRules.Commodities)).ToDictionary(f => f.Key, f => f.Value);
+            .SelectMany(g => AssetOutlook.Calculate([.. g.Select(a => new OutlookMarket(a.Id, series[a.Id], a.Extra, a.Id == "oil" ? stocks : null))], kind == AssetClass.Stocks ? OutlookRules.Stocks : g.Key ? OutlookRules.MonthlyCommodities : OutlookRules.Commodities)).ToDictionary(f => f.Key, f => f.Value);
         Asset[] known = [.. assets.Where(a => forecasts.ContainsKey(a.Id))];
         return new(
             current,

@@ -503,6 +503,7 @@ public static class MarketSourceExtensions
         services.AddScoped<IMarketSource>(sp => new FuturesPositions(Client(sp, "market-cftc")));
         services.AddScoped<IMarketSource>(sp => new OecdCountries(Client(sp, "market-oecd")));
         services.AddScoped<IMarketSource>(sp => new EnergyStocks(Client(sp, "market-eia")));
+        services.AddScoped<IMarketSource>(sp => new GasStorage(Client(sp, "market-eia")));
         services.AddScoped<IMarketSource>(sp => new CropReserves(Client(sp, "market-usda")));
         services.AddScoped<IMarketSource>(sp => new GeopoliticalRisk(Client(sp, "market-gpr")));
         services.AddScoped<IMarketSource>(sp => new ExcessBondPremium(Client(sp, "market-fed")));

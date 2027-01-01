@@ -8,6 +8,15 @@ So sieht ein Eintrag aus: Datum, Aufgabe mit Nummer, Zahl der Tests je Suite, Li
 
 ## Einträge
 
+### 01.01.2027: Rohstoff-Prognose mit der Liste des Nutzers abgeglichen (#182)
+
+- **Anlass:** eine Liste, was den Preis von Rohstoffen bestimmt: Lager, Förderkosten, Terminkurve, Wetter, Dollar, Spekulanten und ein Vorgehen in vier Schritten.
+- **Gemessen:** rund 20 neue Faktoren samt Abwandlungen an 13 Rohstoffen seit 1960, einzeln und als vier Schritte zusammen. Aufgenommen ist nur der Stand der Öllager bei Öl, zur Hälfte, für sechs Monate bis zwei Jahre. Nachgerechnet mit der Rechnung der App in Euro und Dollar und mit je 300 zufällig verschobenen Reihen; alle Werte in `docs/38-faktoren.md`.
+- **Gebaut:** `StockSigns`, `StockEffects`, Quellen für Diesel, Benzin und Gasspeicher, Anzeige unter „Einflüsse“, größere Liste der geprüften Faktoren, zwei neue Themen für die KI.
+- **Geprüft:** neue Tests für Jahreszeit, Tag der Veröffentlichung, Lernen ohne Blick in die Zukunft und dass sich kein anderer Rohstoff ändert; alle Backend- und Frontend-Tests, Lint, Build. Mit echten Abrufen der EIA: Eine bestehende Datenbank holt die neuen Reihen vollständig nach. Im Browser Öl und Gas bei 1280 und 390 px, Handy auch dunkel.
+- **Beim Prüfen gefunden:** Der Test `Alle_Zeitebenen_teilen_sich_zwei_Abrufe…` schlug einmal fehl, als daneben eine Messung lief, und war in zwei weiteren Läufen grün. Er wartet höchstens fünf Sekunden auf einen Abruf im Hintergrund.
+- **Grenze:** FRED war in der Testumgebung nicht erreichbar; die Ölpreise kamen dort direkt von der EIA. Die neuen Themen der KI liefen nie mit einem echten Schlüssel. Bei so vielen geprüften Faktoren kann ein Treffer Zufall sein, deshalb zählt er nur zur Hälfte.
+
 ### 01.01.2027: Seitenköpfe und Karten geordnet (#181)
 
 - **Anlass:** Beschreibungen unter Überschriften und Angaben in Karten wirkten lose hingeschrieben, etwa im Finanzplan, auf der Markt-Karte und bei den Schlagzeilen.

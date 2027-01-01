@@ -75,6 +75,7 @@ Fehler der Spannen gegenüber der Rechnung ohne den Einfluss, erste Hälfte der 
 | Einfluss | Gruppe | 3 Monate | 1 Jahr | Ergebnis |
 |---|---|---|---|---|
 | 200-Week MA | Rohstoffe, Monatswerte | 0,994 / 0,999 | 0,974 / 0,983 | **zählt**, zur Hälfte |
+| Öllager der USA (Euro, geteilt bei 2016) | Öl | ohne Wirkung | 0,957 / 0,957 | **zählt**, zur Hälfte, sechs Monate bis zwei Jahre |
 | 200-Week MA | Aktienmärkte | 1,004 / 0,999 | 1,067 / 0,990 | half erst ab 2014, zählt nicht |
 | 200-Week MA | Rohstoffe, Tageskurse | 1,001 / 0,999 | 1,001 / 0,998 | ohne Wirkung |
 | Schnitt von zehn Jahren | Rohstoffe, Monatswerte | 0,995 / 0,992 | 0,995 / 0,952 | hilft, misst aber dasselbe wie der 200-Week MA |
@@ -86,7 +87,9 @@ Fehler der Spannen gegenüber der Rechnung ohne den Einfluss, erste Hälfte der 
 
 Der Zug zum 200-Week MA wird aus den damals bekannten Kursen geschätzt und nur zur Hälfte angesetzt, weil wenige unabhängige Fälle dahinterstehen.
 
-**Zinsen, Konjunktur, Kredit, Dollar, Rohstoffe, Politik und Bewertung** sind am 30.12.2026 geprüft (33 Faktoren, einzeln und gemischt): Keiner half in beiden Hälften, auch nicht mit Gewichten. Messwerte und Abgleich in [38](38-faktoren.md), auf der Seite unter „Alle geprüften Faktoren“. Noch nicht geprüft: Lagerbestände und Positionen der Händler.
+**Zinsen, Konjunktur, Kredit, Dollar, Rohstoffe, Politik und Bewertung** sind am 30.12.2026 geprüft (33 Faktoren, einzeln und gemischt): Keiner half in beiden Hälften, auch nicht mit Gewichten. Messwerte und Abgleich in [38](38-faktoren.md), auf der Seite unter „Alle geprüften Faktoren“.
+
+**Lager, Kosten, Terminkurve, Wetter und Wetten der Spekulanten** bei Rohstoffen sind am 01.01.2027 geprüft. Es zählt nur der Stand der **Öllager bei Öl** (`StockEffects`), zur Hälfte und nur für sechs Monate bis zwei Jahre; in der Tabelle steht er mit eigener Teilung der Jahre.
 
 Nach jeder Änderung an der Rechnung oder den Einflüssen: diese Tabellen neu messen und `factorsOf` in `outlook-readings.ts` anpassen.
 
