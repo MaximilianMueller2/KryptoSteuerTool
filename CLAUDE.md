@@ -270,6 +270,9 @@ Projektgerüst (P1, `docs/02-architektur.md`), Datenmodell (P2, `docs/03-datenmo
 - **Namen einmal deuten.** Finanzplan und Report rechnen Gleiches nicht mehrfach, der Speicher hält nur, was gebraucht wird.
   Sparsamer (#172; `Payment.Names`, `NameBook`, `Recurring.Group`, `IndicatorCache.Entry.Lines`) ist umgesetzt; siehe `docs/07-betrieb.md`. Name, Kennung und Laden einer Zahlung immer über `Merchants.NameOf(p)`, `KeyOf(p)` und `ShopOf(p)`; Gemerktes lebt nie länger als die Rechnung. Vor dem Messen zwei bis drei Durchläufe verwerfen.
 
+- **Neustart, Umsätze, Ruhe.** Ein Neustart rechnet nicht alles neu, und nach Gebrauch gibt die App Speicher zurück.
+  Sparsamer (#183; `ICalculationStore`, `OutlookHistory.InputsOf`, `BankMoveBundle`, `IdleTidy`) ist umgesetzt; siehe `docs/07-betrieb.md`. Gespeicherte Rechnungen nur aus öffentlichen Marktdaten und immer mit einer Kennung aller Angaben, leere Datenbank mitprüfen. Angaben der Umsätze bleiben nur verschlüsselt im Speicher; wer Umsätze änderbar macht, verwirft das Paket.
+
 - **Deine Daten.** Der Nutzer sieht, was gespeichert ist, nimmt alles mit, widerruft alle Zugänge oder löscht alles.
   Datenschutz (#145; `Application/Privacy`, `EfPersonalDataStore`, `PersonalTables`, `PrivacyService`, `/api/privacy`, `pages/privacy`, `/daten`) ist umgesetzt; siehe `docs/32-konformitaet.md`. Jede neue Tabelle in `PersonalTables` eintragen (Test), jeden neuen Dienst in `privacy-view.ts`. Schlüssel nie in den Export. `BankFetches` übersteht das Löschen, damit die Grenze der Banken gilt.
 - **Über die App.** Sagt, was die App leistet, was sie nicht ist und was Sache des Nutzers bleibt.

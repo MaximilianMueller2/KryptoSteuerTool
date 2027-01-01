@@ -1083,6 +1083,26 @@ namespace KryptoSteuer.Infrastructure.Persistence.Migrations
                     b.ToTable("SourceCheckpoints", (string)null);
                 });
 
+            modelBuilder.Entity("KryptoSteuer.Domain.Ledger.StoredCalculation", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Inputs")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Result")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Key");
+
+                    b.ToTable("Calculations", (string)null);
+                });
+
             modelBuilder.Entity("KryptoSteuer.Domain.Ledger.StoredFundReport", b =>
                 {
                     b.Property<string>("Fund")

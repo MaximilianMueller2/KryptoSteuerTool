@@ -13,7 +13,7 @@ using Microsoft.EntityFrameworkCore.Metadata;
 
 namespace KryptoSteuer.Infrastructure.Persistence;
 
-public sealed class EfPersonalDataStore(AppDbContext db, ISecretProtector secrets, SeriesCache series, QuoteCache quotes) : IPersonalDataStore
+public sealed class EfPersonalDataStore(AppDbContext db, ISecretProtector secrets, SeriesCache series, QuoteCache quotes, BankMoveBundle bundle) : IPersonalDataStore
 {
     private const string Prefix = "Encrypted";
     private const int FlushAt = 1 << 16;
@@ -104,6 +104,7 @@ public sealed class EfPersonalDataStore(AppDbContext db, ISecretProtector secret
             await transaction.CommitAsync(cancellationToken);
         }
 
+        bundle.Drop();
         foreach (var id in own) series.Drop(id);
         foreach (var prefix in PersonalTables.OwnSeries) quotes.Drop(prefix);
         db.ChangeTracker.Clear();
