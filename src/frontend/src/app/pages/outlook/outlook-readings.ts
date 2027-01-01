@@ -99,7 +99,9 @@ export const FUND_GAP: readonly string[] = ['Energie', 'Industriemetalle', 'Land
 
 /** Mögliche Einflüsse mit dem Ergebnis der Rückrechnung; Belege in docs/21-kursprognose.md. Nach jeder neuen Messung anpassen. */
 export interface TestedFactor { name: string; counts: boolean; about: string }
-export function factorsOf(kind: ClassId, monthly: boolean): TestedFactor[] {
+export const OIL_STOCKS = 'Öllager der USA';
+
+export function factorsOf(kind: ClassId, monthly: boolean, id = ''): TestedFactor[] {
   const swing = { name: 'Schwankung', counts: true, about: 'Unruhige Zeiten machen die nahen Spannen breiter, ruhige enger. Auf Jahre zählt die übliche.' };
   const no = (name: string, about: string): TestedFactor => ({ name, counts: false, about });
   const rest = [no('12-Month Momentum', 'Ob es im letzten Jahr aufwärts ging, machte die Prognose nicht in beiden Zeiträumen genauer.'), no('200-Day MA', 'Kurs über oder unter dem Schnitt von 200 Tagen: kein verlässlicher Gewinn.'), no('Drawdown', 'Abstand zum bisherigen Hoch: kein verlässlicher Gewinn.')];
@@ -113,5 +115,7 @@ export function factorsOf(kind: ClassId, monthly: boolean): TestedFactor[] {
     return [swing, { name: '200-Week MA', counts: true, about: 'Weit über diesem Schnitt fiel der Preis danach eher, weit darunter stieg er. Das half in beiden Zeiträumen; es zählt nur zur Hälfte, weil es wenige getrennte Fälle gibt.' },
       no('Schnitt von zehn Jahren', 'Half ähnlich, misst aber fast dasselbe und zählt deshalb nicht doppelt.'), no('Anstieg über Jahre', 'Ein gemeinsamer Anstieg der Rohstoffpreise ist nicht belegt; die Mitte bleibt nahe am heutigen Preis.'), ...rest];
   }
-  return [swing, no('200-Week MA', 'Half bei Metallen und Ernten, bei Gold, Silber, Öl und Gas aber nicht.'), no('Anstieg über Jahre', 'Ein gemeinsamer Anstieg ist nicht belegt; die Mitte bleibt nahe am heutigen Preis. Gold stieg zuletzt deutlich stärker.'), ...rest];
+  const stocks = id === 'oil' ? [{ name: OIL_STOCKS, counts: true, about: 'Waren die US-Lager für Rohöl, Diesel und Benzin mehr als 5 % voller als in der Jahreszeit üblich, stieg der Preis danach eher, sonst weniger. Knappheit steckt vermutlich schon im Preis. Das half in beiden Zeiträumen und zählt zur Hälfte, für sechs Monate bis zwei Jahre.' }]
+    : id === 'gas' ? [no('Gaslager', 'Volle oder knappe Speicher in den USA machten die Prognose nur im späteren Zeitraum genauer.')] : [];
+  return [swing, ...stocks, no('200-Week MA', 'Half bei Metallen und Ernten, bei Gold, Silber, Öl und Gas aber nicht.'), no('Anstieg über Jahre', 'Ein gemeinsamer Anstieg ist nicht belegt; die Mitte bleibt nahe am heutigen Preis. Gold stieg zuletzt deutlich stärker.'), ...rest];
 }

@@ -97,7 +97,7 @@ Jeder der 42 Aktienmärkte und 14 Rohstoffe wird einzeln geprüft (`AssetSubject
 
 | | Bitcoin | Aktien und Rohstoffe |
 | --- | --- | --- |
-| Themen | zwölf | **Aktien, elf:** Gewinne und Ausblick, Zinserwartungen, Wirtschaftsdaten, Bewertung, Zölle und Handel, Politik und Steuern, Regulierung, Geopolitik, Währung, Geldzuflüsse, Anlegerstimmung. **Rohstoffe, acht:** Förderung und OPEC, Lager, Nachfrage aus China, Wetter und Ernte, Sanktionen und Seewege, US-Dollar und Zinsen, Käufe der Notenbanken, Positionen der Spekulanten |
+| Themen | zwölf | **Aktien, elf:** Gewinne und Ausblick, Zinserwartungen, Wirtschaftsdaten, Bewertung, Zölle und Handel, Politik und Steuern, Regulierung, Geopolitik, Währung, Geldzuflüsse, Anlegerstimmung. **Rohstoffe, zehn:** Förderung und OPEC, Förderkosten, Terminkurve, Lager, Nachfrage (China, Stromnetze, Rechenzentren), Wetter und Ernte, Sanktionen und Seewege, US-Dollar und Zinsen, Käufe der Notenbanken, Positionen der Spekulanten |
 | Zeiträume | 7 Tage bis 1 Jahr | 1, 3, 6 und 12 Monate, nur wo die App selbst eine freigegebene Spanne zeigt. Zu gesperrten Zeiträumen verwirft die App jede Angabe der KI |
 | Angaben | Kurse in Dollar | nur Prozent gegenüber dem letzten Schlusskurs |
 | Überholt durch Kurssprung | 7-Tage-Spanne verlassen | 1-Monats-Spanne verlassen |

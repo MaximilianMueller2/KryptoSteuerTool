@@ -58,9 +58,11 @@ describe('Deutungen der Kursprognose', () => {
   });
 
   it('lässt den Schnitt von 200 Wochen nur dort zählen, wo er half', () => {
-    const counts = (kind: 'stocks' | 'commodities', monthly: boolean) => factorsOf(kind, monthly).filter((f) => f.counts).map((f) => f.name);
+    const counts = (kind: 'stocks' | 'commodities', monthly: boolean, id = '') => factorsOf(kind, monthly, id).filter((f) => f.counts).map((f) => f.name);
     expect(counts('stocks', false)).toEqual(['Anstieg aller Aktienmärkte', 'Schwankung']);
     expect(counts('commodities', false)).toEqual(['Schwankung']);
     expect(counts('commodities', true)).toEqual(['Schwankung', '200-Week MA']);
+    expect(counts('commodities', false, 'oil')).toEqual(['Schwankung', 'Öllager der USA']);
+    expect(counts('commodities', false, 'gas')).toEqual(['Schwankung']);
   });
 });

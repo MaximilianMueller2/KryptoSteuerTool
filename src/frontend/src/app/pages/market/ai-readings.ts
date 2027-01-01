@@ -8,7 +8,7 @@ export const TOPICS: Record<AiTopic, string> = {
   policy: 'Erwartete Zinsschritte', data: 'Konjunkturdaten gegen Erwartung', liquidity: 'Weltweite Liquidität', budget: 'US-Haushalt & Politik', etf: 'Zu- und Abflüsse der Bitcoin-Fonds',
   derivatives: 'Terminmarkt & Optionen', regulation: 'Regulierung', geopolitics: 'Geopolitik', companies: 'Unternehmen & Staaten', technology: 'Netzwerk & Miner', systemic: 'Systemische Risiken', sentiment: 'Anlegerstimmung',
   earnings: 'Gewinne & Ausblick', valuation: 'Bewertung', trade: 'Zölle & Handel', politics: 'Politik & Steuern', currency: 'Währung', flows: 'Zu- und Abflüsse der Fonds',
-  supply: 'Förderung & Angebot', inventories: 'Lagerbestände', china: 'Nachfrage aus China', weather: 'Wetter & Ernte', shipping: 'Sanktionen & Seewege', dollar: 'US-Dollar & Zinsen', centralbanks: 'Käufe der Notenbanken', speculators: 'Positionen der Spekulanten',
+  supply: 'Förderung & Angebot', costs: 'Förderkosten', curve: 'Terminkurve', inventories: 'Lagerbestände', china: 'Nachfrage, vor allem aus China', weather: 'Wetter & Ernte', shipping: 'Sanktionen & Seewege', dollar: 'US-Dollar & Zinsen', centralbanks: 'Käufe der Notenbanken', speculators: 'Positionen der Spekulanten',
   results: 'Geschäftszahlen & Ausblick', estimates: 'Gewinnschätzungen', customers: 'Kunden, Lieferanten & Konkurrenz', industry: 'Branche', position: 'Marktstellung & Produkte', state: 'Zinsen, Steuern & Programme',
   capital: 'Rückkäufe, Übernahmen & Schulden', management: 'Führung & Bilanz',
 };

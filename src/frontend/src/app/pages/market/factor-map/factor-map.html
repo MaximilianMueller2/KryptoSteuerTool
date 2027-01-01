@@ -1,14 +1,15 @@
-<h3 i18n="@@fm.title">Und Zinsen, Konjunktur, Weltlage?</h3>
-<p i18n="@@fm.lead">Sie bewegen die Märkte, machen die Prognose aber nicht verlässlicher: Keiner von {{ count() }} geprüften Faktoren hätte sie für ein Jahr in beiden Zeiträumen spürbar genauer gemacht. Deshalb verschieben sie die Spannen nicht. Wie sie gerade stehen, zeigen <a [routerLink]="situation()">Marktlage</a> und <a [routerLink]="indicators()">Indikatoren</a>.</p>
+<h3>{{ study().title }}</h3>
+<p>{{ study().lead }} <ng-container i18n="@@fm.now">Wie sie gerade stehen, zeigen <a [routerLink]="situation()">Marktlage</a> und <a [routerLink]="indicators()">Indikatoren</a>.</ng-container></p>
 <details class="more" data-testid="factor-map">
   <summary i18n="@@fm.all">Alle geprüften Faktoren</summary>
   <p class="muted small" i18n="@@fm.how">So viel größer (+) oder kleiner (−) wäre der Fehler der Prognose für ein Jahr mit dem Faktor gewesen. Gerechnet wurde nur mit dem, was damals schon bekannt war.</p>
+  @if (study().own; as own) { <p class="muted small">{{ own }}</p> }
   <div class="table-wrap"><table class="data">
     <thead><tr><th scope="col" i18n="@@fm.factor">Faktor</th><th scope="col" class="num">{{ study().halves[0] }}</th><th scope="col" class="num">{{ study().halves[1] }}</th><th scope="col" class="word" i18n="@@fm.result">Ergebnis</th></tr></thead>
     @for (g of groups(); track g.title) {
       <tbody>
         <tr class="group"><th scope="rowgroup" colspan="4">{{ g.title }}</th></tr>
-        @for (r of g.rows; track r.name) { <tr><th scope="row">{{ r.name }}@if (r.about) { <span class="muted small">{{ r.about }}</span> }</th><td class="num">{{ r.first }}</td><td class="num">{{ r.second }}</td><td class="word">{{ r.word }}</td></tr> }
+        @for (r of g.rows; track r.name) { <tr><th scope="row">{{ r.name }}@if (r.about) { <span class="muted small">{{ r.about }}</span> }@if (r.use) { <span class="use">{{ r.use }}</span> }</th><td class="num">{{ r.first }}</td><td class="num">{{ r.second }}</td><td class="word">{{ r.word }}</td></tr> }
       </tbody>
     }
   </table></div>

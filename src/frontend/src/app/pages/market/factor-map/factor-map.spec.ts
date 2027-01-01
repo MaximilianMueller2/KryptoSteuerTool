@@ -9,9 +9,20 @@ describe('Geprüfte Faktoren', () => {
     expect([f(-2, -1), f(-3.3, 7.5), f(-0.3, -0.3), f(null, -2), f(1, 2)]).toEqual(['both', 'once', 'never', 'once', 'never']);
   });
 
-  // Der einleitende Satz behauptet das; ändert eine neue Messung etwas daran, muss auch er sich ändern.
-  it('kein Faktor half bisher in beiden Zeiträumen', () => {
-    for (const kind of ['stocks', 'commodities'] as const) expect(studyOf(kind).groups.flatMap((g) => g.factors).filter((f) => verdictOf(f) === 'both')).toEqual([]);
+  // Die einleitenden Sätze behaupten das; ändert eine neue Messung etwas daran, müssen auch sie sich ändern.
+  it('nennt in der Einleitung, wie viele Faktoren geprüft sind und wie viele zweimal halfen', () => {
+    const of = (kind: 'stocks' | 'commodities') => studyOf(kind).groups.flatMap((g) => g.factors);
+    const helped = (kind: 'stocks' | 'commodities') => of(kind).filter((f) => verdictOf(f) === 'both');
+    expect(helped('stocks')).toEqual([]);
+    expect(studyOf('stocks').lead).toContain(`Keiner von ${of('stocks').length} `);
+    expect(helped('commodities').length).toBe(5);
+    expect(studyOf('commodities').lead).toContain(`Von ${of('commodities').length} geprüften Faktoren machten fünf`);
+  });
+
+  it('sagt zu jedem Faktor, der zweimal half, was daraus wurde; nur die Öllager zählen', () => {
+    const helped = studyOf('commodities').groups.flatMap((g) => g.factors).filter((f) => verdictOf(f) === 'both');
+    expect(helped.every((f) => f.use)).toBe(true);
+    expect(helped.filter((f) => f.use!.startsWith('zählt')).map((f) => f.name)).toEqual(['Öllager der USA']);
   });
 
   it('zeigt jeden Faktor mit beiden Messwerten und dem Ergebnis', async () => {

@@ -77,6 +77,20 @@ describe('OutlookPage', () => {
     expect(at('factors-counts')).toMatch(/200-Week MA.*\+29 % zum Schnitt.*−2 %/);
   });
 
+  it('sagt bei Öl, wie voll die Lager sind und was das ausmacht', async () => {
+    const board = outlookBoard({ class: 'Commodities', assets: [{ id: 'oil', name: 'Öl', note: '', group: 'Energie', monthly: false, day: '2026-12-31', year: null }] });
+    const base = outlookView();
+    const view = (stocks: { known: string; percent: number; shift: number } | null) => outlookView({ id: 'oil', name: 'Öl', note: '', group: 'Energie', unit: 'Barrel', buy: null, outlook: { ...base.outlook, stocks } });
+    const full = await open('commodities', { wert: 'oil' }, view({ known: '2026-12-24', percent: 7.2, shift: 0.05 }), board);
+    await full.to('gruende');
+    expect(full.at('factors-counts')).toMatch(/Öllager der USA.*gerade voll \(\+7 % zur Jahreszeit\).*um \+5 %/);
+    expect(full.at('factor-map')).toMatch(/Öllager der USA.*zählt, zur Hälfte/);
+    TestBed.resetTestingModule();
+    const old = await open('commodities', { wert: 'oil' }, view(null), board);
+    await old.to('gruende');
+    expect(old.at('factors-counts')).toContain('gerade kein aktueller Stand');
+  });
+
   it('stellt die KI über alle Ansichten und lässt zwischen ihr und der App wählen', async () => {
     const ai = { analysisId: 'a', provider: 'gemini' as const, createdAtUtc: '2026-12-28T10:00:00Z', state: 'Active' as const, weight: 0.5, endsAtUtc: '2027-01-04T10:00:00Z', event: null, model: null, horizons: [horizonOf(12, { range: rangeOf(1, { mid: 0.03, lowMid: -0.05, highMid: 0.11, up: 0.6 }) })] };
     const { at, to, fixture, http } = await open('stocks', { wert: 'germany', ki: 'offen' }, outlookView({ ai }));

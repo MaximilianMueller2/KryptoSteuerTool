@@ -12,8 +12,8 @@ export interface HorizonRecord { inside: number; insideAll: number; periods: num
 export type HorizonState = 'Shown' | 'Unsure' | 'Thin';
 export interface AssetHorizon { months: number; state: HorizonState; range: OutlookRange | null; record: HorizonRecord | null }
 export interface AssetDip { months: number; half: number; quarter: number; tenth: number; hitHalf: number; hitQuarter: number; hitTenth: number }
-/** `growth`: angenommener Anstieg im Jahr; `swing`, `usualSwing`: Schwankung zuletzt und üblich; `pull`: Wirkung des Abstands zum 200-Week MA auf ein Jahr. */
-export interface AssetForecast { day: string; growth: number; swing: number | null; usualSwing: number | null; pull: { distance: number; shift: number } | null; horizons: AssetHorizon[]; dips: AssetDip[] }
+/** `growth`: angenommener Anstieg im Jahr; `swing`, `usualSwing`: Schwankung zuletzt und üblich; `pull`: Wirkung des Abstands zum 200-Week MA auf ein Jahr; `stocks`: Stand der Lager gegen das Übliche der Jahreszeit in Prozent und seine Wirkung auf sechs Monate, nur wo er zählt. */
+export interface AssetForecast { day: string; growth: number; swing: number | null; usualSwing: number | null; pull: { distance: number; shift: number } | null; stocks?: { known: string; percent: number; shift: number } | null; horizons: AssetHorizon[]; dips: AssetDip[] }
 
 export interface OutlookAsset { id: string; name: string; note: string; group: string; monthly: boolean; day: string; year: OutlookRange | null }
 export interface OutlookBoard { class: string; currency: string; assets: OutlookAsset[]; missing: string[] }

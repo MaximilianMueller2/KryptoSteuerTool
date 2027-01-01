@@ -74,7 +74,7 @@ public partial class AssetAiPromptTests
 
     [Theory]
     [InlineData(AssetClass.Stocks, 11)]
-    [InlineData(AssetClass.Commodities, 8)]
+    [InlineData(AssetClass.Commodities, 10)]
     public void Jede_Klasse_hat_ihren_eigenen_Auftrag(AssetClass kind, int topics)
     {
         AssetAiPrompt.TopicsOf(kind).Should().HaveCount(topics);
