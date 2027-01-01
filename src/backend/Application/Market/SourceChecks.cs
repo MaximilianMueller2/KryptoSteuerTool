@@ -31,6 +31,7 @@ public static class SourceErrors
     /// <summary>Kurzer Grund für die Oberfläche.</summary>
     public static string Of(Exception ex) => ex switch
     {
+        Licensing.LicenceException => "Darf hier nicht öffentlich gezeigt werden",
         HttpRequestException { StatusCode: { } code } => $"Nicht erreichbar (Fehler {(int)code})",
         HttpRequestException => "Nicht erreichbar",
         TaskCanceledException => "Antwortet zu langsam",

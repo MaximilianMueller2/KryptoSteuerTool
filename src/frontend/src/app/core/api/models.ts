@@ -1026,3 +1026,24 @@ export interface TaxReturnView {
   /** Seit der Abgabe wurden Angaben geändert, die das Ergebnis verschieben. */
   changedSinceSubmission?: boolean;
 }
+
+export type Permission = 'Yes' | 'Unclear' | 'No';
+
+/** Was eine Datenquelle erlaubt; `basis` sagt, worauf die Einordnung beruht. */
+export interface Licence {
+  readonly id: string;
+  readonly name: string;
+  readonly data: string;
+  readonly public: Permission;
+  readonly commercial: Permission;
+  readonly reason: string;
+  readonly terms: string | null;
+  readonly credit: string | null;
+  readonly basis: 'Read' | 'Excerpt' | 'Open';
+  readonly shown: boolean;
+}
+
+export interface LicenceView {
+  readonly use: 'Private' | 'Public' | 'Commercial';
+  readonly sources: readonly Licence[];
+}

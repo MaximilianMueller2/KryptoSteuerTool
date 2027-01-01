@@ -1,9 +1,11 @@
 using System.Globalization;
 using System.Text.Json;
 using KryptoSteuer.Api.Charting;
+using KryptoSteuer.Api.Licensing;
 using KryptoSteuer.Api.Market;
 using KryptoSteuer.Application.Bitcoin;
 using KryptoSteuer.Application.Charting;
+using KryptoSteuer.Application.Licensing;
 
 namespace KryptoSteuer.Api.Bitcoin;
 
@@ -226,14 +228,16 @@ public static class BitcoinSourceExtensions
                 var configured = sp.GetRequiredService<IConfiguration>()[$"Bitcoin:{setting}"];
                 client.BaseAddress = new Uri(string.IsNullOrWhiteSpace(configured) ? url : configured);
                 client.Timeout = TimeSpan.FromSeconds(20);
-            });
+            }).AddLicenceGate(url);
 
         // Der Schlüssel steht in der Adresse und darf nie ins Protokoll.
         services.AddHttpClient(FredClient.ApiClient).RemoveAllLoggers();
         services.AddSingleton<FredClient>();
 
         static HttpClient Client(IServiceProvider sp, string name) => sp.GetRequiredService<IHttpClientFactory>().CreateClient(name);
-        services.AddScoped<IMarketSeriesSource>(sp => new CoinMetricsHistory(Client(sp, "btc-coinmetrics")));
+        // Erlaubt Coin Metrics die Nutzung nicht, kommt derselbe Verlauf von Bitview (CC BY 4.0). So bleibt der Bitcoin-Kurs immer erhalten.
+        services.AddScoped<IMarketSeriesSource>(sp => sp.GetRequiredService<LicencePolicy>().Allows(DataLicences.Of(new("https://community-api.coinmetrics.io")))
+            ? new CoinMetricsHistory(Client(sp, "btc-coinmetrics")) : new BitviewPrice(Client(sp, "btc-bitview"), MarketSeries.History, "price_close"));
         services.AddScoped<ICoinCloseSource>(sp => new CoinMetricsHistory(Client(sp, "btc-coinmetrics")));
         services.AddScoped(sp => new BinanceBitcoin(Client(sp, "btc-binance"), sp.GetRequiredService<TimeProvider>()));
         services.AddScoped<IMarketSeriesSource>(sp => sp.GetRequiredService<BinanceBitcoin>());

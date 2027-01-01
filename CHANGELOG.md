@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Darf ich diese Kurse öffentlich zeigen?** „Über die App“ sagt jetzt zu jeder Quelle, ob ihre Zahlen nur für dich sind oder auch öffentlich gezeigt werden dürfen, mit Grund und Link. Kurz: Für dich selbst ja. Auf einer öffentlichen Website brauchen MSCI World, FTSE All-World, DAX und die laufenden Börsenkurse eine Lizenz. An deiner App ändert sich nichts.
+- **Sperre für eine öffentliche Fassung:** Wer die App einmal öffentlich betreiben will, stellt das ein, und sie ruft nur noch Quellen ab, die das erlauben. Mit eigenen Konten in der Datenbank startet sie dann nicht.
 - **Bank verbinden ohne Technik:** Nach der Anmeldung bei deiner Bank, bei Trade Republic mit dem QR-Code, landest du von selbst wieder in der App, und sie schließt die Verbindung ab. Adressen kopieren und Schlüsseldateien suchen entfällt. Beim ersten Mal warnt der Browser vor „localhost“, das ist dein eigener Rechner.
 - **Beliebig viele Banken:** Jede Anmeldung findet ihr Konto selbst, auch wenn mehrere zugleich offen sind. Fehlt bei Enable Banking noch die Freigabe für ein Konto, sagt die App genau das und führt dich hin, statt „noch nicht verknüpft“ zu melden.
 - **Behoben:** Im Überblick unter „Alle Märkte“ ließ sich als einzige Zeile „Bitcoin“ bei den Kursen nicht anklicken. Jetzt führt auch sie weiter, zu den Indikatoren.

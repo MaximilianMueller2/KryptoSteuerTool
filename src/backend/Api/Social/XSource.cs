@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using KryptoSteuer.Api.Licensing;
 using KryptoSteuer.Application.Social;
 
 namespace KryptoSteuer.Api.Social;
@@ -76,7 +77,7 @@ public static class SocialExtensions
             var url = sp.GetRequiredService<IConfiguration>()["Social:XUrl"];
             c.BaseAddress = new Uri(string.IsNullOrWhiteSpace(url) ? "https://api.x.com" : url);
             c.Timeout = TimeSpan.FromSeconds(20);
-        });
+        }).AddLicenceGate("https://api.x.com");
         services.AddSingleton<ISocialSource, XSource>();
         services.AddHttpClient(TelegramSource.ClientName, (sp, c) =>
         {
@@ -84,7 +85,7 @@ public static class SocialExtensions
             c.BaseAddress = new Uri(string.IsNullOrWhiteSpace(url) ? "https://t.me" : url);
             c.Timeout = TimeSpan.FromSeconds(20);
             c.MaxResponseContentBufferSize = 5_000_000;
-        }).ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, AutomaticDecompression = System.Net.DecompressionMethods.All });
+        }).AddLicenceGate("https://t.me").ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false, AutomaticDecompression = System.Net.DecompressionMethods.All });
         services.AddSingleton<IChannelSource, TelegramSource>();
         services.AddHttpClient(FeedSource.ClientName, c =>
         {

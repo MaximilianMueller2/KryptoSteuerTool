@@ -41,6 +41,9 @@ services:
       Database__MigrateOnStartup: "true"
       # Der Dienst „zurueck“ führt nach der Anmeldung bei der Bank in die App zurück.
       Banking__ReturnCertificatePath: /certs
+      # Wer die Kurse sieht: Private (nur du selbst), Public oder Commercial. Was das bedeutet: docs/32-konformitaet.md, Abschnitt 5.
+      Licences__Use: "${LICENCES_USE:-Private}"
+      Licences__Granted: "${LICENCES_GRANTED:-}"
     volumes:
       - dpkeys:/keys
       - returncert:/certs
