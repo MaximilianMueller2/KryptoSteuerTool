@@ -2,4 +2,3 @@
 summary { cursor: pointer; font: var(--mat-sys-title-medium); }
 details p { max-width: 75ch; }
 @media (max-width: 900px) { .cards { grid-template-columns: minmax(0, 1fr); } }
-.words { display: block; margin: 12px 4px 16px; }

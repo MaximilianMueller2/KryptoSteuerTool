@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { HealthApi, HealthResponse } from '../../core/api/health-api';
+import { PageInfo } from '../../core/navigation/page-info/page-info';
 
 type HealthState =
   | { kind: 'loading' }
@@ -10,7 +11,7 @@ type HealthState =
 
 @Component({
   selector: 'ks-health-page',
-  imports: [MatButtonModule, MatIconModule],
+  imports: [PageInfo, MatButtonModule, MatIconModule],
   templateUrl: './health-page.html',
   styleUrl: './health-page.scss',
 })

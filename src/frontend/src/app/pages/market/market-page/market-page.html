@@ -1,8 +1,7 @@
-<ks-world-switch current="bitcoin" [worlds]="view()?.worlds ?? []" />
 <header class="page-head">
-  <h1 i18n="@@market.title">Marktlage Bitcoin</h1>
-  <p i18n="@@market.intro">Was hilft Bitcoin gerade, was bremst? Die übliche Lesart, keine Anlageempfehlung.</p>
+  <div class="title"><h1 i18n="@@market.title">Marktlage Bitcoin</h1><ks-page-info [views]="true"><ng-container i18n="@@market.intro">Was hilft Bitcoin gerade, was bremst? Die übliche Lesart, keine Anlageempfehlung.</ng-container></ks-page-info></div>
 </header>
+<ks-world-switch current="bitcoin" [worlds]="view()?.worlds ?? []" />
 
 <ks-market-status kind="crypto" [view]="view()" [failed]="failed()" (retry)="refresh()" />
 @if (view(); as v) {

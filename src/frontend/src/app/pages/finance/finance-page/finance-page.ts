@@ -40,6 +40,7 @@ import { Spending } from '../spending/spending';
 import { MoneySteps } from '../steps/money-steps';
 import { Unclear } from '../unclear/unclear';
 import { anyUnclear } from '../unclear/unclear-view';
+import { PageInfo } from '../../../core/navigation/page-info/page-info';
 
 /** Abschnitt einer Unterseite. */
 interface Section { id: string; label: string }
@@ -47,7 +48,7 @@ interface Section { id: string; label: string }
 /** Finanzplan: was frei ist und wohin das Geld geht. Grundlage sind die Bankkonten; ohne sie steht zuerst der Weg dorthin. */
 @Component({
   selector: 'ks-finance-page',
-  imports: [Alert, RouterLink, BankStep, Budget, CheckIn, Checkup, Debts, Goals, Hints, Ideas, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, PageSection, Planning, Protection, Regular, Review, SavingForecastPanel, SavingNow, SavingRate, Spending, Unclear, StaleNotice],
+  imports: [PageInfo, Alert, RouterLink, BankStep, Budget, CheckIn, Checkup, Debts, Goals, Hints, Ideas, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, PageSection, Planning, Protection, Regular, Review, SavingForecastPanel, SavingNow, SavingRate, Spending, Unclear, StaleNotice],
   templateUrl: './finance-page.html',
 })
 export class FinancePage {

@@ -1,0 +1,5 @@
+<p i18n="@@marketFoot.same">Alles unter „Markt“ ist für alle gleich, kennt deine Zahlen nicht und ist keine Anlageempfehlung.</p>
+@if (status()?.hasKey && !status()!.rejected) {
+  <p data-testid="fred-notice"><span lang="en">This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.</span>
+    <button matButton type="button" [disabled]="busy()" (click)="remove()" data-testid="fred-remove" i18n="@@fred.remove">FRED-Schlüssel entfernen</button></p>
+}

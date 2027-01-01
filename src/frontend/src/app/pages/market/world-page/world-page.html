@@ -1,8 +1,7 @@
-<ks-world-switch [current]="id" [worlds]="view()?.worlds ?? []" />
 <header class="page-head">
-  <h1>Marktlage {{ def.title }}</h1>
-  <p>{{ def.what }} <ng-container i18n="@@world.noAdvice">Keine Anlageempfehlung.</ng-container></p>
+  <div class="title"><h1>Marktlage {{ def.title }}</h1><ks-page-info [views]="true">{{ def.what }} <ng-container i18n="@@world.noAdvice">Keine Anlageempfehlung.</ng-container></ks-page-info></div>
 </header>
+<ks-world-switch [current]="id" [worlds]="view()?.worlds ?? []" />
 
 <ks-market-status kind="crypto" [view]="view()" [failed]="failed()" (retry)="refresh()" />
 @if (world(); as w) {

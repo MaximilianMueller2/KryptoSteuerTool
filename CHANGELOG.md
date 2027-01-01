@@ -7,6 +7,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Aufgeräumte Seiten:** Unter den Überschriften schweben keine losen Sätze mehr. Neben jeder Überschrift steht ein kleines Info-Zeichen: Zeig darauf oder tippe es an, dann erklärt es die Seite und ihre Ansichten. Im Finanzplan stehen deine Bankkonten und dein Hauptkonto jetzt als feste Zeile.
+- **Markt im Überblick geordnet:** links die Kurse, rechts die Lage der Märkte, jede Zeile gleich aufgebaut. Die Schlagzeilen sind jetzt einzeln getrennt wie die Meldungen, und die Satzzeichen darin stimmen.
+- **„KI“ leichter zu finden:** Der Knopf oben rechts trägt jetzt das übliche Zeichen für KI und einen Rahmen.
 - **Kurse als Kerzen:** Jedes Schaubild mit einem Kurs lässt sich jetzt zwischen „Linie“ und „Kerzen“ umschalten, bei Coins, Aktien und Rohstoffen, auch die kleinen Verläufe in den Listen. Die Wahl gilt überall und bleibt gemerkt. Unter dem Schaubild steht, wie lang eine Kerze ist und woher Hoch und Tief kommen.
 - **Markt lädt viel schneller:** Die App merkt sich jetzt, was sie schon geholt hat. Nach einem Neustart lädt sie nur noch, was wirklich fällig ist, statt alles von vorn.
 - **„Jetzt versuchen“ wirkt:** Antwortet eine Quelle nicht, fragt der Knopf sie sofort noch einmal und sagt, was dabei herauskam. Statt des gelben Kastens steht dort eine ruhige Zeile: was gerade fehlt, warum und wann die App es von selbst wieder versucht. Sie erscheint nur auf Seiten, die es betrifft, und hält das Laden nicht mehr auf.

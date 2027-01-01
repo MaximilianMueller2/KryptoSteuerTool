@@ -1,10 +1,12 @@
 :host { display: block; }
+/* Mit dem üblichen Zeichen für KI, Rand und runden Ecken wie „Konten“ (ausdrücklicher Wunsch, #181). */
 button {
-  display: flex; align-items: center; justify-content: center; min-width: 40px; height: 40px; padding: 0 10px; border: 0; border-radius: 8px; background: none; color: var(--mat-sys-on-surface-variant);
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 40px; height: 40px; padding: 0 12px 0 10px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; background: none; color: var(--mat-sys-on-surface-variant);
   font: 500 min(0.9375rem, 16px)/22px Roboto; cursor: pointer;
 }
 button:hover { background: var(--ks-hover); }
 button:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
+mat-icon { flex: none; width: 20px; height: 20px; font-size: 20px; }
 /* Blau: verbunden. Was es heißt, sagt die Beschriftung; ein eigener Punkt daneben wäre ein Signal zu viel. */
 .on { color: var(--mat-sys-primary); }
-@media (max-width: 1000px) { button { padding: 0 4px; } }
+@media (max-width: 600px) { button { padding: 0 8px; gap: 4px; } }

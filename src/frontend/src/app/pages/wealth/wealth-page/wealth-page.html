@@ -1,8 +1,5 @@
-<header class="page-head head">
-  <div class="grow">
-    <h1 data-testid="title">{{ title() }}</h1>
-    <p>{{ tab().about }}</p>
-  </div>
+<header class="page-head">
+  <div class="title"><h1 data-testid="title">{{ title() }}</h1><ks-page-info [views]="true">{{ tab().about }}</ks-page-info></div>
   @if (!editing()) {
     <button matButton="tonal" (click)="add()" data-testid="add"><mat-icon>add</mat-icon><ng-container i18n="@@wealth.add">Besitz eintragen</ng-container></button>
   }
@@ -64,7 +61,7 @@
         <ks-wealth-equivalent id="gegenwert" [view]="v" [history]="history()" />
       }
     }
-    <p class="muted small" i18n="@@wealth.note">Richtwerte zu den laufenden Kursen von Bitvavo, Binance, Bitget, Bybit und OKX, sonst von CoinGecko; Edelmetalle zu den Terminkontrakten bei OKX. Für die Steuer verwendet die App diese Werte nicht.</p>
+    <p class="page-note" i18n="@@wealth.note">Richtwerte zu den laufenden Kursen von Bitvavo, Binance, Bitget, Bybit und OKX, sonst von CoinGecko; Edelmetalle zu den Terminkontrakten bei OKX. Für die Steuer verwendet die App diese Werte nicht.</p>
     @if (next(); as n) { <ks-next-page [link]="n.path" [query]="n.query" [label]="n.title" [about]="n.about" /> }
   }
 } @else if (loading()) {

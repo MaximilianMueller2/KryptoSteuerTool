@@ -8,6 +8,13 @@ So sieht ein Eintrag aus: Datum, Aufgabe mit Nummer, Zahl der Tests je Suite, Li
 
 ## Einträge
 
+### 01.01.2027: Seitenköpfe und Karten geordnet (#181)
+
+- **Anlass:** Beschreibungen unter Überschriften und Angaben in Karten wirkten lose hingeschrieben, etwa im Finanzplan, auf der Markt-Karte und bei den Schlagzeilen.
+- **Gebaut:** ein Info-Zeichen an jeder Überschrift statt des Satzes darunter, ein gemeinsamer Kopf für alle Seiten, feste Zeilen für Bankkonten und laufende Kurse, zwei Gruppen in der Markt-Karte, getrennte Schlagzeilen mit berichtigten Satzzeichen, Hinweis von FRED am Fuß der Marktseiten, Knopf „KI“ mit Zeichen und Rand.
+- **Geprüft:** Tests für Info-Zeichen, Reiter, Satzzeichen und Bankzeile; alle Frontend-Tests, Lint, Build. Im Browser 25 Ansichten am Rechner, neun davon auf dem Handy, Kursprognose und Meldungen dort auch dunkel; Zeigen, Antippen und Esc ausprobiert.
+- **Grenze:** Die Schlagzeilen sind mit erfundenen Titeln geprüft, weil der Dienst gerade keine lieferte. Der Hinweis von FRED ist nie mit einem echten Schlüssel erschienen.
+
 ### 01.01.2027: Kurse als Linie oder Kerzen (#180)
 
 - **Anlass:** Wunsch, jeden Kurs der App auch als Kerzen zu sehen und jederzeit zu wechseln.

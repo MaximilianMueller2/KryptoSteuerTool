@@ -1,8 +1,5 @@
 <div class="page-head">
-  <div class="grow">
-    <h1 i18n="@@accounts.title">Konten</h1>
-    <p i18n="@@accounts.lead">Hier fügst du deine Banken, Börsen und Broker hinzu. Daraus entstehen Vermögen, Finanzplan und Steuer.</p>
-  </div>
+  <div class="title"><h1 i18n="@@accounts.title">Konten</h1><ks-page-info [views]="true"><ng-container i18n="@@accounts.lead">Hier fügst du deine Banken, Börsen und Broker hinzu. Daraus entstehen Vermögen, Finanzplan und Steuer.</ng-container></ks-page-info></div>
   @if (!adding()) {
     <a matButton routerLink="/konten/finden" data-testid="find-venue"><mat-icon>travel_explore</mat-icon> <ng-container i18n="@@accounts.find">Passende Börse finden</ng-container></a>
     <button [matButton]="accounts().length ? 'tonal' : 'filled'" type="button" (click)="adding.set(true)" data-testid="add-account">

@@ -20,6 +20,7 @@ import { WorldDrivers } from '../world-drivers/world-drivers';
 import { WorldGlance } from '../world-glance/world-glance';
 import { DETAIL_VIEW, worldDef } from '../worlds';
 import { ChartStyle } from '../../../core/charts/chart-style/chart-style';
+import { PageInfo } from '../../../core/navigation/page-info/page-info';
 
 /** So oft holt auch der Server höchstens neue Kurse. */
 export const ASSETS_MS = 15_000;
@@ -45,7 +46,7 @@ const VIEWS: Record<'stocks' | 'commodities', PageView[]> = {
 /** Marktlage der Aktienmärkte oder Rohstoffe: Lage mit Treibern und Landkarte, ein Wert im Einzelnen und alle im Vergleich. */
 @Component({
   selector: 'ks-asset-page',
-  imports: [ChartStyle, AssetDetail, AssetList, AssetMap, AssetStoryView, MarketStatus, MarketTable, NextDates, NextPage, RiskTeaser, ValuePick, ViewTabs, WorldDrivers, WorldGlance],
+  imports: [PageInfo, ChartStyle, AssetDetail, AssetList, AssetMap, AssetStoryView, MarketStatus, MarketTable, NextDates, NextPage, RiskTeaser, ValuePick, ViewTabs, WorldDrivers, WorldGlance],
   templateUrl: './asset-page.html',
   styleUrl: './asset-page.scss',
 })

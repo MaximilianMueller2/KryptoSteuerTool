@@ -1,12 +1,13 @@
 import { Component, DOCUMENT, computed, effect, inject, input, linkedSignal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { ShownPart } from '../current-view';
+import { PageInfo } from '../page-info/page-info';
 import { scrollToSection } from '../scroll-to';
 
 /** Teil einer Ansicht: Überschrift und Frage bleiben sichtbar, der Inhalt steht offen oder klappt auf. Die Seite fragt `open`, damit Zugeklapptes nichts lädt. `aside` steht rechts in der Überschrift. */
 @Component({
   selector: 'ks-view-part',
-  imports: [MatIconModule],
+  imports: [MatIconModule, PageInfo],
   templateUrl: './view-part.html',
   styleUrl: './view-part.scss',
   host: { '[class.framed]': 'part().framed', '[class.fixed]': 'part().fixed' },

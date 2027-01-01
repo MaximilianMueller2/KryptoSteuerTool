@@ -1,6 +1,5 @@
 <header class="page-head">
-  <h1 i18n="@@coins.title">Coin-Check</h1>
-  <p i18n="@@coins.intro">Was steckt hinter einem Coin? Tippe auf einen Coin für den ganzen Steckbrief. Für alle gleich, keine Anlageempfehlung.</p>
+  <div class="title"><h1 i18n="@@coins.title">Coin-Check</h1><ks-page-info [views]="true"><ng-container i18n="@@coins.intro">Was steckt hinter einem Coin? Tippe auf einen Coin für den ganzen Steckbrief. Für alle gleich, keine Anlageempfehlung.</ng-container></ks-page-info></div>
 </header>
 
 @if (failed()) {
@@ -8,7 +7,7 @@
 } @else if (!cards()) {
   <mat-progress-bar mode="indeterminate" aria-label="Coins werden geladen" i18n-aria-label="@@coins.loading" />
 } @else {
-  <section class="tools" id="wunsch">
+  <section class="panel tools" id="wunsch">
     <div class="find">
       <mat-form-field class="search" appearance="outline" subscriptSizing="dynamic" floatLabel="always">
         <mat-icon matPrefix>search</mat-icon>
@@ -60,7 +59,7 @@
         <button type="button" class="row all" (click)="all.set(true)" data-testid="show-rest"><mat-icon>expand_more</mat-icon><span>Alle {{ rows().length }} Coins zeigen</span></button>
       }
     </section>
-    <p class="small muted" i18n="@@coins.legend">1 = schwach, 5 = sehr stark, ? = dazu fehlt eine belastbare Quelle. Der Maßstab steht in jedem Steckbrief. Oben gewählte Merkmale sortieren die Liste neu. Zahlen: CoinGecko.</p>
+    <p class="page-note" i18n="@@coins.legend">1 = schwach, 5 = sehr stark, ? = dazu fehlt eine belastbare Quelle. Der Maßstab steht in jedem Steckbrief. Oben gewählte Merkmale sortieren die Liste neu. Zahlen: CoinGecko.</p>
     @if (unranked()) { <p class="small muted" role="status" data-testid="unranked" i18n="@@coins.unranked">CoinGecko antwortet gerade nicht. Die Liste steht deshalb nach dem Alphabet statt nach der Größe.</p> }
   } @else {
     <section class="panel" data-testid="none">
