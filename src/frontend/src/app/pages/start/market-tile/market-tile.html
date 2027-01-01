@@ -4,8 +4,8 @@
       <h3 i18n="@@marketTile.prices">Kurse</h3>
       <ul>
         @if (bitcoin(); as b) {
-          <li data-testid="btc-price"><span class="what"><b>Bitcoin</b><span class="muted small" i18n="@@marketTile.now">jetzt</span></span>
-            <span class="value"><strong>{{ b.usd }}</strong>@if (b.change) { <span class="muted small">{{ b.change }}&ngsp;<ng-container i18n="@@marketTile.day">in 24 Stunden</ng-container></span> }</span></li>
+          <li><a routerLink="/markt/krypto/indikatoren" data-testid="btc-price"><span class="what"><b>Bitcoin</b><span class="muted small" i18n="@@marketTile.now">jetzt</span></span>
+            <span class="value"><strong>{{ b.usd }}</strong>@if (b.change) { <span class="muted small">{{ b.change }}&ngsp;<ng-container i18n="@@marketTile.day">in 24 Stunden</ng-container></span> }</span></a></li>
         }
         @if (ahead(); as a) {
           <li><a routerLink="/markt/krypto/prognose" data-testid="btc-ahead"><span class="what"><b i18n="@@marketTile.ahead">Bitcoin in einem Jahr</b><span class="muted small" i18n="@@marketTile.middle">Mitte des Modells</span></span>

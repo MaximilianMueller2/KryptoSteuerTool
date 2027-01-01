@@ -17,6 +17,8 @@ const TRENDS = { '-1': 'unter Schnitt', '0': 'am Schnitt', '1': 'über Schnitt' 
 })
 export class AssetList {
   readonly assets = input.required<MarketAsset[]>();
+  /** Name der Liste; ihre Verläufe wechseln gemeinsam zwischen Linie und Kerzen. */
+  readonly card = input.required<string>();
   readonly live = input<ReadonlyMap<string, LiveAsset>>(new Map());
 
   protected readonly view = DETAIL_VIEW;

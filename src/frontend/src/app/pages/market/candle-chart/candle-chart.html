@@ -4,7 +4,7 @@
   @for (p of presets; track p.name) { <mat-button-toggle [value]="p.count">{{ p.name }}</mat-button-toggle> }
 </mat-button-toggle-group>
 }
-<ks-chart-style usual="candles" />
+<ks-chart-style card="patterns" usual="candles" />
 </div>
 <div class="box" #box>
   <svg [attr.width]="width()" [attr.height]="height" [attr.viewBox]="'0 0 ' + width() + ' ' + height" role="img" [attr.aria-label]="label()" tabindex="0"

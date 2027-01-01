@@ -16,7 +16,7 @@
       </mat-button-toggle-group>
     </div>
     @if (extras().includes('averages')) { <ks-ma-picker /> }
-    <ks-time-chart [label]="'Wochenkerzen von ' + coin().name + ' mit Bereichen für Tief und Hoch'" [lines]="lines()" [candles]="series()" [boxes]="boxes()" [bands]="bands()" [events]="events()" [start]="start()" [last]="last()" [choice]="choice()" (choiceChange)="own.set($event)" [presets]="false" [log]="true"
+    <ks-time-chart price="price-boxes" [label]="'Wochenkerzen von ' + coin().name + ' mit Bereichen für Tief und Hoch'" [lines]="lines()" [candles]="series()" [boxes]="boxes()" [bands]="bands()" [events]="events()" [start]="start()" [last]="last()" [choice]="choice()" (choiceChange)="own.set($event)" [presets]="false" [log]="true"
       [height]="480" [axisFormat]="axis" />
     <div class="groups">
       @for (g of groups(); track g.id) {

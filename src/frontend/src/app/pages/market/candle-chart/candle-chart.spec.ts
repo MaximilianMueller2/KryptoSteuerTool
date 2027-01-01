@@ -30,10 +30,10 @@ describe('CandleChart', () => {
   it('zeigt auf Wunsch nur die Schlusskurse als Linie und behält die Ebenen', async () => {
     localStorage.clear();
     const f = await create(['zones']);
-    f.nativeElement.querySelector('[data-testid="style-line"] button').click();
+    f.nativeElement.querySelector('[data-testid="style-line"]').click();
     await f.whenStable();
     expect([count(f, 'candles-up'), count(f, 'close-line'), count(f, 'zone')]).toEqual([0, 1, 1]);
-    f.nativeElement.querySelector('[data-testid="style-candles"] button').click();
+    f.nativeElement.querySelector('[data-testid="style-candles"]').click();
     await f.whenStable();
     expect([count(f, 'candles-up'), count(f, 'close-line')]).toEqual([1, 0]);
     localStorage.clear();

@@ -3,6 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { AssetChange, MarketAsset, MarketWorld } from '../../../core/api/market-api';
+import { ChartStyle } from '../../../core/charts/chart-style/chart-style';
 import { Sparkline } from '../../../core/charts/sparkline/sparkline';
 import { NavClass, linkOf } from '../../../core/navigation/areas';
 import { classScore } from '../../../core/navigation/tone';
@@ -18,7 +19,7 @@ const inEuro = (a: MarketAsset): AssetChange => a.euro ?? a;
 /** Eine Anlageklasse auf einen Blick: Lage, Verlauf ihres wichtigsten Werts, die nächsten zwei und ihre Seiten als Knöpfe. */
 @Component({
   selector: 'ks-class-card',
-  imports: [MatButtonModule, MatIconModule, RouterLink, Sparkline, ToneScale],
+  imports: [ChartStyle, MatButtonModule, MatIconModule, RouterLink, Sparkline, ToneScale],
   templateUrl: './class-card.html',
   styleUrl: './class-card.scss',
 })
@@ -26,6 +27,8 @@ export class ClassCard {
   readonly kind = input.required<NavClass>();
   readonly worlds = input.required<MarketWorld[]>();
 
+  /** Jede Karte merkt sich selbst, ob sie Linie oder Kerzen zeigt. */
+  protected readonly card = computed(() => `class-${this.kind().id}`);
   private readonly own = computed(() => this.kind().worlds.flatMap((id) => this.worlds().find((w) => w.id === id) ?? []));
   protected readonly verdict = computed(() => {
     const score = classScore(this.worlds(), this.kind());

@@ -1,1 +1,11 @@
-:host { display: inline-block; }
+:host { display: inline-block; flex: none; }
+div { display: flex; }
+/* Die Klickfläche misst 40 px, zu sehen ist nur das kleine Feld darin. */
+button { position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; background: none; color: var(--mat-sys-on-surface-variant); cursor: pointer; }
+button::before { content: ''; position: absolute; inset: 5px; border-radius: 8px; }
+button:hover::before { background: var(--ks-hover); }
+button[aria-pressed='true'] { color: var(--mat-sys-on-surface); }
+button[aria-pressed='true']::before { background: var(--mat-sys-surface-container-highest); }
+button:focus-visible { outline: none; }
+button:focus-visible::before { outline: 2px solid var(--mat-sys-primary); }
+mat-icon { position: relative; width: 20px; height: 20px; font-size: 20px; }
