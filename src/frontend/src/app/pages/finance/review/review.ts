@@ -36,6 +36,11 @@ export class Review {
     const most = Math.max(1, ...list.map((c) => Math.abs(c.change)));
     return list.map((c) => ({ ...c, text: `${euros(Math.abs(c.change))} ${c.change > 0 ? 'mehr' : 'weniger'}`, width: (Math.abs(c.change) / most) * 50 }));
   });
+  /** Zeilen unter „Was war anders?“. Daneben stehen gleich viele größte Ausgaben, damit beide Karten voll sind. */
+  private readonly rows = computed(() => { const r = this.review(); return r ? r.changes.length + r.contracts.length : 0; });
+  /** Ohne nennenswerte Unterschiede reicht links ein Satz; dann steht er über die ganze Breite. */
+  protected readonly paired = computed(() => this.rows() >= 2);
+  protected readonly largest = computed(() => this.review()?.largest.slice(0, this.paired() ? this.rows() : 5) ?? []);
   protected readonly bars = computed<BarPeriod[]>(() => yearOf(this.months(), this.months()[this.index()]).map((key) => {
     const m = this.view().months.find((x) => x.month === key)!;
     const left = m.income - totalOf(m);

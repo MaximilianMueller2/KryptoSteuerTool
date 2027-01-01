@@ -21,7 +21,7 @@ export const GRADES: Record<AccuracyGrade, { name: string; of: number }> = {
 /** Übliche Abweichung nach drei Monaten in Worten. */
 export function typicalReading(horizons: OutlookHorizon[]): string {
   const typical = horizons.find((h) => h.days === 90)?.typical;
-  return typical ? `Nach 3 Monaten lag die Mitte früher meist höchstens ${formatNumber(typical * 100)}\u00a0% daneben` : 'Für eine Rückrechnung fehlen Kurse';
+  return typical ? `Mitte nach 3 Monaten meist höchstens ${formatNumber(typical * 100)}\u00a0% daneben` : 'Für eine Rückrechnung fehlen Kurse';
 }
 
 /** Drei gültige Stellen: Eine Prognose auf den Dollar genau gäbe es nicht. */

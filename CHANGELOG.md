@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Keine leeren Flächen mehr:** Karten nebeneinander enden überall auf derselben Höhe, und große Lücken darin sind weg. Im Überblick füllt jetzt der Verlauf deines Vermögens den Platz und zeigt gestrichelt, wie viel du eingezahlt hast. „Zu erledigen“ nennt zu jedem Punkt den Grund. Unter „Sparen und Ziele“ und „Dein Stand“ nimmt jede Karte die ganze Breite.
+- **Monat direkt in der Karte wählen:** Unter „Ausgaben“ blätterst du jetzt in der Karte selbst von Monat zu Monat und schaltest zwischen „Ein Monat“ und allen Monaten um. Zurück kommst du zu dem Monat, den du vorher angesehen hast.
 - **Finanzplan aufgeräumt:** vier Seiten statt sieben, in klarer Reihenfolge: Dein Stand, Ausgaben, Sparen und Ziele, Rückblick. Jede Auswertung steht nur noch an einer Stelle, und es gibt deutlich weniger zu lesen. Alte Lesezeichen führen weiter ans Ziel.
 - **Berichtigt: was du fest zurücklegst.** Kamen zur festen Überweisung ab und zu kleinere Beträge dazu, zeigte die App einen zu hohen festen Betrag. Jetzt trennt sie beides und rechnet offen vor: fest überwiesen, einzeln dazu, dort wieder ausgegeben, was wirklich bleibt. Jede einzelne Überweisung lässt sich aufklappen.
 - **Neuer Rückblick:** Ein Satz sagt, wie der Monat war und woran es lag. Darunter stehen Einnahmen, Ausgaben und Übriges neben dem Üblichen, der Verlauf der letzten Monate, was anders war und die größten Ausgaben.

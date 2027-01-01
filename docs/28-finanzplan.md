@@ -398,6 +398,8 @@ Ausblenden gilt dauerhaft und an allen Stellen, an denen derselbe Hinweis steht;
 
 **Startseite** (`finance-tile`): freies Geld, Stand der Sparrate im laufenden Monat, letzter voller Monat, Hinweise. Ohne Bank steht dort der Weg zum Verbinden, dazu nur, was aus Buchungen folgt.
 
+**Monat wählen unter „Ausgaben“** (#178, ausdrücklicher Wunsch): Die Karte mit den Kategorien hat eigene Pfeile und den Schalter „Ein Monat“ oder alle gezeigten Monate. Niemand muss wissen, dass die Säulen darüber dasselbe steuern. Der gewählte Monat bleibt gemerkt (`ownMonth`), während alle zusammen zu sehen sind (`all`); ein zweiter Tipp auf dieselbe Säule ändert nichts.
+
 **Rückblick** (`review-view.ts`, `?ansicht=monat`), seit #177 neu aufgebaut:
 
 1. **Ein Satz** (`headlineOf`): was übrig blieb, der Abstand zum Üblichen und, nur wenn es eindeutig ist, was den Ausschlag gab. Eindeutig heißt: Eine Kategorie oder das Einkommen erklärt mindestens die Hälfte des Abstands.

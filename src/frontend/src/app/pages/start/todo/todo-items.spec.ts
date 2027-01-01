@@ -17,7 +17,7 @@ describe('Zu erledigen', () => {
 
   it('führt von ungeklärten Ausgaben direkt zur Liste', () => {
     const [item] = todoItems({ ...none, hints: { ...none.hints!, unclear: { count: 2, spent: 90 } } });
-    expect(item).toEqual({ id: 'unclear', text: '2 Ausgaben noch nicht zugeordnet', link: ['/finanzplan'], query: { ansicht: 'ungeklaert' }, urgent: false });
+    expect(item).toEqual({ id: 'unclear', text: '2 Ausgaben noch nicht zugeordnet', why: 'Zusammen 90,00 €. Bis dahin fehlen sie in den Kategorien.', link: ['/finanzplan'], query: { ansicht: 'ungeklaert' }, urgent: false });
   });
 
   it('sammelt Offenes aus allen Bereichen, Dringendes zuerst', () => {
@@ -41,6 +41,6 @@ describe('Zu erledigen', () => {
 
   it('übernimmt die Hinweise des Finanzplans mit ihrer Stelle', () => {
     const items = todoItems({ ...none, hints: hints({ hints: [{ id: 'double:x', kind: 'Double', name: 'Laden', amount: 12, day: '2026-12-01', likely: false, idea: null }] }) });
-    expect(items).toEqual([{ id: 'double:x', text: 'Vielleicht doppelt bezahlt: Laden', link: ['/finanzplan'], query: { ansicht: 'regelmaessig', eintrag: 'double:x' }, urgent: true }]);
+    expect(items).toEqual([{ id: 'double:x', text: 'Vielleicht doppelt bezahlt: Laden', why: expect.stringContaining('12'), link: ['/finanzplan'], query: { ansicht: 'regelmaessig', eintrag: 'double:x' }, urgent: true }]);
   });
 });

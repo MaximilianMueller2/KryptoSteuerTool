@@ -8,7 +8,7 @@ import { exactEur } from '../spending-view';
 import { SplitBar } from '../split-bar/split-bar';
 import { dayOf, savingNowOf } from './saving-now-view';
 
-/** Was jeden Monat zurückgelegt wird, gerechnet wie auf einer Rechnung und mit den Überweisungen dahinter. Was daneben steht, legt die Seite hinein. */
+/** Was jeden Monat zurückgelegt wird, gerechnet wie auf einer Rechnung und mit den Überweisungen dahinter. Daneben, was auf dem Zielkonto daraus wurde. */
 @Component({ selector: 'ks-saving-now', imports: [MatButtonModule, RouterLink, SplitBar], templateUrl: './saving-now.html', styleUrl: './saving-now.scss' })
 export class SavingNow {
   readonly plan = input.required<BudgetView>();

@@ -18,6 +18,15 @@ Alle Werte stehen in `styles.scss`. Eine Komponente legt keine eigenen Farben an
 - Symbole sind dünne Striche (`'wght' 300`) und stehen nur, wo sie Orientierung geben. Im Hauptmenü am Rechner stehen keine, neben einer Überschrift auch nicht. Glitzer, Blitz, Rakete, Sparschwein und Glühbirne sind ausgeschlossen.
 - Ziffern sind überall gleich breit (`tabular-nums`). Beträge und Prozente stehen in Listen rechtsbündig.
 
+## Karten bündig und ohne Löcher (#178)
+
+Ausdrücklicher Wunsch: Karten nebeneinander enden links und rechts immer auf derselben Höhe, und keine Karte zeigt eine große leere Fläche.
+
+- **Nebeneinander nur, was etwa gleich lang ist.** Sonst nimmt jede Karte die ganze Breite und teilt sich innen in zwei Spalten (`.sides`, etwa Reserve, Sparrate, „Das legst du heute zurück“). Zwei Karten, von denen eine aufklappt, stehen nicht nebeneinander, wenn die andere dadurch leer wirkt.
+- **Platz füllt Inhalt, nicht Abstand.** Im Überblick wächst der Verlauf des Vermögens; in den Kacheln teilen sich die Zeilen die Höhe (`flex: 1 0 auto`). Nie eine Höchsthöhe auf Zeilen mit Text setzen: In großer Schrift überlappen sie sonst.
+- **Reihen werden voll.** Kacheln, deren Zahl sich mit den Daten ändert, stehen in einer umbrechenden Reihe mit `flex: 1 1 …`, damit auch eine einzelne letzte die Breite nimmt.
+- **Länge anpassen.** Der Rückblick zeigt so viele größte Ausgaben, wie links Unterschiede stehen; die Haltefrist nennt bei ein oder zwei Coins Einzelheiten; Finanzplan und Offenes stehen nur neben dem Vermögen, wenn sie zusammen mindestens vier Zeilen haben (`StartPage.flat`).
+
 ## Listen und Hervorhebung (#176)
 
 - **Zeilen zwischen Strichen** haben nie runde Ecken. Unter dem Zeiger reicht der Ton bis an beide Ränder der Karte: `background: var(--ks-hover); box-shadow: var(--ks-row);`. Liegt die Liste nicht mit 24 px Abstand in einem `.panel`, setzt sie `--ks-row` selbst. So verschiebt sich nichts.

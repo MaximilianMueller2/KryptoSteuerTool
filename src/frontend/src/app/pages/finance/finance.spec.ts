@@ -164,7 +164,8 @@ describe('Finanzplan', () => {
     put.flush(null);
     http.match(() => true);
     await showView(fixture, 'ausgaben');
-    await click(fixture, 'all-months');
+    (el(fixture, 'all-months')!.querySelector('button') as HTMLElement).click();
+    await fixture.whenStable();
     expect(text(fixture, 'saved')).toContain('500 €');
     await unfold(fixture, 'spent-Saving');
     expect(text(fixture, 'saved')).toContain('auf „Zweitkonto“: gleicher Betrag am selben Tag');
@@ -350,7 +351,8 @@ describe('Finanzplan', () => {
     const list = [pay('2026-05-07', -40, 'Groceries', 'REWE 1', { shop }), pay('2026-05-06', -10, 'Groceries', 'REWE 2', { shop }), pay('2026-05-05', -5, 'Groceries', 'Hofladen')];
     const { http, fixture } = await open(viewOf(list, MONTHS));
     await showView(fixture, 'ausgaben');
-    await click(fixture, 'all-months');
+    (el(fixture, 'all-months')!.querySelector('button') as HTMLElement).click();
+    await fixture.whenStable();
     await unfold(fixture, 'spent-Groceries');
     const rows = () => text(fixture, 'spent-Groceries');
     expect(rows()).toContain('2 Zahlungen, im Schnitt 25,00 €');

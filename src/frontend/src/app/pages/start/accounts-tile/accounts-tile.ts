@@ -1,5 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
+import { RouterLink } from '@angular/router';
 import { AccountStats } from '../../../core/api/models';
 import { WealthView } from '../../../core/api/wealth-api';
 import { formatEur } from '../../../core/charts/scales';
@@ -16,7 +17,7 @@ const MAX_ROWS = 6;
 const bankState = (at: string | null | undefined) => (at ? `Stand ${ago((Date.now() - Date.parse(at)) / 86_400_000)}` : 'noch nicht verbunden');
 
 /** Konten mit Wert und Stand: laufend verbunden, aus einem Export oder veraltet. */
-@Component({ selector: 'ks-accounts-tile', imports: [MatIconModule, ProviderLogo, Tile], templateUrl: './accounts-tile.html', styleUrl: './accounts-tile.scss' })
+@Component({ selector: 'ks-accounts-tile', imports: [MatIconModule, ProviderLogo, RouterLink, Tile], templateUrl: './accounts-tile.html', styleUrl: './accounts-tile.scss' })
 export class AccountsTile {
   readonly accounts = input.required<AccountStats[]>();
   readonly wealth = input<WealthView | null>(null);

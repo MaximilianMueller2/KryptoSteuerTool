@@ -8,10 +8,13 @@ dd { margin: 0; font: var(--mat-sys-headline-small); font-variant-numeric: tabul
 .small-figure dd { font: var(--mat-sys-title-medium); line-height: 32px; }
 .gap { display: flex; gap: 8px; margin: 8px 0; }
 .gap mat-icon { flex: none; font-size: 18px; width: 18px; height: 18px; }
-.title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin-bottom: 8px; }
+.title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 8px; }
 .title h2 { margin: 0; font: var(--mat-sys-title-large); }
-.title button { height: auto; min-height: 40px; }
-.list { margin: 20px 0 0; }
+/* Die Pfeile stehen vor dem Namen, so bleiben sie beim Blättern an ihrem Platz. */
+.which { display: flex; align-items: center; min-width: 0; min-height: 48px; }
+.which button:first-child { margin-left: -12px; }
+.which button + h2 { margin-left: 4px; }
+.title.list { gap: 0 12px; margin: 20px 0 0; }
 .list h3 { margin: 0; }
 .legend { margin: 8px 0 0; }
 .ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 16px; padding: 12px 16px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 12px; }
