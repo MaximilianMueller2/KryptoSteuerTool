@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { MarketSource } from './market-api';
 
 export interface DayValue { day: string; value: number }
 export interface DateRange { from: string; to: string }
@@ -32,7 +33,7 @@ export interface BitcoinView {
   /** Bilanzsumme der US-Notenbank in Mio. $, ein Wert je Woche. */
   fedBalance: DayValue[];
   gauge: { value: number; rainbow: number | null; twoYear: number | null; fearGreed: number | null } | null;
-  sources: { id: string; provider: string; website: string; checkedAtUtc: string | null; error: string | null }[];
+  sources: MarketSource[];
 }
 
 export interface LiquidationLevel { from: number; to: number; longUsd: number; shortUsd: number }
@@ -62,8 +63,8 @@ export class BitcoinApi {
   }
 
   /** Lädt fällige Marktdaten nach und liefert den neuen Stand. */
-  refresh(): Observable<BitcoinView> {
-    return this.http.post<BitcoinView>('/api/bitcoin/refresh', {});
+  refresh(again = false): Observable<BitcoinView> {
+    return this.http.post<BitcoinView>('/api/bitcoin/refresh', {}, again ? { params: { again } } : {});
   }
 
   /** Nur der aktuelle Kurs, für die laufende Anzeige. */

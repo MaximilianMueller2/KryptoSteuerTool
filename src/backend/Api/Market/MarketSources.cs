@@ -441,7 +441,7 @@ public static class MarketSourceExtensions
         ("market-gdelt", "GdeltUrl", "https://api.gdeltproject.org", 60),
         ("market-oecd", "OecdUrl", "https://sdmx.oecd.org", 120),
         ("market-eia", "EiaUrl", "https://www.eia.gov", 60),
-        ("market-usda", "UsdaUrl", "https://apps.fas.usda.gov", 120),
+        ("market-usda", "UsdaUrl", "https://apps.fas.usda.gov", 45),
         (SecClient.DataClient, "SecDataUrl", "https://data.sec.gov", 60),
         (SecClient.FilesClient, "SecFilesUrl", "https://www.sec.gov", 60),
     ];

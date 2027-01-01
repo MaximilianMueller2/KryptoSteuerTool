@@ -26,17 +26,25 @@ public sealed class MarketEndpointTests : IAsyncLifetime
     private sealed class FakeWeb : HttpMessageHandler
     {
         public HashSet<string> Down { get; } = [];
+        /// <summary>Antwortet erst, wenn der Test es erlaubt.</summary>
+        public (string Host, Task Until)? Held { get; set; }
         public List<Uri> Requests { get; } = [];
 
         private static string D(int daysAgo) => Today.AddDays(-daysAgo).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         private static string Us(int daysAgo) => Today.AddDays(-daysAgo).ToString("MMM dd, yyyy", CultureInfo.InvariantCulture);
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             var url = request.RequestUri!;
             lock (Requests) Requests.Add(url);
+            if (Held is { } held && held.Host == url.Host) await held.Until.WaitAsync(cancellationToken);
+            return Answer(request, url);
+        }
+
+        private HttpResponseMessage Answer(HttpRequestMessage request, Uri url)
+        {
             var query = System.Web.HttpUtility.ParseQueryString(url.Query);
-            if (Down.Contains(url.Host)) return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable));
+            if (Down.Contains(url.Host)) return new(HttpStatusCode.ServiceUnavailable);
             HttpContent? body = url.Host switch
             {
                 "fred.stlouisfed.org" when query["fq"] == "Monthly" => Text($"observation_date,NASDAQ100\n{Today.AddMonths(-2):yyyy-MM}-01,100\n{Today.AddMonths(-1):yyyy-MM}-01,110\n{Today:yyyy-MM}-01,99\n"),
@@ -69,7 +77,7 @@ public sealed class MarketEndpointTests : IAsyncLifetime
                     """),
                 _ => null,
             };
-            return Task.FromResult(body is null ? new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) : new HttpResponseMessage(HttpStatusCode.OK) { Content = body });
+            return body is null ? new(HttpStatusCode.ServiceUnavailable) : new(HttpStatusCode.OK) { Content = body };
         }
 
         private static string Rates()
@@ -142,13 +150,15 @@ public sealed class MarketEndpointTests : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await _postgres.StartAsync();
-        _factory = new ApiFactory(_postgres.GetConnectionString(), migrate: true).WithWebHostBuilder(b => b.ConfigureTestServices(services =>
+        _factory = Start();
+        _client = _factory.CreateClient();
+    }
+
+    private WebApplicationFactory<Program> Start() => new ApiFactory(_postgres.GetConnectionString(), migrate: true).WithWebHostBuilder(b => b.ConfigureTestServices(services =>
         {
             foreach (var name in KryptoSteuer.Api.Bitcoin.BitcoinSourceExtensions.ClientNames.Concat(KryptoSteuer.Api.Market.MarketSourceExtensions.ClientNames).Append(KryptoSteuer.Api.Prices.EcbRatesClient.HttpClientName))
                 services.AddHttpClient(name).ConfigurePrimaryHttpMessageHandler(() => _web);
         }));
-        _client = _factory.CreateClient();
-    }
 
     public async Task DisposeAsync()
     {
@@ -265,6 +275,69 @@ public sealed class MarketEndpointTests : IAsyncLifetime
                 "ijh", "eden", "ewk", "efnl", "eis", "ews", "ksa", "dow", "stoxx600", "eurostoxx50", "dax", "mdax", "tecdax", "ftse100", "ftse250", "atx", "nikkei");
         view.GetProperty("series").GetProperty("fred-VIXCLS").GetProperty("values").GetArrayLength().Should().Be(1);
         view.GetProperty("series").GetProperty("ibit-holdings").GetProperty("values").GetArrayLength().Should().Be(0);
+    }
+
+    private const string Crops = "apps.fas.usda.gov";
+
+    private static JsonElement Source(JsonElement view, string id) => view.GetProperty("sources").EnumerateArray().Single(s => s.GetProperty("id").GetString() == id);
+
+    [Fact]
+    public async Task Erneut_versuchen_fragt_die_gestoerte_Quelle_sofort_und_nennt_den_Grund()
+    {
+        _web.Down.Add(Crops);
+        var broken = Source(await Loaded(), "usda-reserves");
+        broken.GetProperty("error").GetString().Should().Be("Nicht erreichbar (Fehler 503)");
+        broken.GetProperty("outdated").GetBoolean().Should().BeTrue("es gab noch nie eine Antwort");
+        broken.GetProperty("nextAtUtc").GetDateTimeOffset().Should().BeCloseTo(DateTimeOffset.UtcNow.AddMinutes(5), TimeSpan.FromMinutes(1));
+
+        _web.Down.Clear();
+        await _client.PostAsync("/api/market/refresh", null);
+        Source(await Loaded(), "usda-reserves").GetProperty("error").ValueKind.Should().Be(JsonValueKind.String, "von selbst fragt die App erst nach einer Pause wieder");
+
+        _web.Requests.Clear();
+        var asked = await (await _client.PostAsync("/api/market/refresh?again=true", null)).Content.ReadFromJsonAsync<JsonElement>();
+        asked.GetProperty("refreshing").GetBoolean().Should().BeFalse("der Rest der Seite ist aktuell und soll nicht wie ladend aussehen");
+        var view = await Loaded();
+        Source(view, "usda-reserves").GetProperty("error").ValueKind.Should().Be(JsonValueKind.Null);
+        Source(view, "usda-reserves").GetProperty("checking").GetBoolean().Should().BeFalse();
+        _web.Requests.Should().Contain(u => u.Host == Crops).And.NotContain(u => u.Host == "www.ishares.com", "nur das Gestörte wird neu gefragt");
+    }
+
+    [Fact]
+    public async Task Eine_gestoerte_Quelle_haelt_die_Seite_nicht_auf()
+    {
+        _web.Down.Add(Crops);
+        await Loaded();
+        var answer = new TaskCompletionSource();
+        _web.Held = (Crops, answer.Task);
+
+        await _client.PostAsync("/api/market/refresh?again=true", null);
+        var state = _factory.Services.GetRequiredService<MarketState>();
+        for (var i = 0; i < 100 && !state.Checking("usda-reserves"); i++) await Task.Delay(20);
+        var view = await _client.GetFromJsonAsync<JsonElement>("/api/market");
+
+        view.GetProperty("refreshing").GetBoolean().Should().BeFalse();
+        Source(view, "usda-reserves").GetProperty("checking").GetBoolean().Should().BeTrue();
+        answer.SetResult();
+        Source(await Loaded(), "usda-reserves").GetProperty("checking").GetBoolean().Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Nach_einem_Neustart_gilt_der_gespeicherte_Stand_weiter()
+    {
+        _web.Down.Add(Crops);
+        await Loaded();
+        _web.Requests.Clear();
+
+        await using var second = Start();
+        using var client = second.CreateClient();
+        await second.Services.GetRequiredService<MarketRefresher>().Start();
+        var view = await client.GetFromJsonAsync<JsonElement>("/api/market");
+
+        _web.Requests.Should().NotContain(u => u.Host == "www.ishares.com" || u.Host == "sdmx.oecd.org" || u.Host == Crops);
+        Source(view, "ibit").GetProperty("checkedAtUtc").ValueKind.Should().Be(JsonValueKind.String);
+        Source(view, "usda-reserves").GetProperty("error").GetString().Should().StartWith("Nicht erreichbar");
+        view.GetProperty("treasuries").GetProperty("holders").GetArrayLength().Should().Be(2, "was nur im Arbeitsspeicher liegt, wird neu geholt");
     }
 
     [Fact]
