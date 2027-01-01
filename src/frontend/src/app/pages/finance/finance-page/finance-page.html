@@ -1,6 +1,5 @@
 <header class="page-head">
-  <h1 data-testid="title">{{ title() }}</h1>
-  <p>{{ tab().about }}</p>
+  <div class="title"><h1 data-testid="title">{{ title() }}</h1><ks-page-info [views]="true">{{ tab().about }}</ks-page-info></div>
 </header>
 <ks-stale-notice />
 @if (problem(); as e) { @if (e !== closed()) { <ks-alert data-testid="error" [closable]="!!view()" (closed)="closeProblem()">{{ e }}</ks-alert> } }

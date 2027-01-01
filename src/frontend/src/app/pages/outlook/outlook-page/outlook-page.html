@@ -1,12 +1,9 @@
-<header class="page-head head">
-  <div>
-    <h1>{{ def.title }}</h1>
-    <p i18n="@@ol.intro">Wohin könnte der Kurs laufen? Wahrscheinlichkeiten aus der Vergangenheit, keine Anlageempfehlung.</p>
-  </div>
+<header class="page-head">
+  <div class="title"><h1>{{ def.title }}</h1><ks-page-info [views]="true"><ng-container i18n="@@ol.intro">Wohin könnte der Kurs laufen? Wahrscheinlichkeiten aus der Vergangenheit, keine Anlageempfehlung.</ng-container></ks-page-info></div>
   <ks-value-pick class="pick" [label]="def.pick" [values]="board()?.assets ?? []" [value]="id()" (picked)="choose($event)" />
 </header>
 @if (view(); as v) {
-  <div class="now" data-testid="value-now">
+  <div class="panel now" data-testid="value-now">
     <h2>{{ v.name }}</h2>
     @if (live(); as l) { <span class="price">@if (l.price) { <strong>{{ l.price }}</strong> } @if (l.day) { <span>{{ l.day }} <span class="muted small" i18n="@@coin.day">in 24 Std.</span></span> } <ks-live-badge [atUtc]="l.atUtc" [freshMs]="60000" /></span> }
     <span class="muted small"><ng-container i18n="@@ol.from">Prognose ab dem</ng-container>&ngsp;{{ origin() }}@if (live()?.gram; as g) {. {{ g }}.}</span>

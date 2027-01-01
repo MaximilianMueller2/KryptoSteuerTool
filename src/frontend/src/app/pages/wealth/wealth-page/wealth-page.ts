@@ -29,6 +29,7 @@ import { WealthPlaces } from '../wealth-places/wealth-places';
 import { WealthPie } from '../wealth-pie/wealth-pie';
 import { WealthSummary } from '../wealth-summary/wealth-summary';
 import { coinsOf, dayIn, dayWatch, pricesOf, withLive } from '../wealth-classes';
+import { PageInfo } from '../../../core/navigation/page-info/page-info';
 
 /** So oft lädt die geöffnete Seite von selbst nach. Neue Kontostände angebundener Börsen erscheinen sofort, die Kurse laufen dazwischen weiter. */
 const REFRESH_MS = 120_000;
@@ -39,7 +40,7 @@ interface Editing { id: string | null; value: Partial<PossessionValue> }
 /** Cockpit: alle Besitztümer mit aktuellem Wert, Aufteilung und Verlauf. */
 @Component({
   selector: 'ks-wealth-page',
-  imports: [Alert, RouterLink, CashFlow, DepotLens, HoldingsTable, MatButtonModule, MatIconModule, MatProgressBarModule, NextPage, OpenFutures, PossessionForm, StaleNotice, WealthEquivalent, WealthGroup, WealthHistory, WealthPie, WealthPlaces, WealthSummary],
+  imports: [PageInfo, Alert, RouterLink, CashFlow, DepotLens, HoldingsTable, MatButtonModule, MatIconModule, MatProgressBarModule, NextPage, OpenFutures, PossessionForm, StaleNotice, WealthEquivalent, WealthGroup, WealthHistory, WealthPie, WealthPlaces, WealthSummary],
   templateUrl: './wealth-page.html',
   styleUrl: './wealth-page.scss',
 })

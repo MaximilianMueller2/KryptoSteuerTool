@@ -45,6 +45,8 @@ public static class DependencyInjection
         services.AddScoped<Bitcoin.ForecastService>();
         services.AddSingleton<Charting.ChartCache>();
         services.AddScoped<Charting.ChartService>();
+        services.AddSingleton<Charting.DayRangeCache>();
+        services.AddScoped<Charting.DayRanges>();
         services.AddSingleton<Charting.AssetCandleBook>();
         services.AddScoped<Charting.AssetChartService>();
         services.AddScoped<Charting.ChartValues>();

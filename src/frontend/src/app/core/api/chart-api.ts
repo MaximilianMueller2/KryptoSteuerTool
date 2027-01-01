@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import type { PriceUnit } from '../charts/scales';
+import { DayRange } from '../charts/price-candles';
 
 export type TimeframeId = '1h' | '4h' | '1d' | '1w';
 export type TrendState = 'Up' | 'Down' | 'Mixed';
@@ -64,6 +65,11 @@ export class ChartApi {
 
   study(kind: ChartKind = 'coins'): Observable<ChartStudy> {
     return this.http.get<ChartStudy>(kind === 'coins' ? '/api/charts/study' : `/api/charts/study/${kind}`);
+  }
+
+  /** Höchster und tiefster Kurs je Tag als Vielfaches des Tagesschlusses. */
+  days(symbol: string): Observable<DayRange> {
+    return this.http.get<DayRange>(`/api/charts/${symbol}/days`);
   }
 
   /** Was auf allen Zeitebenen gerade gilt. */

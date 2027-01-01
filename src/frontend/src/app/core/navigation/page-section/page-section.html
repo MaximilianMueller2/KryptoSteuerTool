@@ -1,6 +1,6 @@
 @if (!alone()) {
   <header [id]="'teil-' + name()" [attr.data-testid]="'section-' + name()">
-    <div><h2>{{ label() }}</h2>@if (question(); as q) { <p class="muted">{{ q }}</p> }</div>
+    <div class="title"><h2>{{ label() }}</h2>@if (question(); as q) { <ks-page-info>{{ q }}</ks-page-info> }</div>
     <ng-content select="[aside]" />
   </header>
 }

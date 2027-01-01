@@ -1,6 +1,5 @@
 <header class="page-head">
-  <h1>Marktlage {{ def.title }}</h1>
-  <p>{{ def.what }} <ng-container i18n="@@world.noAdvice">Keine Anlageempfehlung.</ng-container></p>
+  <div class="title"><h1>Marktlage {{ def.title }}</h1><ks-page-info [views]="true">{{ def.what }} <ng-container i18n="@@world.noAdvice">Keine Anlageempfehlung.</ng-container></ks-page-info></div>
 </header>
 
 <ks-market-status [kind]="stocks ? 'stocks' : 'commodities'" [view]="view()" [failed]="failed()" (retry)="refresh()" />
@@ -18,7 +17,7 @@
     @case ('vergleich') {
       @if (w.assets.length) {
         <section class="panel" data-testid="asset-table">
-          <h2>{{ def.list }}</h2>
+          <div class="chart-head"><h2>{{ def.list }}</h2><ks-chart-style /></div>
           <ks-asset-list [assets]="w.assets" [live]="live()" />
           <details>
             <summary i18n="@@assets.listHow">Wie lese ich das?</summary>

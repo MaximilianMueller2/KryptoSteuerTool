@@ -8,9 +8,6 @@
     <ks-key-figures [view]="live()!" />
     <ks-view-tabs [views]="views" [current]="current()" />
 
-    @if (current() === 'bewertung' || current() === 'trend') {
-      <p class="muted small" i18n="@@btc.zoomHint">Ziehen zoomt hinein, ein Doppelklick stellt alles zurück, ein Klick auf einen Namen blendet die Linie aus.</p>
-    }
     @for (p of parts(); track p.id) {
       <ks-view-part #x [part]="p">
         @if (x.open()) {
@@ -36,7 +33,7 @@
         }
       </ks-view-part>
     }
-    <p class="muted small"><ng-container i18n="@@btc.sources">Kursdaten:</ng-container>&ngsp;
+    <p class="page-note"><ng-container i18n="@@btc.sources">Kursdaten:</ng-container>&ngsp;
       @for (s of priceSources(); track s.provider) { <a [href]="s.website" target="_blank" rel="noopener noreferrer">{{ s.provider }}</a>&ngsp; }
       <ng-container i18n="@@btc.usdt">Tagesschluss in UTC; der Kurs in USDT gilt als US-Dollar.</ng-container>
     </p>

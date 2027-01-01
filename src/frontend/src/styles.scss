@@ -123,8 +123,20 @@ a {
 
 // ---- Bausteine, die alle Seiten nutzen ----
 
+/* Überschrift einer Liste mit dem Umschalter für Linie und Kerzen daneben. */
+.chart-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 12px;
+
+  h2 { margin: 0; }
+
+  &.end { justify-content: flex-end; }
+}
+
 .page-head {
-  margin: 8px 0 24px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 8px 0 16px;
+
+  /* Überschrift mit dem Info-Zeichen daneben; rechts davon stehen Auswahl und Knöpfe der Seite. */
+  .title { display: flex; flex: 1 1 320px; align-items: center; gap: 4px; min-width: 0; }
 
   .step-no {
     font: var(--mat-sys-label-large);
@@ -135,7 +147,7 @@ a {
 
   h1 {
     font: var(--mat-sys-headline-medium);
-    margin: 4px 0 8px;
+    margin: 0;
   }
 
   p {
@@ -144,6 +156,15 @@ a {
     max-width: 70ch;
   }
 }
+
+/* Weitere Absätze im Info-Feld einer Überschrift; der Text kommt von der jeweiligen Seite. */
+.ks-info p { margin: 10px 0 0; }
+
+/* Verweise, die zur ganzen Seite gehören, direkt unter der Überschrift. */
+.page-links { display: flex; flex-wrap: wrap; gap: 4px; margin: -8px 0 12px -12px; }
+
+/* Anmerkung zur ganzen Seite, etwa Quellen: steht am Ende unter einer feinen Linie, nie lose zwischen Karten. */
+.page-note { margin: 24px 0 16px; padding-top: 12px; border-top: 1px solid var(--mat-sys-outline-variant); color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-small); }
 
 .panel {
   background: var(--mat-sys-surface-container);

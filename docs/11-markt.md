@@ -64,7 +64,7 @@ Krypto, Aktien und Rohstoffe, klar getrennt und jeweils mit eigener Marktlage. Z
 - **FRED** lässt Programme beim CSV-Abruf der Website nach wenigen Anfragen ohne Antwort hängen (gemessen am 27.12.2026: Die erste Anfrage kam durch, die folgenden nicht). Der dafür
   vorgesehene Weg ist die offizielle Schnittstelle `api.stlouisfed.org` mit kostenlosem, eigenem Schlüssel (höchstens 120 Anfragen je Minute). `FredClient` nutzt sie, sobald ein Schlüssel hinterlegt
   ist (`/api/fred`, verschlüsselt gespeichert, nie im Protokoll). Ohne Schlüssel bleibt der CSV-Abruf: mehrere Reihen je Anfrage, immer nur eine Anfrage zugleich, nach einer Störung eine Stunde Pause.
-  Die App gibt sich nicht als Browser aus, um die Sperre zu umgehen. FRED verlangt mit Schlüssel einen festen englischen Hinweis (`fred-access`) und erlaubt private Nutzung; untersagt ist, die Daten
+  Die App gibt sich nicht als Browser aus, um die Sperre zu umgehen. FRED verlangt mit Schlüssel einen festen englischen Hinweis (`core/market-foot`, am Fuß jeder Marktseite) und erlaubt private Nutzung; untersagt ist, die Daten
   zum Entwickeln oder Trainieren von KI und maschinellem Lernen zu verwenden (Nutzungsbedingungen, Stand Dezember 2026).
 - **iShares** liefert eine „XML-Kalkulationstabelle 2003“ mit kleinen Formfehlern (nackte `&`-Zeichen); `IsharesWorkbook` bereinigt sie vor dem Lesen.
 - **Bitview** begrenzt die Größe einer Antwort; der erste Abruf holt die Reihen deshalb in Stücken zu 1.000 Tagen, danach nur die letzten Tage.

@@ -1,5 +1,7 @@
 :host { display: block; }
-.range { margin-bottom: 8px; }
+.tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-bottom: 8px; }
+.range { margin-right: auto; }
+.close { fill: none; stroke: var(--ks-price); stroke-width: 2; stroke-linejoin: round; }
 .box { position: relative; width: 100%; }
 .navigator { margin: 4px 74px 0 8px; }
 svg { display: block; width: 100%; touch-action: pan-y; user-select: none; }

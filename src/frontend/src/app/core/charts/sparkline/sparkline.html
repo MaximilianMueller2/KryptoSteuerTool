@@ -1,3 +1,3 @@
 @if (points().length > 1) {
-  <svg viewBox="0 0 120 36" preserveAspectRatio="none" role="img" [attr.aria-label]="label()">@if (basePath(); as b) { <polyline class="base" [attr.points]="b" /> }<polyline [attr.points]="path()" />@if (end(); as e) { <path class="end" [attr.d]="'M' + e[0] + ' ' + e[1] + 'h0.001'" /> }</svg>
+  <svg viewBox="0 0 120 36" preserveAspectRatio="none" role="img" [attr.aria-label]="label()">@if (candles(); as c) { <path class="up" data-testid="spark-candles" [attr.d]="c.up" /><path class="down" [attr.d]="c.down" /> } @else { @if (basePath(); as b) { <polyline class="base" [attr.points]="b" /> }<polyline [attr.points]="path()" />@if (end(); as e) { <path class="end" [attr.d]="'M' + e[0] + ' ' + e[1] + 'h0.001'" /> } }</svg>
 }

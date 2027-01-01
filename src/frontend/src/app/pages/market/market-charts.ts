@@ -10,6 +10,8 @@ export interface ChartDef {
   heading: string;
   help: string;
   lines: (v: MarketView) => ChartLine[];
+  /** Die erste Linie ist ein Kurs und lässt sich auch als Kerzen zeigen. */
+  price?: boolean;
   format: (v: number) => string;
   axis?: (v: number) => string;
   guides?: ChartGuide[];
@@ -131,7 +133,7 @@ export const CHARTS: ChartDef[] = [
     help: 'Schulden des Bundes gemessen an der jährlichen Wirtschaftsleistung.',
   },
   {
-    id: 'stocks', area: 'stocks', heading: 'Bitcoin vs. Stocks', cycles: false, source: 'urth', format: (v) => `${formatNumber(v)} $`, log: true, from: '2015-01-01', guides: [{ name: 'Start', value: 100 }],
+    id: 'stocks', area: 'stocks', heading: 'Bitcoin vs. Stocks', price: true, cycles: false, source: 'urth', format: (v) => `${formatNumber(v)} $`, log: true, from: '2015-01-01', guides: [{ name: 'Start', value: 100 }],
     lines: (v) => {
       const base = daysBetween(v.start, '2020-01-02');
       return [

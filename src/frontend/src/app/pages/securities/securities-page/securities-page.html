@@ -1,7 +1,6 @@
 @let v = view();
 <div class="page-head">
-  <h1>Aktien und Fonds {{ v?.year }}</h1>
-  <p i18n="@@sec.lead">Was du mit Aktien, ETF und anderen Papieren verdient hast, und ob dafür schon Steuer bezahlt ist.</p>
+  <div class="title"><h1>Aktien und Fonds {{ v?.year }}</h1><ks-page-info [views]="true"><ng-container i18n="@@sec.lead">Was du mit Aktien, ETF und anderen Papieren verdient hast, und ob dafür schon Steuer bezahlt ist.</ng-container></ks-page-info></div>
   @if (v && v.years.length > 1) {
     <div class="years" role="group" aria-label="Steuerjahr wählen" i18n-aria-label="@@sec.years">
       @for (y of v.years; track y) { <button type="button" [class.on]="y === v.year" [attr.aria-pressed]="y === v.year" (click)="pick(y)" [attr.data-testid]="'year-' + y">{{ y }}</button> }

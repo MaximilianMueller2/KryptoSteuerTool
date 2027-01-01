@@ -1,7 +1,6 @@
 <div #start></div>
 <nav aria-label="Ansicht wählen" i18n-aria-label="@@views.label">
   @for (v of links(); track v.id) {
-    <a [routerLink]="[]" [queryParams]="v.params" queryParamsHandling="merge" [class.active]="v.active" [attr.aria-current]="v.active ? 'page' : null" [attr.data-testid]="'view-' + v.id">@if (v.tone) { <span class="dot" [class]="v.tone" aria-hidden="true"></span> }{{ v.label }}</a>
+    <a [routerLink]="[]" [title]="v.question ?? ''" [queryParams]="v.params" queryParamsHandling="merge" [class.active]="v.active" [attr.aria-current]="v.active ? 'page' : null" [attr.data-testid]="'view-' + v.id">@if (v.tone) { <span class="dot" [class]="v.tone" aria-hidden="true"></span> }{{ v.label }}</a>
   }
 </nav>
-@if (question(); as q) { <p class="muted" data-testid="view-question">{{ q }}</p> }

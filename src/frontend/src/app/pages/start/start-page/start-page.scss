@@ -15,9 +15,8 @@
 .row-of-tiles > * { flex: 1 1 300px; }
 .group { margin-top: 32px; }
 .group:first-child { margin-top: 0; }
-.group header { margin-bottom: 12px; }
+.group header { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; }
 .group h2 { margin: 0; font: var(--mat-sys-title-large); }
-.group header p { margin: 2px 0 0; color: var(--mat-sys-on-surface-variant); }
 .first + div { margin-top: 32px; }
 .waiting { visibility: hidden; }
 .first { border: 1px solid var(--mat-sys-primary); }

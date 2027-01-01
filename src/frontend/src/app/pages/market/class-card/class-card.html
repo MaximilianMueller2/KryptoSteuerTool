@@ -4,7 +4,7 @@
   @if (lead(); as l) {
     <div class="lead">
       <span class="name">{{ l.name }}</span>
-      <ks-sparkline [values]="l.spark" [label]="l.name + ', letztes Jahr'" />
+      <ks-sparkline [price]="true" [values]="l.spark" [label]="l.name + ', letztes Jahr'" />
       @for (c of l.changes; track c.name) { <span class="change"><span class="muted small">{{ c.name }}</span><strong [class]="c.css">{{ c.value }}</strong></span> }
     </div>
   }

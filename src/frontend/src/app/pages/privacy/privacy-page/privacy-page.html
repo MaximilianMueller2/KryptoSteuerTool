@@ -1,6 +1,5 @@
 <header class="page-head">
-  <h1 i18n="@@privacy.title">Deine Daten</h1>
-  <p i18n="@@privacy.lead">Was die App über dich weiß, wer davon etwas sieht und wie du alles mitnimmst oder löschst.</p>
+  <div class="title"><h1 i18n="@@privacy.title">Deine Daten</h1><ks-page-info [views]="true"><ng-container i18n="@@privacy.lead">Was die App über dich weiß, wer davon etwas sieht und wie du alles mitnimmst oder löschst.</ng-container></ks-page-info></div>
 </header>
 <p class="local" data-testid="privacy-local"><mat-icon aria-hidden="true">lock</mat-icon><span i18n="@@privacy.local">Alles liegt auf deinem eigenen Rechner. Es gibt keinen Server von uns, keine Werbung und keine Auswertung deiner Nutzung.</span></p>
 @if (error(); as e) { <ks-alert data-testid="error" (closed)="error.set(null)">{{ e }}</ks-alert> }

@@ -26,11 +26,12 @@ import { coinsOf, withLive as wealthWithLive } from '../wealth/wealth-classes';
 import { CATEGORY_OF, CategoryId, categoriesOf } from './account-categories';
 import { CategoryCard } from './category-card/category-card';
 import { withLive } from './live-balance/live-values';
+import { PageInfo } from '../../core/navigation/page-info/page-info';
 
 /** Konten: Exporte hochladen, Konten mit allen Angaben fürs Finanzamt pflegen und den heutigen Bestand sehen. */
 @Component({
   selector: 'ks-accounts-page',
-  imports: [Alert, RouterLink, MatButtonModule, MatIconModule, AccountCard, AccountForm, BatchImport, CategoryCard, FolderWatch, StaleNotice],
+  imports: [PageInfo, Alert, RouterLink, MatButtonModule, MatIconModule, AccountCard, AccountForm, BatchImport, CategoryCard, FolderWatch, StaleNotice],
   templateUrl: './accounts-page.html',
   styleUrl: './accounts-page.scss',
 })

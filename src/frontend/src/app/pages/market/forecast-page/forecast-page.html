@@ -1,12 +1,11 @@
-<header class="page-head head">
-  <div>
-    <h1 i18n="@@fc.title">Kursprognose Krypto</h1>
-    <p i18n="@@fc.intro">Wohin könnte der Kurs laufen? Wahrscheinlichkeiten aus der Vergangenheit, keine Anlageempfehlung.</p>
-  </div>
+<header class="page-head">
+  <div class="title"><h1 i18n="@@fc.title">Kursprognose Krypto</h1><ks-page-info [views]="true"><ng-container i18n="@@fc.intro">Wohin könnte der Kurs laufen? Wahrscheinlichkeiten aus der Vergangenheit, keine Anlageempfehlung.</ng-container></ks-page-info></div>
   <ks-value-pick class="coin" label="Coin" [values]="choices()" [value]="symbol()" (picked)="pick($event)" />
 </header>
-<a class="to-coin" matButton [routerLink]="['/markt/krypto/coins', symbol()]" data-testid="to-coin"><mat-icon>manage_search</mat-icon>Was steckt hinter {{ name() }}?</a>
-@if (symbol() !== 'BTC') { <a class="to-coin" matButton [routerLink]="[]" [queryParams]="{ ansicht: 'gruende' }" queryParamsHandling="merge" data-testid="coin-ai"><mat-icon>manage_search</mat-icon>Was fand die KI zu {{ name() }}?</a> }
+<nav class="page-links" aria-label="Mehr dazu" i18n-aria-label="@@fc.more">
+  <a matButton [routerLink]="['/markt/krypto/coins', symbol()]" data-testid="to-coin"><mat-icon>manage_search</mat-icon>Was steckt hinter {{ name() }}?</a>
+  @if (symbol() !== 'BTC') { <a matButton [routerLink]="[]" [queryParams]="{ ansicht: 'gruende' }" queryParamsHandling="merge" data-testid="coin-ai"><mat-icon>manage_search</mat-icon>Was fand die KI zu {{ name() }}?</a> }
+</nav>
 
 @if (view(); as v) {
   @if (v.coin.symbol === 'BTC') { <ks-ai-forecast class="ai" [(open)]="aiOpen" [blend]="v.ai ?? null" [ready]="!loading() && !failed()" (changed)="reload()" /> }

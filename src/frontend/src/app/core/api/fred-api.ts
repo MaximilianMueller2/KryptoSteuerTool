@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Injectable, inject, signal } from '@angular/core';
+import { Observable, tap } from 'rxjs';
 
 /** So nennt sich FRED in den Quellenangaben. */
 export const FRED = 'FRED, Federal Reserve Bank of St. Louis';
@@ -18,8 +18,11 @@ export interface FredStatus {
 export class FredApi {
   private readonly http = inject(HttpClient);
 
+  /** Letzter bekannter Stand, für alle Stellen derselbe. */
+  readonly state = signal<FredStatus | null>(null);
+
   status(): Observable<FredStatus> {
-    return this.http.get<FredStatus>('/api/fred');
+    return this.http.get<FredStatus>('/api/fred').pipe(tap((s) => this.state.set(s)));
   }
 
   saveKey(key: string): Observable<unknown> {

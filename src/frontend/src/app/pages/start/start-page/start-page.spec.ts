@@ -43,7 +43,7 @@ describe('Startseite', () => {
     expect([href('to-accounts'), href('to-possession')]).toEqual(['/konten?neu=ja', '/cockpit?neu=ja']);
     for (const id of ['wealth', 'finance', 'free', 'tax', 'accounts', 'todo']) expect(el(fixture, id === 'todo' ? id : `start-${id}`), id).toBeNull();
     expect(text(fixture, 'btc-price')).toContain('50.000 $');
-    expect(text(fixture, 'stocks-world')).toMatch(/Aktien weltweit[+−].*in 30 Tagen/);
+    expect(text(fixture, 'stocks-world')).toMatch(/Aktien weltweit.*in 30 Tagen[+−]/);
     expect(el(fixture, 'own')).toBeNull();
     expect(['wealth', 'plan', 'tax'].map((id) => href(`area-${id}`))).toEqual(['/cockpit', '/finanzplan', '/steuer']);
   });

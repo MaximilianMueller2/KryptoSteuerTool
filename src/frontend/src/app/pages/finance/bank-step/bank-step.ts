@@ -6,10 +6,11 @@ import { MatSelectModule } from '@angular/material/select';
 import { RouterLink } from '@angular/router';
 import { MainAccount } from '../../../core/api/finance-api';
 import { AccountStats } from '../../../core/api/models';
+import { PageInfo } from '../../../core/navigation/page-info/page-info';
 import { ConnectionStore } from '../../../core/stores/connection-store';
 
 /** Erster Schritt des Finanzplans: Ohne die Bankkonten kennt die App weder Einnahmen noch feste Kosten und kann nicht beraten. Danach nur noch ein Hinweis, wenn eine Verbindung hängt oder ein Konto fehlt. */
-@Component({ selector: 'ks-bank-step', imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, RouterLink], templateUrl: './bank-step.html', styleUrl: './bank-step.scss' })
+@Component({ selector: 'ks-bank-step', imports: [PageInfo, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, RouterLink], templateUrl: './bank-step.html', styleUrl: './bank-step.scss' })
 export class BankStep {
   /** Alle Konten der App. */
   readonly accounts = input.required<AccountStats[]>();

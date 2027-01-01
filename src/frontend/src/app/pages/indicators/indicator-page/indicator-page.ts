@@ -16,6 +16,7 @@ import { ASSETS_MS } from '../../market/asset-page/asset-page';
 import { ounceNote, priceText, signedPercent } from '../../market/worlds';
 import { IndicatorStore } from '../indicator-store';
 import { ValueIndicators } from '../value-indicators/value-indicators';
+import { PageInfo } from '../../../core/navigation/page-info/page-info';
 
 interface Def { title: string; intro: string; pick: string; first: string; next: { path: string; title: string; about: string } }
 
@@ -31,7 +32,7 @@ const BITCOIN_VIEWS = ['zyklus', 'stimmung', 'muster', 'hebel'];
 /** Indikatoren einer Anlageklasse für den gewählten Wert. Bitcoin hat zusätzlich eigene Ansichten. */
 @Component({
   selector: 'ks-indicator-page',
-  imports: [BitcoinPage, LiveBadge, NextPage, ValueIndicators, ValuePick],
+  imports: [PageInfo, BitcoinPage, LiveBadge, NextPage, ValueIndicators, ValuePick],
   templateUrl: './indicator-page.html',
   styleUrl: './indicator-page.scss',
 })

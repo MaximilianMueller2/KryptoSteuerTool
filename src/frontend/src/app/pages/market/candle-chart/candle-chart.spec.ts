@@ -27,6 +27,18 @@ describe('CandleChart', () => {
     expect(names(f)).toContain('HH');
   });
 
+  it('zeigt auf Wunsch nur die Schlusskurse als Linie und behält die Ebenen', async () => {
+    localStorage.clear();
+    const f = await create(['zones']);
+    f.nativeElement.querySelector('[data-testid="style-line"] button').click();
+    await f.whenStable();
+    expect([count(f, 'candles-up'), count(f, 'close-line'), count(f, 'zone')]).toEqual([0, 1, 1]);
+    f.nativeElement.querySelector('[data-testid="style-candles"] button').click();
+    await f.whenStable();
+    expect([count(f, 'candles-up'), count(f, 'close-line')]).toEqual([1, 0]);
+    localStorage.clear();
+  });
+
   it('zeigt abgeschlossene Muster nur auf Wunsch', async () => {
     expect(count(await create(['patterns']), 'shape')).toBe(1);
     expect(count(await create(['patterns', 'past']), 'shape')).toBe(2);

@@ -16,11 +16,12 @@ import { ToneScale } from '../tone-scale/tone-scale';
 import { Holders } from '../holders/holders';
 import { SignalList } from '../signal-list/signal-list';
 import { Treasuries } from '../treasuries/treasuries';
+import { PageInfo } from '../../../core/navigation/page-info/page-info';
 
 /** Marktlage von Bitcoin: Lage auf einen Blick, darunter je Bereich eine Zeile mit Skala, die Aussagen und Schaubilder aufklappt. */
 @Component({
   selector: 'ks-market-page',
-  imports: [Holders, MarketChart, MarketDial, MarketStatus, MatButtonModule, MatIconModule, NextPage, RouterLink, SignalList, ToneScale, Treasuries, ViewPart, WorldSwitch],
+  imports: [PageInfo, Holders, MarketChart, MarketDial, MarketStatus, MatButtonModule, MatIconModule, NextPage, RouterLink, SignalList, ToneScale, Treasuries, ViewPart, WorldSwitch],
   templateUrl: './market-page.html',
   styleUrl: './market-page.scss',
 })

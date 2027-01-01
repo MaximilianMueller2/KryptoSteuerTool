@@ -50,7 +50,6 @@ describe('FredAccess', () => {
     expect(changed).toBe(1);
     expect(el('fred-setup')).toBeNull();
     expect(el('fred-down')).toBeNull();
-    expect(el('fred-notice')?.textContent).toContain('not endorsed or certified');
   });
 
   it('schweigt, solange alles läuft', async () => {

@@ -2,7 +2,12 @@
 .top p { margin: 0; max-width: 70ch; color: var(--mat-sys-on-surface-variant); }
 .big { flex: none; width: 40px; height: 40px; font-size: 40px; color: var(--mat-sys-on-surface-variant); }
 .actions { margin: 16px 0 0 56px; }
-.main { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 8px 0 16px; }
-.main p { margin: 0; flex: 1 1 260px; max-width: 70ch; }
-.main mat-form-field { flex: 0 1 320px; min-width: 0; }
-@media (max-width: 480px) { .main mat-form-field { flex-basis: 100%; } .top { display: block; } .actions { margin-left: 0; } }
+/* Worauf die Seite beruht: eine feste Zeile statt loser Sätze. */
+.basis { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; padding-block: 12px; }
+.basis dl { display: flex; flex: 1 1 auto; flex-wrap: wrap; gap: 4px 48px; margin: 0; min-width: 0; }
+.basis dl > div { min-width: 0; }
+.basis dt { display: flex; align-items: center; min-height: 32px; color: var(--mat-sys-on-surface-variant); font: var(--mat-sys-body-small); }
+.basis dt ks-page-info { margin-block: -4px; }
+.basis dd { margin: 0; font: var(--mat-sys-title-small); overflow-wrap: anywhere; }
+.basis mat-form-field { width: min(280px, 100%); }
+@media (max-width: 480px) { .top { display: block; } .actions { margin-left: 0; } .basis dl { flex-basis: 100%; } .basis a { width: 100%; } }

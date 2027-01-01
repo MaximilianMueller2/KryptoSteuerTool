@@ -1,9 +1,6 @@
 <div class="head">
   <div class="page-head">
-    <h1 i18n="@@profiles.title">Steuererklärung</h1>
-    <p i18n="@@profiles.lead2">
-      Beantworte ein paar einfache Fragen und sieh sofort, was du voraussichtlich zurückbekommst. Krypto und Wertpapiere übernimmt die App aus deinen Konten.
-    </p>
+    <div class="title"><h1 i18n="@@profiles.title">Steuererklärung</h1><ks-page-info [views]="true"><ng-container i18n="@@profiles.lead2">Beantworte ein paar einfache Fragen und sieh sofort, was du voraussichtlich zurückbekommst. Krypto und Wertpapiere übernimmt die App aus deinen Konten.</ng-container></ks-page-info></div>
   </div>
   @if (data()?.profiles?.length) {
     <a matButton routerLink="/steuererklaerung/profil/neu" class="new" data-testid="new-profile"><mat-icon>add</mat-icon> <ng-container i18n="@@profiles.new">Neues Profil</ng-container></a>

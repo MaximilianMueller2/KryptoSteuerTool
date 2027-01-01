@@ -29,8 +29,12 @@ describe('ViewPart', () => {
     expect(VIEWS.map((v) => v.label)).toEqual(['Überblick', 'Trend', 'Allein']);
     expect(partsOf(VIEWS).map((v) => v.id)).toEqual(['ueberblick', 'bilanz', 'trend', 'momentum', 'monate', 'allein']);
     expect([!!el(f, 'part-ueberblick'), !!el(f, 'in-ueberblick'), !!el(f, 'in-bilanz')]).toEqual([false, true, true]);
-    expect(el(f, 'part-bilanz')!.querySelector('button')).toBeNull();
-    expect(text(f, 'part-bilanz')).toContain('Half das?');
+    expect(el(f, 'part-bilanz')!.querySelector('h2 button')).toBeNull();
+    // Was man dort erfährt, steht am Info-Zeichen, nicht lose unter der Überschrift.
+    expect(text(f, 'part-bilanz')).not.toContain('Half das?');
+    el(f, 'part-bilanz')!.querySelector<HTMLElement>('[data-testid="page-info"]')!.click();
+    f.detectChanges();
+    expect(document.querySelector('[data-testid="page-info-text"]')!.textContent).toContain('Half das?');
   });
 
   it('öffnet über einen alten Verweis die richtige Ansicht und nur diesen Teil', async () => {

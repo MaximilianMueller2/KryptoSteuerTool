@@ -5,11 +5,12 @@ import { remembered } from '../../../core/live/remembered';
 import { VenueCard } from './venue-card/venue-card';
 import { NEEDS, Priority, Wishes, rank, reserveFor } from './venue-rating';
 import { AS_OF, Home, LEFT_OUT, Need, Purpose, VENUES } from './venues';
+import { PageInfo } from '../../../core/navigation/page-info/page-info';
 
 /** Sucht nach Wohnort, Zweck und Wünschen die passende Börse oder den passenden Broker. Fragt keinen Standort ab und sendet nichts. */
 @Component({
   selector: 'ks-venue-finder',
-  imports: [MatButtonModule, MatIconModule, VenueCard],
+  imports: [PageInfo, MatButtonModule, MatIconModule, VenueCard],
   templateUrl: './venue-finder.html',
   styleUrl: './venue-finder.scss',
 })
