@@ -21,6 +21,9 @@ public static class ChartEndpoints
         group.MapGet("/{symbol}", (string symbol, ChartService charts, ILogger<ChartService> logger, CancellationToken cancellationToken) =>
                 Load(async () => await charts.SummaryAsync(symbol, cancellationToken) is { Count: > 0 } list ? list : null, logger, cancellationToken))
             .WithName("ChartSummary").WithSummary("Was auf 1 Stunde, 4 Stunden, 1 Tag und 1 Woche gerade gilt").Produces<IReadOnlyList<ChartSummary>>().Produces(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status502BadGateway);
+        group.MapGet("/{symbol}/days", (string symbol, DayRanges days, ILogger<ChartService> logger, CancellationToken cancellationToken) =>
+                Load(() => days.GetAsync(symbol, cancellationToken), logger, cancellationToken))
+            .WithName("DayRanges").WithSummary("Höchster und tiefster Kurs je Tag als Vielfaches des Tagesschlusses").Produces<DayRangeView>().Produces(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status502BadGateway);
         group.MapGet("/{symbol}/{timeframe}", (string symbol, string timeframe, ChartService charts, ILogger<ChartService> logger, CancellationToken cancellationToken) =>
                 Load(() => charts.GetAsync(symbol, timeframe, cancellationToken), logger, cancellationToken))
             .WithName("Chart").WithSummary("Kerzen mit Marktstruktur, Mustern, Kerzensignalen, Unterstützungen, Boden- und Top-Zonen").Produces<ChartView>().Produces(StatusCodes.Status404NotFound).ProducesProblem(StatusCodes.Status502BadGateway);

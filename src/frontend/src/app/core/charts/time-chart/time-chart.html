@@ -11,6 +11,7 @@
     @if (!follows() && presets() && long() && start(); as s) {
       <ks-span-picker [start]="s" [bounds]="bounds()" [now]="today()" [span]="span()" [preset]="preset()" (presetChange)="pickPreset($event)" (spanChange)="pickSpan($event)" />
     }
+    @if (switchable()) { <ks-chart-style [usual]="candles() ? 'candles' : 'line'" /> }
     <button matIconButton type="button" (click)="tableOpen.set(!tableOpen())" [attr.aria-expanded]="tableOpen()" aria-label="Als Tabelle" i18n-aria-label="@@chart.table" title="Als Tabelle" i18n-title="@@chart.table" data-testid="table-toggle"><mat-icon>{{ tableOpen() ? 'close' : 'table_rows' }}</mat-icon></button>
   </div>
 </div>
@@ -40,7 +41,7 @@
     @for (g of guideLines(); track g.label) {
       <line class="guide" [class.soft]="g.soft" [attr.x1]="pad().left" [attr.x2]="width() - pad().right" [attr.y1]="g.y" [attr.y2]="g.y" />
     }
-    @if (candles()) { <path class="candle up" [attr.d]="candlePaths().up" data-testid="candles" /><path class="candle down" [attr.d]="candlePaths().down" /> }
+    @if (asCandles()) { <path class="candle up" [attr.d]="candlePaths().up" data-testid="candles" /><path class="candle down" [attr.d]="candlePaths().down" /> }
     @if (fill(); as f) {
       <linearGradient [attr.id]="clip + '-fill'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-opacity="0.28" [style.stop-color]="f.color" /><stop offset="1" stop-opacity="0.02" [style.stop-color]="f.color" /></linearGradient>
       <path data-testid="fill" [attr.d]="f.path" [attr.fill]="'url(#' + clip + '-fill)'" />
@@ -70,6 +71,7 @@
   @if (tip(); as t) {
     <div class="tip" role="status" [class.below]="tipBelow()" [style.left.px]="t.flip ? null : t.x + 12" [style.right.px]="t.flip ? width() - t.x + 12 : null">
       <p class="muted">{{ t.title }}</p>
+      @for (r of t.candle; track r.name) { <p class="row"><span class="muted">{{ r.name }}</span><strong>{{ r.value }}</strong></p> }
       @for (r of t.rows; track r.name) { <p><span class="key" [style.background]="r.color"></span><strong>{{ r.value }}</strong>&ngsp;<span class="muted">{{ r.name }}</span></p> }
       @if (t.note) { <p class="note">{{ t.note }}</p> }
     </div>
@@ -78,6 +80,7 @@
 @if (!follows() && long()) {
   <ks-chart-navigator class="navigator" [values]="main()" [bounds]="bounds()" [span]="span()" [log]="log()" [dayLabel]="dayLabel" (spanChange)="pickSpan($event)" />
 }
+@if (candleNote(); as n) { <p class="candle-note" data-testid="candle-note">{{ n }}</p> }
 @if (tableOpen()) {
   <div class="table-wrap">
     <table class="data">

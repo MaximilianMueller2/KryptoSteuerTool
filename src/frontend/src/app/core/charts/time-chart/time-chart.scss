@@ -2,8 +2,7 @@
 .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-bottom: 8px; }
 /* Neben der Überschrift, die über einem mitlaufenden Schaubild steht. */
 .bar.alone { margin-top: -38px; }
-.controls { display: flex; flex-wrap: wrap; align-items: center; margin-left: auto; }
-@media (max-width: 480px) { .controls { flex-wrap: nowrap; } }
+.controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; margin-left: auto; }
 .legend { display: flex; flex-wrap: wrap; gap: 2px 6px; margin: 0 0 0 -8px; padding: 0; list-style: none; font: var(--mat-sys-body-small); }
 .legend strong { font-variant-numeric: tabular-nums; }
 .legend button {
@@ -48,5 +47,7 @@ svg:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2
 }
 .tip.below { top: auto; bottom: 40px; }
 .tip p { margin: 2px 0; }
+.tip .row { display: flex; justify-content: space-between; gap: 16px; font-variant-numeric: tabular-nums; }
+.candle-note { margin: 8px 0 0; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
 .tip .note { white-space: pre-line; }
 .table-wrap { margin-top: 12px; max-height: 320px; overflow-y: auto; }

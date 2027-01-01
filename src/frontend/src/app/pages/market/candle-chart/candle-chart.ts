@@ -1,6 +1,7 @@
 import { AfterViewInit, Component, DestroyRef, ElementRef, computed, inject, input, linkedSignal, signal, untracked, viewChild } from '@angular/core';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { ChartPattern, ChartView, TurnZone } from '../../../core/api/chart-api';
+import { ChartStyle, PriceStyles } from '../../../core/charts/chart-style/chart-style';
 import { ChartNavigator } from '../../../core/charts/chart-navigator/chart-navigator';
 import { LevelLine, levelTag } from '../../../core/charts/level-line/level-line';
 import { formatNumber, linearTicks, priceIn, valueAtPixel } from '../../../core/charts/scales';
@@ -38,7 +39,7 @@ const daily = new Intl.DateTimeFormat('de-DE', { day: '2-digit', month: '2-digit
 /** Kerzen mit Struktur, Mustern, Zonen und Signalen. Bedienung wie bei den übrigen Schaubildern. */
 @Component({
   selector: 'ks-candle-chart',
-  imports: [ChartNavigator, LevelLine, MatButtonToggleModule, TimeAxisView],
+  imports: [ChartNavigator, ChartStyle, LevelLine, MatButtonToggleModule, TimeAxisView],
   templateUrl: './candle-chart.html',
   styleUrl: './candle-chart.scss',
 })
@@ -55,6 +56,8 @@ export class CandleChart implements AfterViewInit {
 
   private readonly box = viewChild.required<ElementRef<HTMLElement>>('box');
   private readonly destroyRef = inject(DestroyRef);
+  private readonly styles = inject(PriceStyles);
+  protected readonly asLine = computed(() => this.styles.of('candles') === 'line');
   protected readonly width = signal(720);
   protected readonly tableOpen = signal(false);
   protected readonly pad = PAD;
@@ -159,6 +162,9 @@ export class CandleChart implements AfterViewInit {
     }
     return { ...paths, hollow: half >= 2 };
   });
+
+  /** Nur die Schlusskurse, für alle, die Linien lieber lesen; Muster und Zonen bleiben stehen. */
+  protected readonly closeLine = computed(() => (this.asLine() ? this.bars().map((b, i) => `${i ? 'L' : 'M'}${this.x(b.at).toFixed(1)},${this.y(b.close).toFixed(1)}`).join('') : ''));
 
   protected readonly volume = computed(() => {
     const max = Math.max(...this.bars().map((b) => b.volume)) || 1;

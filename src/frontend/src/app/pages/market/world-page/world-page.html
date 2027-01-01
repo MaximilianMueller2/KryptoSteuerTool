@@ -9,7 +9,7 @@
   <ks-world-glance [world]="w" [refreshing]="view()!.refreshing" />
   @if (w.assets.length) {
     <section class="panel">
-      <h2>{{ def.list }}</h2>
+      <div class="chart-head"><h2>{{ def.list }}</h2><ks-chart-style /></div>
       <p class="sub" i18n="@@world.listAbout">Die stärksten zuerst. Die Skala zeigt, wie weit der Kurs über (rechts) oder unter (links) dem Durchschnitt der letzten 200 Tage liegt.</p>
       <ks-asset-list [assets]="w.assets" />
     </section>

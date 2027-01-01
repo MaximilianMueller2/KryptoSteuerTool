@@ -2,7 +2,7 @@
   @for (r of rows(); track r.id) {
     <li [attr.data-testid]="'asset-' + r.id" [title]="r.asOf">
       <span class="name">@if (r.symbol) { <a [routerLink]="['/markt/krypto/coins', r.symbol]">{{ r.name }}</a> } @else { <a [routerLink]="[]" [queryParams]="{ wert: r.id, ansicht: view }" queryParamsHandling="merge">{{ r.name }}</a> }<span class="muted small">{{ r.symbol ?? r.price ?? r.note }}@if (r.monthly) { · {{ r.asOf }} }</span></span>
-      <ks-sparkline [values]="r.spark" [label]="r.name + ', letztes Jahr'" />
+      <ks-sparkline [price]="true" [values]="r.spark" [label]="r.name + ', letztes Jahr'" />
       @for (c of r.changes; track c.name) { <span class="change"><span class="muted small">{{ c.name }}</span><span [class]="c.css">{{ c.text }}</span></span> }
       <span class="scale"><ks-tone-scale [position]="r.scale.position" [label]="r.name + ' ' + r.trend" /></span>
       <span class="word" [class]="r.css">{{ r.trend }}</span>

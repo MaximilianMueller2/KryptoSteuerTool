@@ -96,7 +96,7 @@ export function chartOf(world: MarketWorld, view: MarketView): ChartDef {
     return values.map(({ a, values: v }) => ({ name: a.name, color: a.id === 'bitcoin' ? 'var(--ks-price)' : COLORS[world.id]!, values: indexed(v, base) }));
   };
   return {
-    id: world.id, area: 'stocks', heading: 'Verlauf im Vergleich', source: 'altcoins', format: (v) => formatNumber(v, 1), days: 365, from: '2019-07-01',
-    guides: [{ name: 'vor einem Jahr', value: 100 }], cycles: false, lines, help: 'Jede Linie stand vor einem Jahr bei 100. 120 heißt: 20 % gestiegen. Alles in US-Dollar.',
+    id: world.id, area: 'stocks', heading: 'Verlauf im Vergleich', price: true, source: 'altcoins', format: (v) => formatNumber(v, 1), days: 365, from: '2019-07-01',
+    guides: [{ name: 'vor einem Jahr', value: 100 }], cycles: false, lines, help: 'Alles stand vor einem Jahr bei 100. 120 heißt: 20 % gestiegen. Alles in US-Dollar.',
   };
 }
