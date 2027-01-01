@@ -1,11 +1,14 @@
 import { AfterViewInit, Component, DestroyRef, ElementRef, computed, effect, inject, input, model, output, signal, untracked, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { ChartStyle, PriceStyles } from '../chart-style/chart-style';
 import { ChartNavigator } from '../chart-navigator/chart-navigator';
 import { LevelLine, levelTag } from '../level-line/level-line';
 import { TimeAxisView, axisHeight } from '../time-axis/time-axis';
 import { timeAxis } from '../time-axis/time-scale';
 import { DAY_MS, addDays, dayNumber, daysBetween, formatDay, formatNumber, formatUsd, linearTicks, logTicks, thin, valueAtPixel } from '../scales';
+import { Bar, candleSize, candlesOf, sizeName } from '../price-candles';
+import { PriceRanges } from '../price-ranges';
 import { Span, clampSpan, presetSpan } from '../span';
 import { SpanGestures } from '../span-gestures';
 import { SpanPicker } from '../span-picker/span-picker';
@@ -67,7 +70,7 @@ export type Choice = { days: number | null } | { span: Span };
  */
 @Component({
   selector: 'ks-time-chart',
-  imports: [ChartNavigator, LevelLine, MatButtonModule, MatIconModule, SpanPicker, TimeAxisView],
+  imports: [ChartNavigator, ChartStyle, LevelLine, MatButtonModule, MatIconModule, SpanPicker, TimeAxisView],
   templateUrl: './time-chart.html',
   styleUrl: './time-chart.scss',
 })
@@ -79,7 +82,12 @@ export class TimeChart implements AfterViewInit {
   readonly marks = input<ChartMark[]>([]);
   readonly events = input<ChartEvent[]>([]);
   readonly bands = input<ChartBand[]>([]);
+  /** Fertige Kerzen; ohne eigene Wahl zeigt das Schaubild sie statt der Linie. */
   readonly candles = input<ChartCandles | null>(null);
+  /** Die erste Linie ist ein Kurs und lässt sich auch als Kerzen zeigen. */
+  readonly price = input(false);
+  /** Kürzel, zu dem es Hoch und Tief je Tag gibt. */
+  readonly coin = input<string | null>(null);
   readonly boxes = input<ChartBox[]>([]);
   readonly arrows = input<ChartArrow[]>([]);
   readonly start = input<string | null>(null);
@@ -117,6 +125,15 @@ export class TimeChart implements AfterViewInit {
   protected readonly tableOpen = signal(false);
   /** Lange Beschriftungen, etwa bei winzigen Kursen, bekommen links mehr Platz. */
   protected readonly pad = computed(() => ({ ...PAD, left: Math.max(PAD.left, 10 + 1.08 * CHAR_WIDTH * Math.max(0, ...this.yLabels().map((t) => t.label.length))) }));
+
+  private readonly styles = inject(PriceStyles);
+  private readonly priceRanges = inject(PriceRanges);
+  protected readonly switchable = computed(() => this.price() || !!this.candles());
+  /** Kerzen statt der ersten Linie. */
+  protected readonly asCandles = computed(() => this.switchable() && this.styles.of(this.candles() ? 'candles' : 'line') === 'candles');
+  /** Kürzel, dessen Hoch und Tief je Tag gerade gebraucht werden. */
+  private readonly ranged = computed(() => (this.asCandles() && !this.candles() ? this.coin() : null));
+  private readonly range = computed(() => { const coin = this.ranged(); return coin ? this.priceRanges.of(coin)() : null; });
 
   private readonly hidden = signal<ReadonlySet<string>>(new Set());
   private readonly now = computed(() => Math.max(this.first() + 1, ...this.lines().map((l) => l.values.length - 1)));
@@ -219,19 +236,19 @@ export class TimeChart implements AfterViewInit {
 
   /** Die erste Linie ist die wichtigste und liegt deshalb oben. */
   protected readonly linePaths = computed(() =>
-    this.shownLines().filter((l) => !this.candles() || l !== this.lines()[0]).map((l) => ({ ...l, width: l.width ?? 2, path: this.linePath(l.values, !!l.step) })).reverse());
+    this.shownLines().filter((l) => !this.asCandles() || l !== this.lines()[0]).map((l) => ({ ...l, width: l.width ?? 2, path: this.linePath(l.values, !!l.step) })).reverse());
 
   /** Steht eine Linie allein, füllt ein Verlauf die Fläche darunter; über eine Lücke hinweg nicht. */
   protected readonly fill = computed(() => {
     const [only, second] = this.shownLines();
-    if (!only || second || this.lines().length > 1 || this.areas().length || this.bands().length || this.boxes().length || this.candles()) return null;
+    if (!only || second || this.lines().length > 1 || this.areas().length || this.bands().length || this.boxes().length || this.asCandles()) return null;
     const [path, days] = [this.linePath(only.values, !!only.step), thin(only.values, this.from(), this.to(), this.plotWidth())];
     return days.length > 1 && path.lastIndexOf('M') === 0 ? { color: only.color, path: `${path}V${this.bottom()}H${this.x(days[0]).toFixed(1)}Z` } : null;
   });
   /** Letzter Wert der wichtigsten Linie, damit man den heutigen Stand sofort sieht. */
   protected readonly end = computed(() => {
     const main = this.lines()[0];
-    if (!main || this.candles() || this.hidden().has(main.name)) return null;
+    if (!main || this.asCandles() || this.hidden().has(main.name)) return null;
     let i = main.values.length - 1;
     while (i > 0 && (main.values[i] === null || main.values[i] === undefined)) i--;
     const value = main.values[i];
@@ -246,14 +263,15 @@ export class TimeChart implements AfterViewInit {
     }));
 
   /** Kerzen im Ausschnitt; bei Platzmangel fassen sie mehrere zusammen. Ausgeblendet mit der ersten Linie, für die sie stehen. */
-  private readonly bars = computed(() => {
+  private readonly bars = computed<Bar[]>(() => {
     const c = this.candles();
-    if (!c || this.hidden().has(this.lines()[0]?.name)) return [];
+    if (!this.asCandles() || this.hidden().has(this.lines()[0]?.name)) return [];
+    if (!c) return candlesOf(this.lines()[0]?.values ?? [], this.span(), this.size(), this.start(), this.range()).filter((b) => !this.log() || b.low > 0);
     const first = Math.max(0, Math.floor(this.from() / c.every));
     const last = Math.min(c.close.length - 1, Math.floor(this.to() / c.every));
     // Die genaue Breite hängt über die Beschriftung der Achse von den Kerzen ab, deshalb zählt hier die ungefähre.
     const size = Math.max(1, Math.ceil((MIN_CANDLE * (this.to() - this.from())) / c.every / Math.max(50, this.width() - PAD.left - PAD.right)));
-    const bars: { from: number; to: number; open: number; high: number; low: number; close: number }[] = [];
+    const bars: Bar[] = [];
     // Feste Gruppen, damit Kerzen beim Verschieben nicht springen.
     for (let i = Math.floor(first / size) * size; i <= last; i += size) {
       if (i * c.every < this.from()) continue;
@@ -262,12 +280,22 @@ export class TimeChart implements AfterViewInit {
     }
     return bars;
   });
+  /** Tage je Kerze. Die genaue Breite hängt über die Beschriftung der Achse von den Kerzen ab, deshalb zählt die ungefähre. */
+  private readonly size = computed(() => candleSize(this.to() - this.from(), Math.max(50, this.width() - PAD.left - PAD.right), MIN_CANDLE + 1));
+  /** Was eine Kerze zeigt und was ihr fehlt. */
+  protected readonly candleNote = computed(() => {
+    const first = this.bars()[0];
+    if (!first) return null;
+    const known = !!this.candles() || !!this.range();
+    return `Eine Kerze steht für ${sizeName(first.to - first.from)}. ${known ? 'Die Dochte zeigen den höchsten und tiefsten Kurs.' : 'Grundlage sind Schlusskurse; Ausschläge innerhalb eines Tages fehlen.'}`;
+  });
   /** Je ein Pfad für steigende und fallende Kerzen. */
   protected readonly candlePaths = computed(() => {
     const paths = { up: '', down: '' };
     const f = (v: number) => v.toFixed(1);
     for (const b of this.bars()) {
-      const middle = this.x((b.from + b.to) / 2);
+      // Ein Tageswert steht auf seinem Tag, damit Linien und Kerzen übereinander liegen.
+      const middle = b.to - b.from === 1 ? this.x(b.from) : this.x((b.from + b.to) / 2);
       const half = Math.max(0.8, ((this.x(b.to) - this.x(b.from)) / 2) * 0.65);
       const [top, low] = [this.y(Math.max(b.open, b.close)), this.y(Math.min(b.open, b.close))];
       paths[b.close >= b.open ? 'up' : 'down'] += `M${f(middle)},${f(this.y(b.high))}V${f(this.y(b.low))}M${f(middle - half)},${f(top)}H${f(middle + half)}V${f(Math.max(low, top + 1))}H${f(middle - half)}Z`;
@@ -337,12 +365,15 @@ export class TimeChart implements AfterViewInit {
   protected readonly tip = computed(() => {
     const index = this.gestures.hover();
     if (index === null || !this.shown(index)) return null;
-    const rows = this.shownLines().flatMap((l) => {
+    const bar = this.bars().find((b) => index >= b.from && index < b.to);
+    const rows = this.shownLines().filter((l) => !bar || l !== this.lines()[0]).flatMap((l) => {
       const v = l.values[index];
       return v === null || v === undefined ? [] : [{ name: l.name, color: l.color, value: this.format()(v), y: this.y(v) }];
     });
     const x = this.x(index);
-    return { x, rows, title: this.dayLabel(index), note: this.note()?.(index) ?? null, flip: x > this.width() / 2 };
+    const candle = bar ? [['Open', bar.open], ['High', bar.high], ['Low', bar.low], ['Close', bar.close]].map(([name, v]) => ({ name: name as string, value: this.format()(v as number) })) : [];
+    const title = bar && bar.to - bar.from > 1 ? `${this.dayLabel(Math.max(0, bar.from))} bis ${this.dayLabel(Math.min(bar.to - 1, this.today()))}` : this.dayLabel(index);
+    return { x, rows, candle, title, note: this.note()?.(index) ?? null, flip: x > this.width() / 2 };
   });
 
   /** Betrag auf Höhe des Mauszeigers. */
@@ -381,6 +412,7 @@ export class TimeChart implements AfterViewInit {
 
   constructor() {
     effect(() => this.shownSpan.emit(this.span()));
+    effect(() => { const coin = this.ranged(); if (coin) untracked(() => this.priceRanges.load(coin)); });
     // Beginnt die Reihe an einem anderen Tag, z. B. bei einem anderen Wert, zeigt ein eigener Ausschnitt weiter denselben Zeitraum.
     let before: { start: string | null; choice: Choice | null } | null = null;
     effect(() => {

@@ -1,6 +1,5 @@
 <div class="page-head">
-  @if (id) { <h1 i18n="@@profile.edit">Profil bearbeiten</h1> } @else { <h1 i18n="@@profile.new">Neues Profil</h1> }
-  <p i18n="@@profile.lead">Einmal ausfüllen, dann übernimmt die App alles in jede Steuererklärung. Die Angaben bleiben auf deinem Rechner und liegen verschlüsselt in der Datenbank.</p>
+  <div class="title">@if (id) { <h1 i18n="@@profile.edit">Profil bearbeiten</h1> } @else { <h1 i18n="@@profile.new">Neues Profil</h1> }<ks-page-info [views]="true"><ng-container i18n="@@profile.lead">Einmal ausfüllen, dann übernimmt die App alles in jede Steuererklärung. Die Angaben bleiben auf deinem Rechner und liegen verschlüsselt in der Datenbank.</ng-container></ks-page-info></div>
 </div>
 
 @if (error(); as e) {

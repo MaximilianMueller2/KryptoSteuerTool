@@ -5,7 +5,7 @@
       <mat-button-toggle [value]="s.id" [attr.data-testid]="'scale-' + s.id"><span class="scale">{{ s.name }}@if (s.chance) { <mat-icon inline [class]="s.up ? 'up' : 'down'" [attr.aria-label]="s.up ? 'aufwärts' : 'abwärts'">{{ s.up ? 'north_east' : 'south_east' }}</mat-icon><strong>{{ s.chance }}</strong> }</span></mat-button-toggle>
     }
   </mat-button-toggle-group>
-  <ks-time-chart [label]="'Szenarien nach Elliott, ' + reading()" [lines]="lines()" [areas]="areas()" [marks]="marks()" [arrows]="arrows()" [boxes]="boxes()" [guides]="guides()" [events]="events()" [start]="view().start" [last]="last()" [choice]="choice()" (choiceChange)="own.set($event)"
+  <ks-time-chart [price]="true" [coin]="view().coin.symbol" [label]="'Szenarien nach Elliott, ' + reading()" [lines]="lines()" [areas]="areas()" [marks]="marks()" [arrows]="arrows()" [boxes]="boxes()" [guides]="guides()" [events]="events()" [start]="view().start" [last]="last()" [choice]="choice()" (choiceChange)="own.set($event)"
     [presets]="false" [log]="true" [height]="440" [axisFormat]="axis" />
   @if (areas().length) { <p class="muted small keys" data-testid="scenario-keys"><span><span class="stroke" [class.down]="!cards()[0].up"></span><ng-container i18n="@@sc.keyArrow">So könnte das Primärszenario verlaufen</ng-container></span><span><span class="patch" [class.down]="!cards()[0].up"></span><ng-container i18n="@@sc.keyArea">Hier liegen 8 von 10 dieser Verläufe</ng-container></span>@if (cards()[1]; as c) { <span><span class="stroke dashed" [class.down]="!c.up"></span><ng-container i18n="@@sc.keySecond">Sekundärszenario bis zu seinem Ziel</ng-container></span> }</p> }
   <ol class="cards">

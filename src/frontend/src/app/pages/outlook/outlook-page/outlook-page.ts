@@ -30,6 +30,7 @@ import { OutlookFactors } from '../outlook-factors/outlook-factors';
 import { OutlookMoves } from '../outlook-moves/outlook-moves';
 import { OutlookRecord } from '../outlook-record/outlook-record';
 import { FUND_GAP, amountsOf, buyOf, canAsk, hiddenReading, isShown, originOf, rangesOf, tilesOf, withAi } from '../outlook-readings';
+import { PageInfo } from '../../../core/navigation/page-info/page-info';
 
 interface Def { title: string; pick: string; first: string; next: { path: string; title: string; about: string } }
 const DEFS: Record<'stocks' | 'commodities', Def> = {
@@ -44,7 +45,7 @@ const REFRESH_MS = 60_000;
 /** Kursprognose eines Aktienmarkts oder Rohstoffs: Spannen, günstige Zonen und wie gut dieselbe Rechnung früher traf. */
 @Component({
   selector: 'ks-outlook-page',
-  imports: [AiForecast, BuyZones, ChartOutlook, GlanceTiles, LiveBadge, MatButtonModule, MatButtonToggleModule, MatIconModule, NextPage, OutlookChart, OutlookCompare, OutlookFactors, OutlookMoves, OutlookRecord, PriceRanges, RouterLink, ValuePick, ViewPart, ViewTabs],
+  imports: [PageInfo, AiForecast, BuyZones, ChartOutlook, GlanceTiles, LiveBadge, MatButtonModule, MatButtonToggleModule, MatIconModule, NextPage, OutlookChart, OutlookCompare, OutlookFactors, OutlookMoves, OutlookRecord, PriceRanges, RouterLink, ValuePick, ViewPart, ViewTabs],
   templateUrl: './outlook-page.html',
   styleUrl: './outlook-page.scss',
 })

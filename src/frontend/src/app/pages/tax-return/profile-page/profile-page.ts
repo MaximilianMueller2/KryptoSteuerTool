@@ -14,6 +14,7 @@ import { KsApi, errorMessage } from '../../../core/api/ks-api';
 import { Account, ProfileCard, ProfileData, TaxProfileKind, keepsBookings } from '../../../core/api/models';
 import { ProfileFieldBox } from '../profile-field/profile-field';
 import { PERSON, ProfileField } from '../profile-fields';
+import { PageInfo } from '../../../core/navigation/page-info/page-info';
 
 const COMPANY: { title: string; fields: ProfileField[] }[] = [
   {
@@ -36,7 +37,7 @@ const SHARED: (keyof ProfileData)[] = ['marriedSince', 'taxOffice', 'iban', 'str
 /** Steuerprofil anlegen oder bearbeiten: Stammdaten einmal eintragen, dann gelten sie für jedes Jahr. */
 @Component({
   selector: 'ks-profile-page',
-  imports: [Alert, ProfileFieldBox, FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
+  imports: [PageInfo, Alert, ProfileFieldBox, FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatCheckboxModule, MatFormFieldModule, MatIconModule, MatInputModule, MatSelectModule],
   templateUrl: './profile-page.html',
   styleUrl: './profile-page.scss',
 })

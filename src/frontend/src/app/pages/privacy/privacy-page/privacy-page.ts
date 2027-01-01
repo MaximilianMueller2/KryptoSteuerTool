@@ -13,13 +13,14 @@ import { errorMessage } from '../../../core/api/ks-api';
 import { PrivacyApi, PrivacyView } from '../../../core/api/privacy-api';
 import { FolderMemory } from '../../../core/inbox/folder-memory';
 import { GROUPS, connectionsOf } from './privacy-view';
+import { PageInfo } from '../../../core/navigation/page-info/page-info';
 
 const WORD = 'LÖSCHEN';
 
 /** Auskunft, Mitnehmen, Widerruf und Löschung an einem Ort, dazu die Datenschutzhinweise. */
 @Component({
   selector: 'ks-privacy-page',
-  imports: [Alert, DecimalPipe, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, RouterLink],
+  imports: [PageInfo, Alert, DecimalPipe, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, RouterLink],
   templateUrl: './privacy-page.html', styleUrl: './privacy-page.scss',
 })
 export class PrivacyPage {

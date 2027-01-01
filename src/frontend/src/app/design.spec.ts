@@ -30,9 +30,10 @@ describe('Design', () => {
     expect(round).toEqual([]);
   });
 
+  // Das Zeichen für KI steht nur am Knopf in der Kopfzeile, dort auf ausdrücklichen Wunsch.
   it('verzichtet auf verspielte Symbole', () => {
     const playful = /(?:<mat-icon[^>]*>|icon: ?'|icon=")(savings|auto_awesome|lightbulb|celebration|rocket\w*|emoji_\w+|bolt|local_fire_department|star|favorite)\b/g;
-    expect(files('.html').concat(files('.ts')).filter((f) => !f.name.endsWith('.spec.ts')).flatMap((f) => [...f.text.matchAll(playful)].map((m) => `${f.name}: ${m[1]}`))).toEqual([]);
+    expect(files('.html').concat(files('.ts')).filter((f) => !f.name.endsWith('.spec.ts') && !f.name.endsWith('ai-button.html')).flatMap((f) => [...f.text.matchAll(playful)].map((m) => `${f.name}: ${m[1]}`))).toEqual([]);
   });
 });
 

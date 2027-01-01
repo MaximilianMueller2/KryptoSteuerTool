@@ -1,6 +1,7 @@
-import { Component, ElementRef, afterRenderEffect, computed, input, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterRenderEffect, computed, effect, inject, input, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PageView, VIEW_PARAM } from '../current-view';
+import { PageViews } from '../page-views';
 
 /** Höhe der mitlaufenden Kopfzeile, unter der eine Ansicht beginnt. */
 const barHeight = (e: HTMLElement): number => parseFloat(getComputedStyle(e.ownerDocument.documentElement).scrollPaddingTop) || 0;
@@ -21,9 +22,12 @@ export class ViewTabs {
 
   /** Die erste Ansicht steht nicht in der Adresse. */
   protected readonly links = computed(() => this.views().map((v, i) => ({ ...v, active: v.id === this.current(), params: { [VIEW_PARAM]: i === 0 ? null : v.id } })));
-  protected readonly question = computed(() => this.views().find((v) => v.id === this.current())?.question);
 
   constructor() {
+    // Was man in welcher Ansicht erfährt, steht am Info-Zeichen der Überschrift.
+    const page = inject(PageViews);
+    effect(() => page.shown.set(this.views()));
+    inject(DestroyRef).onDestroy(() => page.shown.set([]));
     // Wer weit unten umschaltet, landet am Anfang der neuen Ansicht.
     afterRenderEffect(() => {
       const [current, start] = [this.current(), this.start().nativeElement];

@@ -10,6 +10,8 @@ import { SignalList } from '../signal-list/signal-list';
 import { WorldGlance } from '../world-glance/world-glance';
 import { WorldSwitch } from '../world-switch/world-switch';
 import { chartOf, contextOf, worldDef } from '../worlds';
+import { ChartStyle } from '../../../core/charts/chart-style/chart-style';
+import { PageInfo } from '../../../core/navigation/page-info/page-info';
 
 /** Nach den Altcoins geht es mit der nächsten Seite von Krypto weiter. */
 const AFTER_LAST = { path: '/markt/krypto/indikatoren', title: 'Indikatoren Krypto', about: 'Ist ein Coin gerade teuer oder günstig?' };
@@ -17,7 +19,7 @@ const AFTER_LAST = { path: '/markt/krypto/indikatoren', title: 'Indikatoren Kryp
 /** OG-Coins oder Altcoins: Lage auf einen Blick, was darin steckt, was darauf wirkt und der Verlauf. */
 @Component({
   selector: 'ks-world-page',
-  imports: [AssetList, MarketChart, MarketStatus, NextPage, SignalList, WorldGlance, WorldSwitch],
+  imports: [PageInfo, ChartStyle, AssetList, MarketChart, MarketStatus, NextPage, SignalList, WorldGlance, WorldSwitch],
   templateUrl: './world-page.html',
   styleUrl: './world-page.scss',
 })

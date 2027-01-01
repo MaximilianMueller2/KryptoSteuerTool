@@ -1,5 +1,5 @@
 :host { display: block; }
 :host(:not(:first-of-type)) { margin-top: 40px; }
-header { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 4px 16px; margin: 0 0 12px; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; margin: 0 0 12px; }
 h2 { margin: 0; font: var(--mat-sys-title-large); }
-p { margin: 2px 0 0; }
+.title { display: flex; align-items: center; gap: 4px; }

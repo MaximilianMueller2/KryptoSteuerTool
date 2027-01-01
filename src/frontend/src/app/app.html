@@ -35,6 +35,7 @@
   <router-outlet />
 </main>
 <footer>
+  @if (area()?.id === 'market') { <ks-market-foot /> }
   <p class="about" data-testid="about"><strong>{{ app.name }}</strong> · {{ app.slogan }}</p>
   <p class="about" i18n="@@app.private">Deine Finanzdaten liegen auf diesem Rechner, nicht bei uns.</p>
   <ng-container i18n="@@app.disclaimer">Rechen- und Ausfüllhilfe, keine Steuer- oder Anlageberatung. Bitte die Ergebnisse vor der Abgabe prüfen.</ng-container>

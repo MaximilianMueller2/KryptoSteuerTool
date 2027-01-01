@@ -1,5 +1,5 @@
 @if (part().framed && part().fixed) {
-  <header [id]="'teil-' + part().id" [attr.data-testid]="'part-' + part().id"><h2>{{ part().label }}</h2>@if (part().question; as q) { <p>{{ q }}</p> }</header>
+  <header [id]="'teil-' + part().id" [attr.data-testid]="'part-' + part().id"><h2>{{ part().label }}</h2>@if (part().question; as q) { <ks-page-info>{{ q }}</ks-page-info> }</header>
 } @else if (part().framed) {
   <h2 class="part" [id]="'teil-' + part().id">
     <button type="button" [attr.aria-expanded]="open()" (click)="open.set(!open())" [attr.data-testid]="'part-' + part().id">

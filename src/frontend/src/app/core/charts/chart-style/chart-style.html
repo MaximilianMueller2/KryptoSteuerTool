@@ -1,0 +1,4 @@
+<mat-button-toggle-group [value]="now()" (change)="styles.choose($event.value)" hideSingleSelectionIndicator aria-label="Darstellung der Kurse" i18n-aria-label="@@chart.style" data-testid="chart-style">
+  <mat-button-toggle value="line" data-testid="style-line" i18n="@@chart.styleLine">Linie</mat-button-toggle>
+  <mat-button-toggle value="candles" data-testid="style-candles" i18n="@@chart.styleCandles">Kerzen</mat-button-toggle>
+</mat-button-toggle-group>

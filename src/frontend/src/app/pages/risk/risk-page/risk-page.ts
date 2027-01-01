@@ -15,6 +15,7 @@ import { RiskReviewPanel } from '../risk-review/risk-review';
 import { RiskScore } from '../risk-score/risk-score';
 import { RiskSigns } from '../risk-signs/risk-signs';
 import { RiskStress } from '../risk-stress/risk-stress';
+import { PageInfo } from '../../../core/navigation/page-info/page-info';
 
 const VIEWS: PageView[] = [
   ...grouped('Überblick', [
@@ -32,7 +33,7 @@ const VIEWS: PageView[] = [
 /** Black-Swan-Tacho mit Frühwarn-Score, Vergleich mit früheren Krisen, Kombinationen, Weltlage und Stresstest. */
 @Component({
   selector: 'ks-risk-page',
-  imports: [MatButtonModule, MatIconModule, MatProgressBarModule, RiskCard, RiskChecklist, RiskCombos, RiskCompare, RiskProof, RiskReviewPanel, RiskScore, RiskSigns, RiskStress, ViewPart, ViewTabs],
+  imports: [PageInfo, MatButtonModule, MatIconModule, MatProgressBarModule, RiskCard, RiskChecklist, RiskCombos, RiskCompare, RiskProof, RiskReviewPanel, RiskScore, RiskSigns, RiskStress, ViewPart, ViewTabs],
   templateUrl: './risk-page.html',
   styleUrl: './risk-page.scss',
 })

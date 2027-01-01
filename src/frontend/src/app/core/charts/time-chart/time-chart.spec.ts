@@ -29,6 +29,57 @@ describe('withoutClash', () => {
   });
 });
 
+@Component({
+  imports: [TimeChart],
+  template: `<ks-time-chart label="Kurs" [price]="true" [coin]="coin()" [lines]="lines()" start="2024-01-01" [days]="60" /><ks-time-chart label="Index" [lines]="lines()" start="2024-01-01" [days]="60" />`,
+})
+class PriceHost {
+  readonly coin = signal<string | null>(null);
+  readonly lines = signal<ChartLine[]>([{ name: 'Kurs', color: 'red', values: values.map((v) => 100 + (v % 7)) }]);
+}
+
+describe('Linie und Kerzen', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => localStorage.clear());
+  const open = async () => {
+    const { create, http } = setup(PriceHost);
+    const fixture = create();
+    await fixture.whenStable();
+    const choose = async (id: string) => {
+      el(fixture, id)!.querySelector('button')!.click();
+      await fixture.whenStable();
+    };
+    return { fixture, http, choose };
+  };
+
+  it('bietet Kerzen nur bei Kursen an und schaltet hin und zurück', async () => {
+    const { fixture, choose } = await open();
+    expect(fixture.nativeElement.querySelectorAll('[data-testid="chart-style"]')).toHaveLength(1);
+    expect(el(fixture, 'candles')).toBeNull();
+    await choose('style-candles');
+    expect(el(fixture, 'candles')!.getAttribute('d')).toContain('M');
+    expect(el(fixture, 'candle-note')!.textContent).toContain('Ausschläge innerhalb eines Tages fehlen');
+    await choose('style-line');
+    expect(el(fixture, 'candles')).toBeNull();
+  });
+
+  it('merkt sich die Wahl für alle Schaubilder', async () => {
+    await (await open()).choose('style-candles');
+    expect(localStorage.getItem('ks-price-style')).toBe('candles');
+  });
+
+  it('holt bei Coins Hoch und Tief erst, wenn Kerzen zu sehen sind', async () => {
+    const { fixture, http, choose } = await open();
+    fixture.componentInstance.coin.set('BTC');
+    await fixture.whenStable();
+    http.expectNone('/api/charts/BTC/days');
+    await choose('style-candles');
+    http.expectOne('/api/charts/BTC/days').flush({ start: '2024-01-01', high: values.map(() => 1.1), low: values.map(() => 0.9), provider: 'Binance', website: 'https://x.example' });
+    await fixture.whenStable();
+    expect(el(fixture, 'candle-note')!.textContent).toContain('höchsten und tiefsten Kurs');
+  });
+});
+
 describe('TimeChart', () => {
   const open = async () => {
     const fixture = setup(Host).create();

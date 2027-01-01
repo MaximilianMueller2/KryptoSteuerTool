@@ -17,6 +17,7 @@ import { ProviderLogo } from '../../accounts/provider-logo/provider-logo';
 import { CoinFilter, CoinShow } from '../coin-filter';
 import { ASPECTS, GROUPS, ageOf, match, percentText, priceText } from '../coin-readings';
 import { ScoreCell } from '../score-cell/score-cell';
+import { PageInfo } from '../../../core/navigation/page-info/page-info';
 
 /** In der Liste genügt ein ruhiger Takt. */
 const PRICES_MS = 10_000;
@@ -26,7 +27,7 @@ const FIRST = 15;
 /** Alle Coins mit Steckbrief im Vergleich: filtern, nach Merkmalen sortieren und unter die Lupe nehmen. Für alle gleich: Vom Bestand des Nutzers weiß die Seite nichts. */
 @Component({
   selector: 'ks-coins-page',
-  imports: [MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, MatSelectModule, NextPage, ProviderLogo, RouterLink, ScoreCell],
+  imports: [PageInfo, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressBarModule, MatSelectModule, NextPage, ProviderLogo, RouterLink, ScoreCell],
   templateUrl: './coins-page.html',
   styleUrl: './coins-page.scss',
 })

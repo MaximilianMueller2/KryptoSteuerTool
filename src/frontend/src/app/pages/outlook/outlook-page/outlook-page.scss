@@ -1,7 +1,5 @@
-.head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px 24px; }
-.head > div { flex: 1 1 320px; }
 .pick { flex: 0 1 260px; }
-.now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin-bottom: 8px; }
+.now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; padding-block: 12px; }
 .now h2 { margin: 0; }
 .price { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
 .price strong { font: var(--mat-sys-title-large); }

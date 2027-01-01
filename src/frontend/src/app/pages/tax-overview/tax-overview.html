@@ -1,6 +1,5 @@
 <div class="page-head">
-  <h1><ng-container i18n="@@home.title">Deine Steuer für</ng-container> {{ year() }}</h1>
-  <p i18n="@@home.lead">In drei Schritten zur ausgefüllten Steuererklärung: Am Ende weißt du, was du wo in ELSTER einträgst, und hast alle Nachweise. Du kannst jederzeit unterbrechen, alles wird gespeichert.</p>
+  <div class="title"><h1><ng-container i18n="@@home.title">Deine Steuer für</ng-container> {{ year() }}</h1><ks-page-info [views]="true"><ng-container i18n="@@home.lead">In drei Schritten zur ausgefüllten Steuererklärung: Am Ende weißt du, was du wo in ELSTER einträgst, und hast alle Nachweise. Du kannst jederzeit unterbrechen, alles wird gespeichert.</ng-container></ks-page-info></div>
   @if (years().length > 1) {
     <div class="years" role="group" aria-label="Steuerjahr wählen" i18n-aria-label="@@home.years">
       @for (y of years(); track y) {

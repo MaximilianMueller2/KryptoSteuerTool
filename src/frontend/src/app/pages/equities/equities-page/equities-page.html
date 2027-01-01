@@ -1,6 +1,5 @@
 <header class="page-head">
-  <h1 i18n="@@equities.title">Aktien-Check</h1>
-  <p i18n="@@equities.intro">Fünf Fragen an jede Aktie: Wächst sie, verdient sie gut, ist sie teuer, ist sie solide, und wie stark schwankt sie? Keine Anlageempfehlung.</p>
+  <div class="title"><h1 i18n="@@equities.title">Aktien-Check</h1><ks-page-info [views]="true"><ng-container i18n="@@equities.intro">Fünf Fragen an jede Aktie: Wächst sie, verdient sie gut, ist sie teuer, ist sie solide, und wie stark schwankt sie? Keine Anlageempfehlung.</ng-container></ks-page-info></div>
 </header>
 
 @if (failed()) { <div class="banner error" role="alert" data-testid="error"><mat-icon>cloud_off</mat-icon><span class="grow" i18n="@@equities.failed">Die Aktien wurden nicht geladen.</span><button matButton (click)="load()" i18n="@@app.retry">Erneut versuchen</button></div> }
@@ -31,7 +30,7 @@
     <p class="panel" data-testid="empty" i18n="@@equities.empty">Die Liste der Aktien lädt die App nach dem ersten Start im Hintergrund. Schau in ein paar Minuten noch einmal vorbei.</p>
   }
   <ks-sec-access [status]="l.sec" (changed)="load()" />
-  <p class="small muted"><ng-container i18n="@@equities.source">Namen, Branchen und Kurse aus den Fondsdateien von iShares, Schlusskurse in Euro umgerechnet.</ng-container></p>
+  <p class="page-note"><ng-container i18n="@@equities.source">Namen, Branchen und Kurse aus den Fondsdateien von iShares, Schlusskurse in Euro umgerechnet.</ng-container></p>
 } @else if (!failed()) {
   <mat-progress-bar mode="indeterminate" aria-label="Aktien werden geladen" i18n-aria-label="@@equities.loading" />
 }

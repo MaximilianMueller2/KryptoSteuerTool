@@ -1,6 +1,5 @@
 <div class="page-head">
-  <h1 i18n="@@health.pageTitle">Systemstatus</h1>
-  <p i18n="@@health.lead">Hier siehst du, ob Backend und Datenbank laufen.</p>
+  <div class="title"><h1 i18n="@@health.pageTitle">Systemstatus</h1><ks-page-info [views]="true"><ng-container i18n="@@health.lead">Hier siehst du, ob Backend und Datenbank laufen.</ng-container></ks-page-info></div>
 </div>
 <section class="panel">
   @switch (state().kind) {

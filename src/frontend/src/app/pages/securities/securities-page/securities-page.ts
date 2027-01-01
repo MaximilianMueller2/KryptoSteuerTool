@@ -13,11 +13,12 @@ import { NextPage } from '../../../core/navigation/next-page/next-page';
 import { DepotCard } from '../depot-card/depot-card';
 import { ACTIONS, KINDS, day, euros, kindsOf, pieces, questionKey, summaryOf } from '../securities-view';
 import { SecurityQuestionForm } from '../security-question/security-question';
+import { PageInfo } from '../../../core/navigation/page-info/page-info';
 
 /** Steuer auf Aktien und Fonds: Ergebnis des Jahres, offene Fragen, jeder Verkauf und jeder Ertrag. */
 @Component({
   selector: 'ks-securities-page',
-  imports: [Alert, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, StaleNotice, NextPage, DepotCard, SecurityQuestionForm],
+  imports: [PageInfo, Alert, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule, StaleNotice, NextPage, DepotCard, SecurityQuestionForm],
   templateUrl: './securities-page.html',
   styleUrl: './securities-page.scss',
 })

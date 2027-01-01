@@ -1,6 +1,6 @@
 <ks-chart-card heading="Bitcoin Balanced Price" i18n-heading="@@bal.title" [reading]="reading()" [detail]="lows()" [overlay]="overlay()" [source]="source()" i18n-help="@@bal.help"
   help="Der Balanced Price ist der durchschnittliche Kaufkurs aller Coins (Realized Price) abzüglich dessen, was Anleger beim Weitergeben ihrer Coins im Schnitt schon eingenommen haben (Transferred Price). Er gilt als Boden im Bear Market: Die Tiefs von 2015, 2018 und 2022 lagen darunter, jedes Mal etwas weniger weit. Der Terminal Price ist das 21-Fache des Transferred Price und sollte Hochs anzeigen: 2013 und 2017 stieg der Kurs darüber, 2021 kam er noch heran, 2025 erreichte er nur die Hälfte. Das untere Schaubild zeigt, das Wievielfache des Balanced Price Bitcoin kostet.">
-  <ks-time-chart label="Bitcoin-Kurs mit Balanced Price und Terminal Price" [lines]="lines()" [start]="view().start" [days]="days" [(choice)]="choice" [log]="true" [height]="340" [axisFormat]="axis" />
+  <ks-time-chart [price]="true" coin="BTC" label="Bitcoin-Kurs mit Balanced Price und Terminal Price" [lines]="lines()" [start]="view().start" [days]="days" [(choice)]="choice" [log]="true" [height]="340" [axisFormat]="axis" />
   <h3 i18n="@@bal.ratio">Price / Balanced Price</h3>
   <ks-time-chart label="Kurs als Vielfaches des Balanced Price" [lines]="ratioLines()" [guides]="guides" [start]="view().start" [days]="days" [(choice)]="choice" [follows]="true" [log]="true" [height]="200" [format]="times" />
 </ks-chart-card>

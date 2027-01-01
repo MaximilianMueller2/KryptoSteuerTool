@@ -4,3 +4,5 @@ svg { display: block; width: 100%; height: var(--spark-height, 32px); overflow: 
 polyline { fill: none; stroke: var(--ks-c1); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .base { stroke: var(--mat-sys-on-surface-variant); stroke-width: 1.5; stroke-dasharray: 4 4; }
 .end { fill: none; stroke: var(--ks-c1); stroke-width: 8; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.up { fill: var(--ks-high); stroke: var(--ks-high); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.down { fill: var(--ks-low); stroke: var(--ks-low); stroke-width: 1; vector-effect: non-scaling-stroke; }

@@ -1,4 +1,4 @@
-.years { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.years { display: flex; flex-wrap: wrap; gap: 8px; }
 .years button {
   min-height: 40px; padding: 0 18px; border-radius: 8px; border: 1px solid var(--mat-sys-outline-variant); background: none; color: inherit; cursor: pointer;
   font: var(--mat-sys-label-large);

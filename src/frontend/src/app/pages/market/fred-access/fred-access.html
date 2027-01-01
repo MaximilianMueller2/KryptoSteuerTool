@@ -3,8 +3,6 @@
     @if (failing() && !saved()) {
       <div class="banner warn" role="status" data-testid="fred-down"><mat-icon>cloud_off</mat-icon><span class="grow" i18n="@@fred.down">Die Daten der US-Notenbank (FRED) sind gerade nicht erreichbar. Du siehst den letzten gespeicherten Stand, die App versucht es von selbst weiter.</span></div>
     }
-    <p class="muted small" data-testid="fred-notice">This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.
-      <button matButton type="button" [disabled]="busy()" (click)="remove()" data-testid="fred-remove" i18n="@@fred.remove">FRED-Schlüssel entfernen</button></p>
   } @else if (failing() || s.rejected) {
     <details class="panel" [open]="s.rejected" data-testid="fred-setup">
       <summary><ng-container [ngTemplateOutlet]="head" [ngTemplateOutletContext]="{ rejected: s.rejected }" /></summary>

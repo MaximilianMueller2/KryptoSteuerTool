@@ -1,0 +1,9 @@
+<button #origin="cdkOverlayOrigin" cdkOverlayOrigin type="button" [attr.aria-expanded]="open()" (click)="toggle()" (pointerenter)="point($event, true)" (pointerleave)="point($event, false)" aria-label="Was steht hier?" i18n-aria-label="@@info.label" data-testid="page-info"><mat-icon aria-hidden="true">info</mat-icon></button>
+<ng-template cdkConnectedOverlay [cdkConnectedOverlayOrigin]="origin" [cdkConnectedOverlayOpen]="open()" [cdkConnectedOverlayPositions]="positions" [cdkConnectedOverlayPush]="true" (overlayOutsideClick)="close()" (detach)="close()" (overlayKeydown)="$event.key === 'Escape' && close()">
+  <div class="text" role="status" (pointerenter)="point($event, true)" (pointerleave)="point($event, false)" data-testid="page-info-text">
+    <div class="about ks-info"><ng-content /></div>
+    @if (questions().length) {
+      <dl>@for (v of questions(); track v.id) { <div><dt>{{ v.label }}</dt><dd>{{ v.question }}</dd></div> }</dl>
+    }
+  </div>
+</ng-template>

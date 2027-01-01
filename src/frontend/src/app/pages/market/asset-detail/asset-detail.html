@@ -23,8 +23,8 @@
     @default {
       @if (chart(); as c) {
         @if (c.lines.length) {
-          <ks-time-chart [label]="'Verlauf ' + asset().name" [lines]="c.lines" [start]="c.start" [first]="c.first" [days]="365" [guides]="guides" [height]="280" [format]="format()" />
-          <p class="muted small" i18n="@@asset.help">Jede Linie stand vor einem Jahr bei 100. 120 heißt: 20 % gestiegen.</p>
+          <ks-time-chart [price]="true" [label]="'Verlauf ' + asset().name" [lines]="c.lines" [start]="c.start" [first]="c.first" [days]="365" [guides]="guides" [height]="280" [format]="format()" />
+          <p class="muted small" i18n="@@asset.help">Alles stand vor einem Jahr bei 100. 120 heißt: 20 % gestiegen.</p>
         } @else { <p class="muted wait" i18n="@@asset.empty">Zu diesem Wert gibt es noch keinen Verlauf.</p> }
       }
     }
