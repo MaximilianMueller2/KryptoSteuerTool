@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using KryptoSteuer.Api.Licensing;
 using KryptoSteuer.Application.Prices;
 
 namespace KryptoSteuer.Api.Prices;
@@ -215,7 +216,7 @@ public static class CandleMarketExtensions
                 var configured = sp.GetRequiredService<IConfiguration>()[$"Prices:{name}Url"];
                 client.BaseAddress = new Uri(string.IsNullOrWhiteSpace(configured) ? url : configured);
                 client.Timeout = TimeSpan.FromSeconds(15);
-            });
+            }).AddLicenceGate(url);
             services.AddScoped(sp => create(sp.GetRequiredService<IHttpClientFactory>().CreateClient("candles-" + name)));
         }
 

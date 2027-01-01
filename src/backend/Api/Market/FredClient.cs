@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using KryptoSteuer.Api.Bitcoin;
 using KryptoSteuer.Application.Bitcoin;
+using KryptoSteuer.Application.Licensing;
 using KryptoSteuer.Application.Secrets;
 
 namespace KryptoSteuer.Api.Market;
@@ -22,7 +23,7 @@ public sealed class FredKeyException(string message) : Exception(message);
 /// Zugang zur Datenbank FRED für alle Reihen. Mit eigenem, kostenlosem Schlüssel über die offizielle Schnittstelle. Ohne Schlüssel über den CSV-Abruf der Website: Dort lässt FRED
 /// Programme nach wenigen Anfragen ohne Antwort hängen. Deshalb läuft immer nur eine Anfrage, und nach einer Störung ist eine Stunde Pause.
 /// </summary>
-public sealed partial class FredClient(IHttpClientFactory clients, IServiceScopeFactory scopes, ISecretProtector protector, TimeProvider clock, ILogger<FredClient> logger)
+public sealed partial class FredClient(IHttpClientFactory clients, IServiceScopeFactory scopes, ISecretProtector protector, TimeProvider clock, LicencePolicy licences, ILogger<FredClient> logger)
 {
     public const string Provider = "FRED, Federal Reserve Bank of St. Louis";
     public const string CsvClient = "fred", ApiClient = "fred-api";
@@ -116,7 +117,8 @@ public sealed partial class FredClient(IHttpClientFactory clients, IServiceScope
             foreach (var code in codes)
                 try
                 {
-                    result[code] = await ApiAsync(key, code, from, monthEnd, cancellationToken);
+                    // Fremde Rechte an einer Reihe: Sie fehlt dann, die übrigen kommen trotzdem.
+                    result[code] = !licences.AllowsFred(code) ? [] : await ApiAsync(key, code, from, monthEnd, cancellationToken);
                 }
                 catch (FredKeyException ex)
                 {

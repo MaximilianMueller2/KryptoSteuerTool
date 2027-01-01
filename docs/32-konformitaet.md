@@ -1,6 +1,6 @@
 # 32 – Rechtlicher Rahmen
 
-**Stand 30.12.2026.** Der Nutzer hat vorgegeben, die ganze App auf fünf Bereiche zu prüfen: Aufsichtsrecht, Steuerrecht, Datenschutz, Zivil- und Wettbewerbsrecht samt Datenlizenzen, Abschluss-Check. Dieses Kapitel hält fest, was gilt, was geändert wurde und was offen ist.
+**Stand 01.01.2027.** Der Nutzer hat vorgegeben, die ganze App auf fünf Bereiche zu prüfen: Aufsichtsrecht, Steuerrecht, Datenschutz, Zivil- und Wettbewerbsrecht samt Datenlizenzen, Abschluss-Check. Dieses Kapitel hält fest, was gilt, was geändert wurde und was offen ist.
 
 **Keine Rechtsberatung.** Geprüft hat hier niemand mit juristischer Zulassung, sondern ein Programm anhand öffentlich auffindbarer Texte, zum Teil nur in Auszügen. Vor einer Weitergabe der App an andere müssen eine Steuerberatung und eine Fachanwältin oder ein Fachanwalt prüfen (Abschnitt „Vor der Weitergabe“).
 
@@ -101,28 +101,75 @@ Ein Test verlangt, dass jede Tabelle als eigen oder öffentlich eingeordnet ist 
 
 ## 5. Lizenzen der Daten
 
-**Ergebnis: Die App darf privat genutzt, aber so nicht verkauft oder als Dienst angeboten werden.** Mehrere Quellen erlauben nur die eigene, nicht gewerbliche Nutzung. Die Angabe „gelesen“ meint den Text der Bedingungen, „Auszug“ nur das, was eine Websuche zeigte.
+**Ergebnis (01.01.2027): Privat ja, öffentlich nur ein Teil.** Auf dem eigenen Rechner, nur für sich, ist die Nutzung nach dem Gelesenen in Ordnung, mit Vorbehalt bei iShares und bei FRED ohne Schlüssel: Beide schränken Kopieren oder automatisches Auslesen ein. Kurse auf einer öffentlichen Website zu zeigen, ist etwas anderes: Dafür braucht es ein Recht zur Anzeige, und das geben viele Anbieter nicht.
 
-| Quelle | Privat | Gewerblich oder für andere | Grundlage (30.12.2026) |
+### Der MSCI World und andere Indizes
+
+Der Hinweis des Nutzers stimmt. Gelesen wurden nur Auszüge einer Suche, weil die Seiten von MSCI und LSEG Programme abweisen.
+
+- **MSCI World:** Die Werte sind nach den [Bedingungen](https://www.msci.com/legal/index-terms) nur zur Information und nicht gewerblich frei; Weitergeben ohne schriftliche Zustimmung ist untersagt.
+- **FTSE All-World ist kein Ausweg:** FTSE Russell verlangt für jede Nutzung oder Verbreitung der Indexwerte eine Lizenz.
+- **Ein Fonds auf den Index auch nicht:** Die App zeigt nicht den Index, sondern den Wert des iShares-Fonds darauf. Dessen Bedingungen untersagen das Anzeigen genauso.
+- **Den Namen nennen** („Fonds auf den MSCI World“) ist etwas anderes als Werte zeigen und als Hinweis auf den Bezugswert zulässig (BGH, 30.04.2009, I ZR 42/07, Auszug).
+- **DAX, EURO STOXX, S&P 500, Nasdaq:** dieselbe Lage, Lizenz des jeweiligen Anbieters.
+
+### Erlaubte Wege
+
+| Weg | Was bleibt | Was er kostet |
+|---|---|---|
+| **Die App weitergeben, nicht die Kurse.** Jeder betreibt sie auf dem eigenen Rechner | alles. Jeder holt die Kurse selbst und für sich, in der App liegen keine | keine Lizenz für Kurse; die Liste „Vor der Weitergabe“ gilt trotzdem |
+| **Öffentlich und kostenlos** (`Licences__Use: Public`) | Bitcoin samt Blockchain-Werten, lange Reihen von Coins, Rohstoffpreise je Monat, Zinsen, Inflation, Konjunktur, Lager, Zahlen der SEC | nichts; laufende Kurse, Aktienmärkte und Kerzen fehlen |
+| **Gewerblich** (`Commercial`) | dasselbe ohne Coin Metrics, der Bitcoin-Verlauf kommt dann von Bitview | nichts |
+| **Mit Vertrag oder bezahltem Tarif** (`Licences__Granted: "coingecko;okx"`) | die genannten Quellen zusätzlich | je Anbieter; CoinGecko verkauft Tarife mit Anzeigerecht |
+
+Nicht gegangen: Lizenzen umgehen, Kurse leicht verfremden, von fremden Seiten abgreifen oder Werte aus Schaubildern ablesen. Geprüft und verworfen: fertige Kurs-Fenster von TradingView (laden fremde Skripte, die App erlaubt keine) und Pyth (der freie Zugang enthält laut Preisseite kein Anzeigerecht, Auszug).
+
+### Die Sperre (#186)
+
+`Application/Licensing/DataLicences` führt alle Quellen mit ihren Adressen. Jeder Abruf von Marktdaten läuft durch `LicenceGate`; was die Einstellung nicht erlaubt, verlässt den Server nicht erst. Ungeklärtes gilt als verboten. Ein Tippfehler in der Einstellung und eine Quelle ohne Eintrag verhindern den Start.
+
+- **Vorgabe ist `Private`**, dort ändert sich nichts.
+- **Bei FRED** zählen öffentlich nur der Weg mit eigenem Schlüssel und Reihen von US-Behörden (nach dem Herausgeber eingeordnet, nicht je Reihe nachgelesen). VIX, Nasdaq, Moody’s, Währungsfonds und BIZ bleiben gesperrt.
+- **Eine öffentliche Fassung startet nicht, wenn die Datenbank eigene Konten enthält.** Sie enthielte sonst das Vermögen eines Menschen. Auf schon gespeicherte Kurse prüft die App nicht, deshalb immer mit einer leeren Datenbank beginnen. Die App hat keine Anmeldung.
+- **Einstellen:** `LICENCES_USE` und `LICENCES_GRANTED` in der Datei `.env`.
+- **Das ist eine Sperre, keine fertige Website.** Erreichbar ist die App weiter nur vom eigenen Rechner ([07](07-betrieb.md)). Seiten ohne erlaubte Quelle bleiben leer, und die Bereiche für eigene Daten sind nicht abgeschaltet.
+- **Nennung:** Name, Lizenz und Link jeder Quelle stehen auf „Über die App“, erreichbar von jeder Seite.
+
+### Die Quellen
+
+Die vollständige Liste mit Begründung steht auf „Über die App“ und im Code. „Gelesen“ meint den Text der Bedingungen, „Auszug“ nur das, was eine Websuche zeigte, „offen“ nicht gefunden oder nicht gelesen.
+
+| Quelle | Öffentlich kostenlos | Gewerblich | Grundlage |
 |---|---|---|---|
-| OKX | ja | nein, nur mit schriftlicher Zustimmung; auch Anzeigen und Weitergeben untersagt | [Abschnitt 9.3 und 9.4](https://www.okx.com/en-eu/help/okx-api-agreement), gelesen |
-| iShares (Fondsdateien) | mit Vorbehalt: Kopieren und Anzeigen sind weit gefasst untersagt | nein | [britische Fassung](https://www.ishares.com/uk/individual/en/compliance/terms-and-conditions), zum größten Teil gelesen; die deutsche nicht. Dazu Rechte der Indexanbieter (MSCI, S&P) |
-| FRED | ja, mit Pflichthinweis (steht auf „Über die App“ und beim Schlüssel) | je Reihe: fremde Rechteinhaber müssen zustimmen; dann auch Link auf die Bedingungen | [Bedingungen der Schnittstelle](https://fred.stlouisfed.org/docs/api/terms_of_use.html), gelesen. Die [allgemeinen Bedingungen](https://fred.stlouisfed.org/legal/terms/) schränken Speichern und automatisches Auslesen weiter ein (Auszug); der Weg mit eigenem Schlüssel ist deshalb dem Abruf über CSV vorzuziehen |
-| Coin Metrics | ja, CC BY-NC 4.0 | nein | [Bedingungen](https://coinmetrics.io/?p=16175), Auszug |
-| CoinGecko | ja, mit Nennung | nur mit bezahltem Tarif | [Preise](https://www.coingecko.com/en/api/pricing), Auszug |
-| Binance (Datensätze) | ja, CC BY-NC-SA 4.0 | nein, eigener Vertrag | [Bedingungen](https://data.binance.vision/Binance_Vision-Terms_of_Use.pdf), Auszug |
-| Bitvavo, Bitget, Bybit, Kraken (auch Futures), Coinbase | ja, eigene Konten | offen, vermutlich nur mit Vertrag | [Bitvavo](https://www.bitvavo.com/de/developer-agreement), Auszug; die übrigen nicht gelesen |
-| alternative.me | ja | ja, wenn die Quelle direkt neben dem Wert steht (umgesetzt) | [Seite des Index](https://alternative.me/crypto/fear-and-greed-index/), Auszug |
-| Bitview | ja, CC BY 4.0 | ja, mit Nennung | Angabe des Projekts |
-| Enable Banking | ja, eigene verknüpfte Konten | nur mit Vertrag | [Bedingungen](https://enablebanking.com/terms), Auszug |
-| US-Notenbank (Mitteilungen) | ja | ja, gemeinfrei, mit Nennung der Fed als Quelle | [Hinweise der Fed](https://www.federalreserve.gov/disclaimer.htm), gelesen |
-| EZB (Mitteilungen) | ja | ja, mit Nennung und unverändert | [Hinweise der EZB](https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html), gelesen |
-| FinancialJuice | nein, nicht eingebaut: Sammeln und Anzeigen nur mit schriftlicher Erlaubnis | nein | [Nutzungsbedingungen](https://www.financialjuice.com/tos.aspx), gelesen |
-| Telegram, X | nur Anzeige; Telegram nie an eine KI | eigene Prüfung nötig | [11](11-markt.md) |
-| name-suggestion-index (Markennamen, OpenStreetMap) | ja, BSD-3-Clause | ja, mit Lizenzhinweis (steht in `brands.txt` und `brands-world.txt`) | Lizenzdatei im Paket, gelesen; die Markenrechte bleiben bei den Inhabern |
-| EZB, OECD, Weltbank, SEC, CFTC, EIA, USDA, US-Finanzministerium | ja | voraussichtlich ja, mit Nennung | nicht einzeln nachgelesen |
+| iShares (BlackRock) | nein | nein | BlackRock untersagt Kopieren und Anzeigen, und die Indizes gehören MSCI, S&P, STOXX oder FTSE Russell. [Bedingungen](https://www.ishares.com/uk/individual/en/compliance/terms-and-conditions), gelesen |
+| OKX | nein | nein | Anzeigen und Weitergeben nur mit schriftlicher Zustimmung. [Bedingungen](https://www.okx.com/en-eu/help/okx-api-agreement), gelesen |
+| Binance | ungeklärt | nein | Nicht gewerblich unter CC BY-NC-SA 4.0. Die Bedingungen zählen dafür aber enge Zwecke auf, eine Webseite ist nicht dabei. [Bedingungen](https://data.binance.vision/Binance_Vision-Terms_of_Use.pdf), gelesen |
+| Bitvavo | ungeklärt | ungeklärt | Zur öffentlichen Anzeige nichts gefunden. [Bedingungen](https://www.bitvavo.com/de/developer-agreement), Auszug |
+| Bitget | ungeklärt | ungeklärt | Zur öffentlichen Anzeige nichts gefunden. Keine Bedingungen gefunden, offen |
+| Bybit | ungeklärt | ungeklärt | Zur öffentlichen Anzeige nichts gefunden. Keine Bedingungen gefunden, offen |
+| CoinGecko | nein | nein | Der kostenlose Zugang ist für die eigene Nutzung. Bezahlte Tarife erlauben das Anzeigen. [Bedingungen](https://www.coingecko.com/en/api/pricing), Auszug |
+| Coin Metrics | ja | nein | CC BY-NC 4.0, mit Nennung. [Bedingungen](https://coinmetrics.io/community-network-data/), Auszug |
+| Bitview | ja | ja | CC BY 4.0, auch gewerblich, mit Nennung. [Bedingungen](https://bitview.space/), gelesen |
+| alternative.me | ja | ja | Erlaubt, wenn die Quelle direkt am Wert steht. [Bedingungen](https://alternative.me/crypto/fear-and-greed-index/), Auszug |
+| Weltbank | ja | ja | CC BY 4.0, auch gewerblich, mit Nennung. [Bedingungen](https://www.worldbank.org/ext/en/legal/terms-conditions/datasets), gelesen |
+| US-Energiebehörde (EIA) | ja | ja | Gemeinfrei, mit Nennung. [Bedingungen](https://www.eia.gov/about/copyrights_reuse.php), gelesen |
+| FRED (Federal Reserve Bank of St. Louis) | ja | ja | Nur mit eigenem Schlüssel und nur Reihen von US-Behörden. Andere Reihen gehören Cboe, Nasdaq, Moody’s oder dem Währungsfonds und bleiben gesperrt. [Bedingungen](https://fred.stlouisfed.org/docs/api/terms_of_use.html), gelesen |
+| FRED ohne Schlüssel | nein | nein | Die Website schränkt automatisches Auslesen und Speichern ein. [Bedingungen](https://fred.stlouisfed.org/legal/terms/), Auszug |
+| Europäische Zentralbank | ja | ja | Erlaubt mit Nennung und unverändert. [Bedingungen](https://www.ecb.europa.eu/services/using-our-site/disclaimer/html/index.en.html), gelesen |
+| US-Notenbank | ja | ja | Gemeinfrei, mit Nennung. [Bedingungen](https://www.federalreserve.gov/disclaimer.htm), gelesen |
+| OECD | ja | ja | CC BY 4.0 als Regel, auch gewerblich, mit Nennung. Rechte Dritter an einzelnen Reihen bleiben möglich. [Bedingungen](https://www.oecd.org/en/about/terms-conditions.html), Auszug |
+| US-Behörden (SEC, CFTC, Finanzministerium, USDA) | ja | ja | Werke von US-Bundesbehörden sind dort gemeinfrei. Die Seiten selbst wurden nicht einzeln gelesen. Keine Bedingungen gefunden, offen |
+| Wikimedia | ja | ja | CC0, ohne Auflagen. [Bedingungen](https://wikimedia.org/api/rest_v1/), Auszug |
+| Index für geopolitische Risiken (Caldara und Iacoviello) | ungeklärt | ungeklärt | Zur öffentlichen Anzeige nichts gefunden. [Bedingungen](https://www.matteoiacoviello.com/gpr.htm), offen |
+| GDELT | ungeklärt | ungeklärt | Die Schlagzeilen gehören den Zeitungen. [Bedingungen](https://www.gdeltproject.org/about.html), offen |
+| Telegram | ungeklärt | ungeklärt | Die Beiträge gehören den Kanälen. Keine Bedingungen gefunden, offen |
+| X | nein | nein | Nur mit dem eigenen Zugang für die eigene Ansicht. Keine Bedingungen gefunden, offen |
+| OpenStreetMap (name-suggestion-index) | ja | ja | BSD-Lizenz, der Hinweis liegt bei. [Bedingungen](https://github.com/osmlab/name-suggestion-index), gelesen |
+| Kraken, Coinbase (nur eigene Konten) | entfällt | entfällt | Die App zeigt keine Kurse von dort |
+| Enable Banking (nur eigene Konten) | entfällt | nur mit Vertrag | [Bedingungen](https://enablebanking.com/terms), Auszug |
+| FinancialJuice | nicht eingebaut | nicht eingebaut | Sammeln und Anzeigen nur mit schriftlicher Erlaubnis, [Nutzungsbedingungen](https://www.financialjuice.com/tos.aspx), gelesen |
 
-Neue Quelle: hier und in `pages/about/about-page/sources.ts` eintragen.
+Neue Quelle: erst die Bedingungen lesen, dann in `DataLicences` und hier eintragen. Die Seite „Über die App“ liest dieselbe Liste.
 
 ## Vor der Weitergabe
 
@@ -151,7 +198,7 @@ Solange die App nur auf dem eigenen Rechner einer Person läuft, ist hiervon nic
 **Technik und Lizenzen**
 
 12. Anmeldung, getrennte Nutzer und Rechte, Verschlüsselung der ganzen Datenbank. Heute sieht jeder alles, der den Rechner benutzt.
-13. Datenquellen nach Abschnitt 5 ersetzen oder lizenzieren, vor allem OKX, iShares, Coin Metrics und Binance.
+13. Für eine öffentliche Website: Einstellung nach Abschnitt 5 wählen und fehlende Kurse lizenzieren. Die Bedingungen von MSCI, FTSE Russell, CoinGecko und OECD im vollen Wortlaut lesen; hier lagen nur Auszüge vor. Wird nur das Programm weitergegeben, prüfen lassen, ob die Bedingungen von OKX und iShares auch die Verbreitung eines Programms berühren, das dort abruft.
 14. Lizenz für das Repository festlegen: Es ist öffentlich, enthält aber keine; ohne Angabe darf es niemand nutzen. QuestPDF ist nur für kleine Unternehmen kostenlos. Das Image der App enthält Poppler (GPL-2.0) als eigenes Programm; wer das Image weitergibt, muss dessen Quelltext anbieten.
 15. Gemini mit Google-Suche: Googles Zusatzbedingungen verlangen offenbar, Suchvorschläge mit anzuzeigen, und schränken das Speichern der Antworten ein. Die App hebt Analysen dauerhaft auf. Gelesen wurden nur Auszüge einer Suche, die Seite war nicht erreichbar (`docs/13-ki-analyse.md`, „Nichts doppelt abfragen“).
 

@@ -8,6 +8,15 @@ So sieht ein Eintrag aus: Datum, Aufgabe mit Nummer, Zahl der Tests je Suite, Li
 
 ## Einträge
 
+### 01.01.2027: Kurslizenzen (#186)
+
+- **Anlass:** Frage, ob MSCI World, FTSE All-World, Aktien und Coins auf einer öffentlichen Website gezeigt werden dürfen.
+- **Ergebnis:** MSCI und FTSE Russell nein, beide nur mit Lizenz; OKX, iShares und der freie Zugang von CoinGecko ebenso. Frei sind Bitview, Weltbank, EIA, EZB, US-Behörden und, nicht gewerblich, Coin Metrics. Die App weiterzugeben, damit jeder seine Kurse selbst holt, kommt ohne Anzeigerecht aus; ob die Bedingungen von OKX und iShares auch das Verbreiten des Programms berühren, ist nicht geklärt.
+- **Gelesen:** Bedingungen von Binance Vision, Bitview, Weltbank und EIA im Wortlaut. MSCI, FTSE Russell, CoinGecko, OECD und Coin Metrics nur in Auszügen einer Suche, weil ihre Seiten Programme abweisen. Keine juristische Prüfung.
+- **Gebaut:** `DataLicences` als einzige Liste, `LicenceGate` vor jedem Abruf von Marktdaten, Übersicht auf „Über die App“, Ersatz des Bitcoin-Verlaufs durch Bitview, wenn Coin Metrics nicht erlaubt ist.
+- **Geprüft:** Tests, dass öffentlich keine gesperrte Quelle durchkommt, dass ein Tippfehler nie als Erlaubnis gilt, dass mit eigenen Konten keine öffentliche Fassung startet und dass privat alles bleibt. Alle Backend-Suites, Frontend-Tests, Lint, Build. Im Browser „Über die App“ auf 1440, 900, 390 und 320 px, hell und dunkel, dazu 390 px mit vergrößerter Schrift. Die öffentliche Einstellung lief einmal wirklich mit leerer Datenbank: Bitcoin samt Verlauf kam an, Binance, Bitget, Bitvavo, Bybit, OKX, iShares und CoinGecko wurden abgewiesen, die Marktseiten nannten den Grund.
+- **Grenze:** Die öffentliche Einstellung lief nur auf einem Rechner, nie als Website. Auf Seiten ohne erlaubte Quelle steht weiter „sobald die Quellen antworten“ und ein Knopf zum Wiederholen, obwohl das dort nichts ändert. Sie prüft auf eigene Konten, nicht auf Kurse, die schon in der Datenbank liegen; deshalb immer mit leerer Datenbank beginnen.
+
 ### 01.01.2027: Bank verbinden ohne Technik (#185)
 
 - **Anlass:** Das Verbinden war zu technisch und scheiterte. Nach der Anmeldung musste man die Adresse einer Fehlerseite kopieren, und danach hieß es, das Konto sei nicht verknüpft, obwohl die Anmeldung geklappt hatte.

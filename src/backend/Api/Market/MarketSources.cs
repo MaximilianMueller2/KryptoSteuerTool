@@ -5,6 +5,7 @@ using System.Xml;
 using KryptoSteuer.Api.Charting;
 using KryptoSteuer.Api.Bitcoin;
 using KryptoSteuer.Api.Equities;
+using KryptoSteuer.Api.Licensing;
 using KryptoSteuer.Application.Assets;
 using KryptoSteuer.Application.Bitcoin;
 using KryptoSteuer.Application.Equities;
@@ -486,7 +487,7 @@ public static class MarketSourceExtensions
                 // Manche lehnen Anfragen ohne Kennung ab. Sie nennt weder die App noch ihren Nutzer.
                 if (name is "market-coingecko" or "market-wikimedia") client.DefaultRequestHeaders.UserAgent.ParseAdd("private-dashboard/1.0");
                 if (name is "market-treasury" or "market-eia") client.DefaultRequestHeaders.UserAgent.ParseAdd("dotnet-httpclient/10.0");
-            });
+            }).AddLicenceGate(url);
 
         static HttpClient Client(IServiceProvider sp, string name) => sp.GetRequiredService<IHttpClientFactory>().CreateClient(name);
         foreach (var (id, codes, revised) in Fred) services.AddScoped<IMarketSource>(sp => new FredBundle(sp.GetRequiredService<FredClient>(), id, codes, revised));

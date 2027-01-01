@@ -1,0 +1,25 @@
+<section class="panel" data-testid="about-sources">
+  <h2 i18n="@@licences.title">Woher kommen die Marktdaten, und wer darf sie sehen?</h2>
+  <p i18n="@@licences.lead">Die Kurse hier sind für dich allein, auf deinem eigenen Rechner. Sie auf einer öffentlichen Website zu zeigen, erlauben viele Anbieter nicht. Auch der MSCI World und der FTSE All-World brauchen dafür eine Lizenz.</p>
+  @if (view()?.use === 'Public' || view()?.use === 'Commercial') {
+    <p class="banner info" data-testid="licence-mode"><span class="grow" i18n="@@licences.mode">Diese Fassung ist öffentlich eingestellt. Gesperrte Quellen ruft sie nicht ab, ihre Kurse fehlen auf den Marktseiten.</span></p>
+  }
+  @for (g of groups(); track g.id) {
+    <details class="more" [attr.data-testid]="'licence-' + g.id">
+      <summary>{{ g.title }} ({{ g.rows.length }})</summary>
+      <ul>
+        @for (s of g.rows; track s.id) {
+          <li>
+            <strong>@if (s.terms; as terms) { <a [href]="terms" target="_blank" rel="noopener noreferrer">{{ s.name }}</a> } @else { {{ s.name }} }</strong>
+            <span>{{ s.data }}</span>
+            <span class="muted small">{{ s.reason }} {{ commercial(s) }} ({{ basis(s) }})</span>
+            @if (s.credit; as credit) { <span class="muted small"><ng-container i18n="@@licences.credit">Nennung:</ng-container> {{ credit }}</span> }
+          </li>
+        }
+      </ul>
+    </details>
+  }
+  @if (failed()) { <p class="muted" i18n="@@licences.failed">Die Liste lässt sich gerade nicht laden.</p> }
+  <p class="muted small" i18n="@@licences.note">Stand 01.01.2027, keine Rechtsberatung. Alle Marktdaten sind ohne Gewähr und können verspätet oder falsch sein.</p>
+  <p class="muted small" lang="en">This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis.</p>
+</section>
