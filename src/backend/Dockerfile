@@ -26,7 +26,7 @@ WORKDIR /app
 COPY --from=build /app .
 ENV ASPNETCORE_HTTP_PORTS=8080
 EXPOSE 8080
-# Schlüsselring-Volume (Data Protection) muss für den unprivilegierten Benutzer beschreibbar sein.
-RUN mkdir /keys && chown $APP_UID /keys
+# Schlüsselring (Data Protection) und Zertifikat für den Rückweg von der Bank: Beide Volumes müssen für den unprivilegierten Benutzer beschreibbar sein.
+RUN mkdir /keys /certs && chown $APP_UID /keys /certs
 USER $APP_UID
 ENTRYPOINT ["dotnet", "KryptoSteuer.Api.dll"]

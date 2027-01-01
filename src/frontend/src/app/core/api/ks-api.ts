@@ -7,7 +7,7 @@ import {
   AccountLedgerStatus,
   BatchCommitResult,
   BatchFileResult,
-  ApiProviderKey, BankMove, BankStart, BankStatus, ScalableStatus, WalletStatus,
+  ApiProviderKey, BankMove, BankReturn, BankStart, BankStatus, ScalableStatus, WalletStatus,
   Balances,
   Connections,
   SyncRunView,
@@ -204,6 +204,15 @@ export class KsApi {
 
   confirmBank(accountId: string, address: string): Observable<BankStatus> {
     return this.http.post<BankStatus>(`/api/accounts/${accountId}/bank/confirm`, { address });
+  }
+
+  cancelBank(accountId: string): Observable<void> {
+    return this.http.delete<void>(`/api/accounts/${accountId}/bank/login`);
+  }
+
+  /** Rückkehr von der Bank; zu welchem Konto sie gehört, weiß der Server. */
+  returnFromBank(address: string): Observable<BankReturn> {
+    return this.http.post<BankReturn>('/api/bank/return', { address });
   }
 
   connections(): Observable<Connections> {

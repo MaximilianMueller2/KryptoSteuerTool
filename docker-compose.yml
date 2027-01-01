@@ -39,8 +39,11 @@ services:
       # Schlüsselring für verschlüsselte Börsen-API-Keys: eigenes Volume, nicht in der Datenbank.
       DataProtection__KeysPath: /keys
       Database__MigrateOnStartup: "true"
+      # Der Dienst „zurueck“ führt nach der Anmeldung bei der Bank in die App zurück.
+      Banking__ReturnCertificatePath: /certs
     volumes:
       - dpkeys:/keys
+      - returncert:/certs
     depends_on:
       postgres:
         condition: service_healthy
@@ -74,6 +77,20 @@ services:
       start_interval: 2s
     restart: unless-stopped
 
+  # Rückweg von der Bank: https://localhost/zurueck führt in die App. Startet als Letztes, damit ein belegter Port 443 nichts anderes aufhält.
+  zurueck:
+    build:
+      context: ./src/return
+    depends_on:
+      frontend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:443:443"
+    volumes:
+      - returncert:/certs:ro
+    logging: *logging
+    restart: unless-stopped
+
   # Optional: docker compose --profile tools up
   pgadmin:
     profiles: ["tools"]
@@ -96,3 +113,4 @@ services:
 volumes:
   pgdata:
   dpkeys:
+  returncert:

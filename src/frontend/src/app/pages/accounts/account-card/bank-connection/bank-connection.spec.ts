@@ -5,6 +5,7 @@ import { ConnectionStore } from '../../../../core/stores/connection-store';
 import { BankStatus } from '../../../../core/api/models';
 import { el, setup, text } from '../../../../testing';
 import { RETURN_URL } from './bank-connection';
+import { Leave } from '../../bank-steps/leave';
 
 const tr = { id: 't1', name: 'Trade Republic', type: 'Broker', platform: 'TradeRepublic', country: 'DE', subAccount: null, identifier: 'Depot 123' };
 const status = (o: Partial<BankStatus> = {}): BankStatus => ({ configured: false, waiting: false, validUntil: null, lastSyncAtUtc: null, error: null, newerCount: 0, newestOn: null, ...o });
@@ -65,8 +66,7 @@ describe('BankConnection', () => {
     start.flush({ url: 'https://auth.example/start' });
     await fixture.whenStable();
     expect(el(fixture, 'bank-login')!.getAttribute('href')).toBe('https://auth.example/start');
-    expect(text(fixture, 'bank-confirm')).toContain('Das ist richtig so');
-    expect(text(fixture, 'bank-link-first')).toContain('Link accounts');
+    expect(text(fixture, 'bank-confirm')).toContain('Fehlerseite');
 
     const address = el(fixture, 'bank-address') as HTMLInputElement;
     address.value = ` ${RETURN_URL}?code=1&state=2 `;
@@ -95,6 +95,7 @@ describe('BankConnection', () => {
     await fixture.whenStable();
     await click('bank-finish');
     http.expectOne('/api/accounts/t1/bank/confirm').flush({ detail: 'Diese Adresse wurde schon verwendet.' }, { status: 400, statusText: 'Bad Request' });
+    answer(http, status({ configured: true, waiting: true, validUntil: inDays(5) }));
     await fixture.whenStable();
     expect(el(fixture, 'bank-login')).toBeNull();
     await click('bank-restart');
@@ -206,5 +207,40 @@ describe('BankConnection', () => {
     http.expectOne('/api/accounts/t1/bank/moves').flush([{ day: '2026-12-24', amount: -12.3, currency: 'EUR', name: 'Laden', purpose: 'Einkauf', kind: null }]);
     await fixture.whenStable();
     expect(text(fixture, 'bank-moves')).toMatch(/24\.12\..*Laden.*Einkauf.*-12,30.€/);
+  });
+
+  it('geht nach einem Klick direkt zur Bank, wenn der Browser von selbst zurückfindet', async () => {
+    const { http, fixture, click } = await page(false);
+    await click('connection-badge');
+    const to = vi.spyOn(TestBed.inject(Leave), 'to').mockImplementation(() => undefined);
+    answer(http, status({ keyKnown: true, ownReturn: true }));
+    await fixture.whenStable();
+    expect(text(fixture, 'bank-steps')).toContain('Link accounts');
+    expect(text(fixture, 'bank-steps')).toContain('Trade Republic');
+    expect(text(fixture, 'bank-warns')).toContain('dein eigener Rechner');
+    expect(el(fixture, 'bank-address')).toBeNull();
+    await click('bank-start');
+    http.expectOne('/api/accounts/t1/bank/start').flush({ url: 'https://auth.example/start', banks: [], returns: true });
+    await fixture.whenStable();
+    expect(to).toHaveBeenCalledWith('https://auth.example/start');
+    expect(el(fixture, 'bank-confirm')).toBeNull();
+  });
+
+  it('sagt nach einer Anmeldung ohne Freigabe genau, was fehlt, statt nach einer Adresse zu fragen', async () => {
+    const { http, fixture, click } = await page(false);
+    await click('connection-badge');
+    answer(http, status({ keyKnown: true, unlinked: true, bank: 'Trade Republic' }));
+    await fixture.whenStable();
+    expect(text(fixture, 'bank-unlinked')).toContain('Es fehlt nur noch die Freigabe');
+    expect(el(fixture, 'bank-link')!.getAttribute('href')).toBe('https://enablebanking.com/cp/applications');
+    expect(el(fixture, 'bank-address')).toBeNull();
+  });
+
+  it('bricht nur die neue Anmeldung ab und lässt die bestehende Verbindung in Ruhe', async () => {
+    const { http, fixture, click } = await page(true);
+    answer(http, status({ configured: true, waiting: true, validUntil: inDays(5) }));
+    await fixture.whenStable();
+    await click('bank-cancel');
+    expect(http.expectOne('/api/accounts/t1/bank/login').request.method).toBe('DELETE');
   });
 });

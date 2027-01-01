@@ -69,6 +69,8 @@ public static class ExchangeServiceCollectionExtensions
             client.Timeout = TimeSpan.FromSeconds(60);
         });
         services.AddSingleton<IBankClientFactory, BankClientFactory>();
+        // Setzt docker-compose.yml: Dort führt der Dienst „zurueck“ von https://localhost in die App.
+        services.AddSingleton(new BankReturnPage(!string.IsNullOrEmpty(configuration["Banking:ReturnCertificatePath"])));
         services.AddConnector<BankSyncService>();
 
         services.AddConnector<ScalableSyncService>();

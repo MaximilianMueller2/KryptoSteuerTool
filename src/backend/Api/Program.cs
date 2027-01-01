@@ -55,6 +55,17 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
     }
 }
 
+// Rückweg von der Bank (docker-compose.yml). Klappt es nicht, startet die App trotzdem: Die Adresse lässt sich dann einfügen.
+if (app.Configuration["Banking:ReturnCertificatePath"] is { Length: > 0 } certificates)
+    try
+    {
+        KryptoSteuer.Api.Security.ReturnCertificate.Ensure(certificates, TimeProvider.System.GetUtcNow());
+    }
+    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.Cryptography.CryptographicException)
+    {
+        app.Logger.LogWarning(ex, "Das Zertifikat für den Rückweg von der Bank ließ sich nicht anlegen.");
+    }
+
 // Die OpenAPI-Spezifikation (/openapi/v1.json) ist die Quelle für den generierten Angular-Client.
 app.MapOpenApi();
 
