@@ -51,7 +51,8 @@ describe('Bereiche der Navigation', () => {
 
   it('findet zu einer Ansicht oder einem Abschnitt die Seite, auf der er steht', () => {
     expect(current('/finanzplan?ansicht=regelmaessig')).toBe('Ausgaben');
-    expect(current('/finanzplan?ansicht=bilanz')).toBe('Schulden und Schutz');
+    expect(current('/finanzplan?ansicht=bilanz')).toBe('Finanzplan');
+    expect(current('/finanzplan?ansicht=reihenfolge')).toBe('Sparen und Ziele');
     expect(current('/finanzplan?ansicht=gibtesnicht')).toBe('Finanzplan');
     expect(current('/cockpit#geldfluss')).toBe('Verlauf');
     expect(current('/cockpit#bereich-Crypto')).toBe('Bestand');
@@ -63,6 +64,6 @@ describe('Bereiche der Navigation', () => {
   it('führt am Ende jeder eigenen Seite zur nächsten, von den Konten bis zur Steuererklärung', () => {
     const way: string[] = [];
     for (let t: NavTab | null = NAV_AREAS[0].tabs[0]; t; t = nextTab(t)) way.push(titleOf(t));
-    expect(way).toEqual(['Konten', 'Vermögen', 'Bestand', 'Verlauf', 'Streuung', 'Finanzplan', 'Ausgaben', 'Sparen', 'Ziele und Pläne', 'Schulden und Schutz', 'Rückblick', 'KI fragen', 'Steuer-Übersicht', 'Krypto prüfen', 'Aktien und Fonds', 'Steuererklärung']);
+    expect(way).toEqual(['Konten', 'Vermögen', 'Bestand', 'Verlauf', 'Streuung', 'Finanzplan', 'Ausgaben', 'Sparen und Ziele', 'Rückblick', 'Steuer-Übersicht', 'Krypto prüfen', 'Aktien und Fonds', 'Steuererklärung']);
   });
 });

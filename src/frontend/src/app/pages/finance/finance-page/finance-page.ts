@@ -16,12 +16,12 @@ import { PageSection } from '../../../core/navigation/page-section/page-section'
 import { nextLink, subPage } from '../../../core/navigation/sub-page';
 import { ConnectionStore } from '../../../core/stores/connection-store';
 import { OverviewStore } from '../../../core/stores/overview-store';
-import { BalanceSheet } from '../balance/balance-sheet';
 import { BankStep } from '../bank-step/bank-step';
 import { Budget } from '../budget/budget';
 import { Assignment } from '../category-list/category-list';
 import { CheckIn, ReviewDone } from '../check-in/check-in';
 import { Checkup } from '../checkup/checkup';
+import { Debts } from '../debts/debts';
 import { Goals } from '../goals/goals';
 import { Hints } from '../hints/hints';
 import { Acceptance, Ideas } from '../ideas/ideas';
@@ -35,20 +35,21 @@ import { Review } from '../review/review';
 import { reviewable } from '../review/review-view';
 import { SavingForecastPanel } from '../saving-forecast/saving-forecast';
 import { SavingNow } from '../saving-now/saving-now';
+import { SavingRate } from '../saving-rate/saving-rate';
 import { Spending } from '../spending/spending';
 import { MoneySteps } from '../steps/money-steps';
-
 import { Unclear } from '../unclear/unclear';
 import { anyUnclear } from '../unclear/unclear-view';
 
 /** Abschnitt einer Unterseite. */
-interface Section { id: string; label: string; question?: string }
+interface Section { id: string; label: string }
 
 /** Finanzplan: was frei ist und wohin das Geld geht. Grundlage sind die Bankkonten; ohne sie steht zuerst der Weg dorthin. */
 @Component({
   selector: 'ks-finance-page',
-  imports: [Alert, RouterLink, BalanceSheet, BankStep, Budget, CheckIn, Checkup, Goals, Hints, Ideas, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, PageSection, Planning, Protection, Regular, Review, SavingForecastPanel, SavingNow, Spending, Unclear, StaleNotice],
+  imports: [Alert, RouterLink, BankStep, Budget, CheckIn, Checkup, Debts, Goals, Hints, Ideas, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, PageSection, Planning, Protection, Regular, Review, SavingForecastPanel, SavingNow, SavingRate, Spending, Unclear, StaleNotice],
   templateUrl: './finance-page.html',
+  styleUrl: './finance-page.scss',
 })
 export class FinancePage {
   private readonly api = inject(FinanceApi);
@@ -85,7 +86,8 @@ export class FinancePage {
   private readonly anyIdeas = computed(() => !!this.ideas() && this.ideas()!.open.length + this.ideas()!.accepted.length + this.ideas()!.hidden.length > 0);
   private readonly page = subPage('plan');
   protected readonly tab = this.page.tab;
-  protected readonly target = this.page.target;
+  /** Die Reihenfolge steht bei den Zielen; alte Verweise finden sie dort. */
+  protected readonly target = computed(() => (this.page.target() === 'reihenfolge' ? 'ziele' : this.page.target()));
   /** Eintrag, um den es geht, und der Abschnitt, in dem er steht. */
   protected readonly entry = this.page.entry;
   protected readonly owner = computed(() => (this.entry() ? this.target() ?? this.tab().view! : null));
@@ -95,34 +97,28 @@ export class FinancePage {
   protected readonly off = remembered<string[]>('levers-off');
   protected readonly title = computed(() => titleOf(this.tab()));
   protected readonly next = computed(() => nextLink(this.tab()));
-  /** Abschnitte je Unterseite, soweit es Daten dafür gibt. Sie stehen offen untereinander, damit man sieht, was da ist. */
+  /** Abschnitte je Unterseite, soweit es Daten dafür gibt. Jede Auswertung steht nur an einer Stelle. */
   protected readonly sections = computed<Section[]>(() => {
     const [view, plan, advice] = [this.view(), this.plan(), this.advice()];
     const all: Record<string, (Section | false)[]> = {
-      ueberblick: [!!view?.bankSince && { id: OVERVIEW, label: 'Überblick' }],
+      ueberblick: [!!view?.bankSince && { id: OVERVIEW, label: 'Überblick' }, !!advice && { id: 'absichern', label: 'Bin ich abgesichert?' }],
       ausgaben: [
-        this.asked() && { id: 'ungeklaert', label: 'Was war das?', question: 'Ausgaben, die nur du kennst' },
-        !!view && { id: 'ausgaben', label: 'Wohin geht mein Geld?', question: 'Dein Jahr, jeder Monat und deine Sparrate' },
-        !!this.regular()?.any && { id: 'regelmaessig', label: 'Was läuft regelmäßig?', question: 'Abos, Verträge und feste Kosten' },
+        this.asked() && { id: 'ungeklaert', label: 'Was war das?' },
+        !!view && { id: 'ausgaben', label: 'Wohin geht mein Geld?' },
+        !!this.regular()?.any && { id: 'regelmaessig', label: 'Was läuft regelmäßig?' },
       ],
+      // Erst was ist, dann was ginge, dann wofür.
       sparrate: [
-        !!plan && { id: 'sparrate', label: 'Wie viel kann ich sparen?', question: 'Was du heute zurücklegst, was noch ginge und wie es weitergeht' },
-        (this.anyIdeas() || (!!plan && !!this.ideas())) && { id: 'sparen', label: 'Was bringt am meisten?', question: 'Vorschläge aus deinen eigenen Zahlen, jeder mit den Zahlungen dahinter' },
-      ],
-      ziele: [
-        !!plan && { id: 'ziele', label: 'Wo möchte ich hin?', question: 'Deine Ziele, und ob das Geld bis dahin reicht' },
-        !!plan?.outlook && { id: 'leisten', label: 'Kann ich mir das leisten?', question: 'Dein Guthaben in den nächsten zwölf Monaten' },
-        !!plan?.steps.length && { id: 'reihenfolge', label: 'Was kommt zuerst?', question: 'Reserve, Schulden, Ziele: was dein freies Geld im Monat schafft' },
-      ],
-      bilanz: [
-        !!advice && { id: 'bilanz', label: 'Was gehört mir wirklich?', question: 'Dein Besitz, deine Schulden und was unterm Strich bleibt' },
-        !!advice && { id: 'absichern', label: 'Versicherungen und Schulden', question: 'Was du dafür zahlst und wie Schulden schneller weg sind' },
+        !!plan && { id: 'sparrate', label: 'Was lege ich zurück?' },
+        (this.anyIdeas() || !!plan) && { id: 'sparen', label: 'Was wäre möglich?' },
+        !!plan && { id: 'ziele', label: 'Wofür spare ich?' },
+        !!plan?.outlook && { id: 'leisten', label: 'Kann ich mir das leisten?' },
+        !!view?.bankSince && { id: 'frage', label: 'Eigene Frage an eine KI' },
       ],
       monat: [
-        !!view?.bankSince && reviewable(view).length > 0 && { id: 'monat', label: 'Wie war der letzte Monat?', question: 'Was übrig blieb und was anders war als sonst' },
-        !!advice?.reviews?.length && { id: 'kontrolle', label: 'Bleibe ich dran?', question: 'Was sich im Monat, im Vierteljahr und im Jahr anzusehen lohnt' },
+        !!view?.bankSince && reviewable(view).length > 0 && { id: 'monat', label: 'Wie war der Monat?' },
+        !!advice?.reviews?.length && { id: 'kontrolle', label: 'Komme ich voran?' },
       ],
-      frage: [!!view?.bankSince && { id: 'frage', label: 'Eigene Frage an eine KI' }],
     };
     return (all[this.tab().view!] ?? []).filter((s): s is Section => !!s);
   });

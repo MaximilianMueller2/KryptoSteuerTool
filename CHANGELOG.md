@@ -7,6 +7,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Finanzplan aufgeräumt:** vier Seiten statt sieben, in klarer Reihenfolge: Dein Stand, Ausgaben, Sparen und Ziele, Rückblick. Jede Auswertung steht nur noch an einer Stelle, und es gibt deutlich weniger zu lesen. Alte Lesezeichen führen weiter ans Ziel.
+- **Berichtigt: was du fest zurücklegst.** Kamen zur festen Überweisung ab und zu kleinere Beträge dazu, zeigte die App einen zu hohen festen Betrag. Jetzt trennt sie beides und rechnet offen vor: fest überwiesen, einzeln dazu, dort wieder ausgegeben, was wirklich bleibt. Jede einzelne Überweisung lässt sich aufklappen.
+- **Neuer Rückblick:** Ein Satz sagt, wie der Monat war und woran es lag. Darunter stehen Einnahmen, Ausgaben und Übriges neben dem Üblichen, der Verlauf der letzten Monate, was anders war und die größten Ausgaben.
 - **Ruhigeres Aussehen:** Listen, Karten und Anzeigen sehen jetzt überall gleich und schlichter aus. Zeilen werden gerade bis zum Rand hervorgehoben, Zierzeichen, Pulsieren und Aufblinken sind weg. Eine Veränderung von 0 ist nicht mehr grün.
 - **Klarer Fahrplan:** „Dein Fahrplan“ zeigt zuerst den einen nächsten Schritt mit einem Knopf, darunter jede Frage mit einem Wort zum Stand. Legst du mehr zurück, als im Schnitt übrig bleibt, steht jetzt dabei, woher der Rest kommt.
 - **Ausgaben ordnen sich selbst:** Die App findet jetzt fast alles allein heraus, auch ohne KI: am Namen, am Zweck, am Betrag und daran, wie oft du dort bezahlst. Sie erkennt Sportvereine, Verkehrsbetriebe, Versorger, abgeschnittene Namen und nimmt bei PayPal ohne Laden einen Einkauf an. Was sie nur annimmt, heißt „vermutet“ und lässt sich ändern. Fragen stellt sie nur noch zu großen Beträgen, die nichts verraten.

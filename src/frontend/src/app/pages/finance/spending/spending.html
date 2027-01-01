@@ -26,9 +26,9 @@
   </div>
   <dl data-testid="spending-figures">
     <div><dt i18n="@@spending.spent">Ausgegeben</dt><dd>{{ figures().spent }}</dd></div>
-    @if (figures().average; as a) { <div class="small-figure"><dt i18n="@@spending.average">Im Schnitt je vollem Monat</dt><dd>{{ a }}</dd></div> }
     @if (figures().usual; as u) { <div class="small-figure"><dt i18n="@@spending.usual">Üblich</dt><dd>{{ u }}</dd></div> }
-    @if (figures().saved; as v) { <div><dt i18n="@@spending.saved">Zur Seite gelegt</dt><dd data-testid="saved-figure">{{ v }}</dd></div> }
+    @if (figures().average; as a) { <div class="small-figure"><dt i18n="@@spending.average">Im Schnitt je vollem Monat</dt><dd>{{ a }}</dd></div> }
+    @if (left(); as l) { <div class="small-figure" data-testid="month-left"><dt>{{ l.label }}</dt><dd>{{ l.value }} <span class="muted small">{{ l.rate }}</span></dd></div> }
   </dl>
   @if (known(); as k) { <p class="small muted" data-testid="spending-known">{{ k }}</p> }
   @if (unclear(); as u) {
@@ -37,21 +37,9 @@
       <a matButton="tonal" routerLink="/finanzplan" [queryParams]="{ ansicht: 'ungeklaert' }" data-testid="unclear-open" i18n="@@spending.toUnclear">Zuordnen</a>
     </div>
   }
-  <div class="columns">
-    @if (view().saving; as s) { <ks-saving-rate [view]="s" [keys]="keys()" [saved]="saved()" [busy]="busy()" (agreed)="agreed.emit($event)" data-testid="saving" /> }
-    <div>
-      @if (shares(); as s) { <ks-shares [view]="s" [chosen]="chosen().length" data-testid="shares" /> }
-      @if (notes().length) {
-        <h3 i18n="@@spending.notes">Was dir auf dem Weg hilft</h3>
-        <ul class="notes" data-testid="saving-notes">@for (n of notes(); track n.id) { <li [attr.data-testid]="'note-' + n.id"><mat-icon aria-hidden="true">{{ n.icon }}</mat-icon><span>{{ n.text }}</span></li> }</ul>
-      }
-    </div>
-  </div>
-</section>
-
-<section class="panel" data-testid="categories">
+  <div data-testid="categories">
   @if (summary().rows.length) {
-    <h2>Wofür: {{ figures().title }}</h2>
+    <div class="title list"><h3 i18n="@@spending.for">Wofür</h3>@if (shares(); as s) { <span class="small muted" data-testid="shares-of">Anteil {{ s.ofIncome ? 'am Einkommen' : 'an den Ausgaben' }}{{ s.months < chosen().length ? ', aus ' + (s.months === 1 ? '1 vollen Monat' : s.months + ' vollen Monaten') : '' }}</span> }</div>
     @if (summary().unknown > 0) {
       <p class="small muted" data-testid="unknown-hint">{{ summary().unknown === 1 ? '1 Zahlung ist' : summary().unknown + ' Zahlungen sind' }} noch nicht zugeordnet. <a routerLink="/finanzplan" [queryParams]="{ ansicht: 'ungeklaert' }" i18n="@@spending.toUnclear">Zuordnen</a></p>
     }
@@ -69,6 +57,7 @@
       <ks-category-list [rows]="summary().others" [busy]="busy()" (assigned)="assigned.emit($event)" />
     </details>
   }
+  </div>
   <details class="more" data-testid="spending-how"><summary i18n="@@spending.how">So gerechnet</summary>
     <div class="muted small">
       <p i18n="@@spending.how1">Die Kategorie kommt aus dem Branchencode, den Händler bei Kartenzahlungen mitschicken, sonst aus dem Namen: Rund 2.500 Marken kennt die App selbst, ohne im Internet nachzusehen. Deine eigene Zuordnung geht immer vor. Erstattungen sind abgezogen.</p>

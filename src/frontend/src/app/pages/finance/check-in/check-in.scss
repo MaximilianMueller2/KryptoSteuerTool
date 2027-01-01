@@ -1,5 +1,4 @@
 h3 { margin: 0 0 8px; font: var(--mat-sys-title-large); }
-.lead { margin: 0 0 12px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px 32px; }
 .figure { display: grid; margin: 0 0 8px; }
 .figure strong { font: var(--mat-sys-headline-medium); font-variant-numeric: tabular-nums; }
@@ -17,9 +16,10 @@ dd { flex: 1; display: flex; align-items: center; gap: 8px; margin: 0; min-width
 .sum { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .note { display: flex; gap: 8px; margin: 12px 0 0; padding: 12px; border-radius: 12px; background: var(--mat-sys-surface-container-high); }
 .note mat-icon { flex: none; }
-details:not(.more) { border-radius: 12px; background: var(--mat-sys-surface-container-high); }
-details:not(.more) + details:not(.more) { margin-top: 8px; }
-summary:not(.more > summary) { display: flex; align-items: center; gap: 8px 12px; min-height: 56px; padding: 8px 12px; cursor: pointer; list-style: none; border-radius: 12px; }
+/* Zeilen zwischen Strichen, wie jede andere Liste im Finanzplan. */
+details:not(.more) + details:not(.more) { border-top: 1px solid var(--mat-sys-outline-variant); }
+summary:not(.more > summary) { display: flex; align-items: center; gap: 8px 12px; min-height: 56px; padding: 8px 0; cursor: pointer; list-style: none; }
+summary:not(.more > summary):hover { background: var(--ks-hover); box-shadow: var(--ks-row); }
 summary:not(.more > summary)::-webkit-details-marker { display: none; }
 .grow { flex: 1; display: grid; min-width: 0; overflow-wrap: anywhere; }
 summary strong { font: var(--mat-sys-title-medium); }
@@ -27,7 +27,7 @@ summary strong { font: var(--mat-sys-title-medium); }
 .state.due { color: var(--mat-sys-on-surface); font-weight: 500; }
 .arrow { flex: none; transition: transform 0.15s; }
 details[open] .arrow { transform: rotate(180deg); }
-ul { list-style: none; margin: 0; padding: 0 12px; }
+ul { list-style: none; margin: 0; padding: 0; }
 li { border-top: 1px solid var(--mat-sys-outline-variant); }
 li a { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; color: inherit; text-decoration: none; }
 li a:hover .name { text-decoration: underline; }
@@ -35,7 +35,7 @@ li mat-icon { flex: none; }
 .name { font: var(--mat-sys-title-small); }
 .word { white-space: nowrap; }
 .word:not(.ok, .warn) { color: var(--mat-sys-on-surface-variant); }
-.done { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; padding: 4px 12px 12px; }
+.done { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0; padding: 4px 0 12px; }
 @media (max-width: 600px) {
   summary:not(.more > summary) { flex-wrap: wrap; }
   summary .grow { flex-basis: calc(100% - 48px); }

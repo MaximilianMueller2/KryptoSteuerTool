@@ -1,7 +1,15 @@
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 0 16px; align-items: start; }
-h3 { margin: 20px 0 12px; font: var(--mat-sys-title-medium); }
-.figure { margin: 0; }
+h3 { margin: 0 0 4px; font: var(--mat-sys-title-large); }
+.figure { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0; }
 .figure strong { font: var(--mat-sys-display-small); font-variant-numeric: tabular-nums; }
-.more-line { display: flex; gap: 10px; margin: 12px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--mat-sys-surface-container-high); }
-.more-line mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
-.more-line strong { font-variant-numeric: tabular-nums; }
+.figure > span { font: var(--mat-sys-title-medium); color: var(--mat-sys-on-surface-variant); }
+.about { margin: 0; overflow-wrap: anywhere; }
+table { width: 100%; margin-top: 16px; border-collapse: collapse; }
+th, td { padding: 10px 0; border-top: 1px solid var(--mat-sys-outline-variant); font: var(--mat-sys-body-large); text-align: left; overflow-wrap: anywhere; }
+td:last-child { padding-left: 16px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Summenstrich wie auf einer Rechnung. */
+tfoot th, tfoot td { border-top: 1px solid var(--mat-sys-on-surface); font-weight: 500; }
+details table { margin-top: 4px; }
+details th, details td { padding: 6px 0; font: var(--mat-sys-body-medium); }
+details .day { width: 1%; padding-right: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.note { margin: 16px 0 0; }

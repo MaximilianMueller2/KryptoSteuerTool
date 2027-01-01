@@ -127,6 +127,35 @@ public class StandingSavingTests
     }
 
     [Fact]
+    public void Einzelnes_obendrauf_macht_den_Dauerauftrag_nicht_groesser()
+    {
+        // Jeden Monat 800 €, dazu mal 30 €, mal 70 €: Die Summen lägen in der Mitte bei 845 €, fest sind trotzdem 800 €.
+        decimal[] extra = [45m, 30m, 70m, 0m, 45m, 60m];
+        var standing = Only([.. extra.Select((_, i) => ToDepot(800m, new(2026, 6 + i, 2))), .. extra.Select((e, i) => (e, i)).Where(x => x.e > 0m).Select(x => ToDepot(x.e, new(2026, 6 + x.i, 17)))])!;
+        (standing.PerMonth, standing.Each, standing.Pattern, standing.Rhythm, standing.Since).Should().Be((800m, 800m, SavingPattern.Fixed, Rhythm.Monthly, new DateOnly(2026, 6, 1)));
+        (Math.Round(standing.Extra, 2), Math.Round(standing.Kept, 2), standing.Goal).Should().Be((41.67m, 841.67m, 800m));
+        standing.Transfers.Take(3).Select(t => (t.Day, t.Amount, t.Regular)).Should().Equal((new(2026, 11, 17), 60m, false), (new(2026, 11, 2), 800m, true), (new(2026, 10, 17), 45m, false));
+    }
+
+    [Fact]
+    public void Zwei_Dauerauftraege_zaehlen_zusammen_und_was_zurueckgeht_nimmt_zuerst_das_Einzelne_weg()
+    {
+        var both = Only([.. Enumerable.Range(6, 6).SelectMany(m => new[] { ToDepot(300m, new(2026, m, 2)), ToDepot(50m, new(2026, m, 15)) })])!;
+        (both.PerMonth, both.Extra, both.Pattern).Should().Be((350m, 0m, SavingPattern.Fixed));
+        // Alle drei Monate fest, dazwischen kleine Beträge.
+        var quarterly = Only(ToDepot(600m, new(2026, 5, 4)), ToDepot(40m, new(2026, 6, 20)), ToDepot(600m, new(2026, 8, 4)), ToDepot(25m, new(2026, 9, 9)), ToDepot(600m, new(2026, 11, 4)))!;
+        (quarterly.Rhythm, quarterly.Each, quarterly.PerMonth).Should().Be((Rhythm.Quarterly, 600m, 200m));
+
+        var payments = Household(ago => 2_500m);
+        payments.AddRange([.. Enumerable.Range(6, 6).SelectMany(m => new[] { ToDepot(500m, new(2026, m, 3)), ToDepot(40m + m, new(2026, m, 20)) })]);
+        payments.Add(new("karte", Depot, new(2026, 7, 9), -60m) { Merchant = "IKEA", Card = true });
+        var standing = StandingSavings.Of(View(payments), Input(Booked(TransactionType.Buy, new(2026, 11, 29), 300m, 1m))).Single();
+        (standing.PerMonth, standing.Goal).Should().Be((500m, 500m));
+        standing.Returned.Should().BeApproximately(10m, 0.3m);
+        standing.Kept.Should().BeApproximately(standing.PerMonth + standing.Extra - standing.Returned, 0.01m);
+    }
+
+    [Fact]
     public void Wer_einen_Anteil_seines_schwankenden_Einkommens_spart_bekommt_den_Anteil_genannt()
     {
         decimal Pay(int ago) => 1_500m + 400m * (ago * 3 % 7);

@@ -10,33 +10,29 @@ const saving = (...s: StandingSaving[]) => ({ standing: s }) as unknown as Savin
 const accounts = [{ id: 'depot', name: 'Mein Depot' }] as AccountStats[];
 
 describe('Was heute zurückgelegt wird', () => {
-  it('zerlegt das ganze Einkommen und nennt, was noch ginge', () => {
-    const v = savingNowOf(plan(), saving(standing()), accounts)!;
-    expect(v.parts.map((p) => [p.id, p.value])).toEqual([['fixed', 1000], ['everyday', 500], ['seldom', 300], ['kept', 450], ['more', 250]]);
-    expect(v.parts.reduce((s, p) => s + p.value, 0)).toBe(2500);
-    expect(v.parts[2].note).toBe('etwa 2 Reisen und 1 Zahlung ab 200 € in 10 Monaten, gleichmäßig verteilt');
-    expect([v.fixed, v.more, v.over, v.to]).toEqual([500, 250, 0, '„Mein Depot“']);
+  it('rechnet vom festen Betrag zu dem, was bleibt, und verschmilzt nichts davon', () => {
+    const v = savingNowOf(plan(), saving(standing({ perMonth: 800, extra: 40, returned: 90, kept: 750 })), accounts)!;
+    expect([v.fixed, v.unit, v.about, v.kept]).toEqual([800, 'fest im Monat', 'auf „Mein Depot“', 750]);
+    expect(v.lines.map((l) => [l.label, l.value])).toEqual([['Fest überwiesen', 800], ['Einzeln dazu, im Schnitt', 40], ['Dort wieder ausgegeben oder zurückgeholt', -90]]);
+    // Kommt nichts dazu und geht nichts weg, braucht es keine Rechnung.
+    expect(savingNowOf(plan(), saving(standing({ extra: 0, returned: 0, kept: 500 })), accounts)!.lines).toEqual([]);
+    const two = savingNowOf(plan(), saving(standing(), standing({ accountId: null, name: 'Broker Muster', perMonth: 100, kept: 100 })), accounts)!;
+    expect([two.fixed, two.about, two.lines.slice(0, 2).map((l) => l.label)]).toEqual([600, 'auf 2 eigene Konten', ['Auf „Mein Depot“', 'Auf „Broker Muster“']]);
   });
 
-  it('sagt, wenn mehr überwiesen wird, als übrig bleibt, und kommt ohne feste Überweisung aus', () => {
-    const over = savingNowOf(plan({ free: 300 }), saving(standing()), accounts)!;
-    expect([over.more, over.over, over.parts.find((p) => p.id === 'kept')!.value]).toEqual([0, 150, 300]);
+  it('sagt, wenn mehr zurückgelegt wird, als übrig bleibt, und kommt ohne feste Überweisung aus', () => {
+    expect(savingNowOf(plan({ free: 300 }), saving(standing()), accounts)).toMatchObject({ more: 0, over: 150 });
+    expect(savingNowOf(plan(), saving(standing()), accounts)).toMatchObject({ more: 250, over: 0 });
     expect(savingNowOf(plan(), saving(), accounts)).toMatchObject({ fixed: 0, kept: 80, more: 620, places: [] });
     expect(savingNowOf(plan({ free: null }), saving(), accounts)).toBeNull();
   });
 
-  it('sagt, was dort wieder ausgegeben wurde, statt nur ein Minus zu nennen', async () => {
-    const f = await show(saving(standing({ perMonth: 800, kept: 600 })), plan({ free: 500 }));
-    expect(text(f, 'now-returned')).toContain('200 € davon hast du im Schnitt dort wieder ausgegeben oder zurückgeholt. Zurückgelegt sind also 600 €');
-    expect(text(f, 'now-over')).toContain('Auch ohne das wieder Ausgegebene sind das 100 € mehr');
-  });
-
   it('nennt die Gewohnheit, wie sie ist: wöchentlich, vierteljährlich, als Anteil oder schwankend', () => {
-    const how = (extra: Partial<StandingSaving>) => savingNowOf(plan(), saving(standing(extra)), accounts)!.how;
-    expect(how({ rhythm: 'Weekly', each: 50 })).toBe('im Monat: Jede Woche gehen 50 €');
-    expect(how({ rhythm: 'Quarterly', each: 600 })).toBe('im Monat: Alle drei Monate gehen 600 €');
-    expect(how({ pattern: 'Share', each: 0.1 })).toContain('immer etwa 10 % von dem, was hereinkommt');
-    expect(how({ pattern: 'Varying', each: 190 })).toContain('mal mehr, mal weniger');
+    const say = (extra: Partial<StandingSaving>) => { const v = savingNowOf(plan(), saving(standing(extra)), accounts)!; return `${v.unit}, ${v.about}`; };
+    expect(say({ rhythm: 'Weekly', each: 50 })).toBe('fest im Monat, jede Woche 50 € auf „Mein Depot“');
+    expect(say({ rhythm: 'Quarterly', each: 600 })).toBe('fest im Monat, alle drei Monate 600 € auf „Mein Depot“');
+    expect(say({ pattern: 'Share', each: 0.1 })).toBe('im Schnitt im Monat, etwa 10 % von jedem Einkommen, auf „Mein Depot“');
+    expect(say({ pattern: 'Varying', each: 190 })).toBe('im Schnitt im Monat, mal mehr, mal weniger, auf „Mein Depot“');
   });
 
   async function show(s: SavingView, p = plan()) {
@@ -46,14 +42,23 @@ describe('Was heute zurückgelegt wird', () => {
     return fixture;
   }
 
-  it('zeigt, was aus dem Geld wurde, und nie, was es einmal wert sein könnte', async () => {
-    const f = await show(saving(standing()));
-    expect(text(f, 'now-fixed')).toContain('500 € gehen jeden Monat auf „Mein Depot“, seit August 2026. Das sind 20 % deines Einkommens.');
-    expect(text(f, 'now-more')).toContain('250 € im Monat wären');
+  it('belegt den Betrag mit den Überweisungen und nennt nie, was er einmal wert sein könnte', async () => {
+    const transfers = [{ day: '2026-11-17', amount: 45, regular: false }, { day: '2026-11-02', amount: 500, regular: true }];
+    const f = await show(saving(standing({ extra: 20, returned: 70, transfers })));
+    expect(text(f, 'now-fixed')).toBe('500 € fest im Monat');
+    expect(text(f, 'now-about')).toBe('auf „Mein Depot“, seit August 2026');
+    expect([text(f, 'line-extra'), text(f, 'line-returned'), text(f, 'now-kept')]).toEqual([expect.stringContaining('+20 €'), expect.stringContaining('−70 €'), expect.stringContaining('450 €')]);
+    expect(text(f, 'transfers-0')).toMatch(/17\.11\.2026\s*einzeln\s*45,00 €\s*02\.11\.2026\s*fest\s*500,00 €/);
+    expect(text(f, 'now-more')).toContain('250 € im Monat bleiben darüber hinaus');
     expect(text(f, 'place-0')).toContain('Was auf „Mein Depot“ aus dem Geld wurde');
     expect([text(f, 'part-invested'), text(f, 'part-spent'), text(f, 'part-left')]).toEqual([expect.stringContaining('1.600 €'), expect.stringContaining('200 €'), expect.stringContaining('200 €')]);
-    expect(text(f, 'place-0')).toContain('bis 30.11.2026');
+    expect(text(f, 'place-0')).toContain('bis zum 30.11.2026');
     expect((f.nativeElement as HTMLElement).textContent).not.toMatch(/Rendite|in zehn Jahren|lohnt/);
+  });
+
+  it('sagt, woher das Geld kommt, wenn weniger übrig bleibt', async () => {
+    const over = await show(saving(standing()), plan({ free: 300 }));
+    expect(text(over, 'now-over')).toContain('bleiben 300 € im Monat übrig. Die fehlenden 150 €');
   });
 
   it('nennt den fehlenden Schritt, wenn die Buchungen zu alt sind oder das Konto unbekannt ist', async () => {

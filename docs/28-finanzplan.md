@@ -2,7 +2,26 @@
 
 Bereich „Finanzplan“ (`/finanzplan`). Konzept und Etappen: `docs/27-finanzplan-konzept.md`. Reine Anzeige: Nichts davon geht in Steuer, Haltefristen oder Report ein. An eine KI gehen gerundete Summen nur, wenn du dem ausdrücklich zustimmst ([Abschnitt 9](#9-eigene-frage-an-eine-ki)).
 
-**Aufbau seit #147:** sieben Unterseiten unter `/finanzplan` (`?ansicht=`): Dein Stand, Ausgaben, Sparen, Ziele und Pläne, Schulden und Schutz, Rückblick, KI fragen. Ihre Abschnitte stehen immer offen (`ks-page-section`). Festgelegt in `core/navigation/areas.ts`, Gründe in `docs/34-bedienkonzept.md`. Fehlt etwas noch, sagt die Unterseite, warum.
+**Aufbau seit #177:** vier Unterseiten unter `/finanzplan` (`?ansicht=`), in der Reihenfolge, in der man fragt. Ausdrücklicher Wunsch: Vorher waren es sieben, und dieselbe Aufteilung der Ausgaben stand an drei Stellen.
+
+| Unterseite | Frage | Abschnitte |
+|---|---|---|
+| Dein Stand | Wo stehe ich? | Hinweise, Fahrplan, Dein Monat, Reserve, Bin ich abgesichert? |
+| Ausgaben | Wohin geht mein Geld? | Was war das?, Jahr und Monat, Was läuft regelmäßig? |
+| Sparen und Ziele | Was lege ich zurück, was ginge noch, wofür? | Was lege ich zurück?, Was wäre möglich?, Wofür spare ich? (Ziele, Reihenfolge, Schulden), Kann ich mir das leisten?, Eigene Frage an eine KI |
+| Rückblick | Wie war der Monat, komme ich voran? | Wie war der Monat?, Komme ich voran? |
+
+**Jede Auswertung steht nur an einer Stelle:**
+
+| Auswertung | Steht nur hier |
+|---|---|
+| Aufteilung des Einkommens | „Dein Monat“ unter „Dein Stand“ |
+| Kategorien eines Monats mit Anteil | „Ausgaben“ |
+| Sparrate mit Tacho, Ziel, Zurückgelegtes | „Sparen und Ziele“ |
+| Vergleich mit dem Üblichen | „Rückblick“ |
+| Besitz und Schulden nach Art | „Vermögen“, nicht mehr im Finanzplan |
+
+Alte Adressen (`sparen`, `ziele`, `reihenfolge`, `absichern`, `frage`, `bilanz` …) führen weiter an die richtige Stelle. Festgelegt in `core/navigation/areas.ts`, Gründe in `docs/34-bedienkonzept.md`. Fehlt etwas noch, sagt die Unterseite, warum.
 
 ## Für jeden Haushalt aus seinen eigenen Daten (#174)
 
@@ -19,7 +38,7 @@ Ausdrücklicher Wunsch: Die App darf auf niemanden zugeschnitten sein. Was sie �
 
 **Maßstab** (`Yardstick`): Die Euro-Grenzen in diesem Kapitel gelten bei 2.500 € Einkommen im Monat und wachsen oder schrumpfen mit dem eigenen, höchstens auf ein Fünftel und das Sechsfache. „Groß“ ist also eine Zahlung ab etwa 8 % des Einkommens. Wo etwas nachweislich falsch oder vermeidbar ist, etwa eine doppelte Zahlung oder Bankgebühren, sinkt die Grenze bei kleinem Einkommen, steigt aber nie. Ohne bekanntes Einkommen gilt der Bezugswert.
 
-**Geprüft an 1.000 erfundenen Haushalten** (`PopulationTests`, läuft bei jedem Testlauf mit): zehn Arten von Einkommen mal elf Gewohnheiten beim Sparen, verschiedene Höhen, Verträge und Banken. Die Wahrheit ist beim Erfinden bekannt.
+**Geprüft an 1.000 erfundenen Haushalten** (`PopulationTests`, läuft bei jedem Testlauf mit): zehn Arten von Einkommen mal zwölf Gewohnheiten beim Sparen, verschiedene Höhen, Verträge und Banken. Die Wahrheit ist beim Erfinden bekannt.
 
 | | vorher | jetzt |
 |---|---|---|
@@ -160,9 +179,10 @@ Fristen und Wörter sind gesetzt, nicht gemessen.
 Unterseite „Ausgaben“, von oben nach unten:
 
 1. **Das Jahr** als Säulen: zusammen ausgegeben, Schnitt je vollem Monat, teuerster Monat. Der laufende Monat steht mit dem da, was schon ausgegeben ist, und gestreift mit dem, was bis Monatsende voraussichtlich dazukommt. Eine gestrichelte Linie zeigt, bis wohin die Sparrate hält. Dieselben Zahlen stehen als Tabelle darunter.
-2. **Der gewählte Monat**, zuerst der laufende: Tacho, Anteile am Einkommen, Einordnung. Eine eigene Wahl bleibt bei neuen Daten stehen.
-3. **„Wie viel kann ich sparen?“:** Verweis auf die Vorausschau unter „Sparen“ (Abschnitt 7).
-4. **Wofür:** die Kategorien mit Prozent, wie bisher mit Läden und Korrektur.
+2. **Der gewählte Monat**, zuerst der laufende: ausgegeben und was übrig bleibt. Eine eigene Wahl bleibt bei neuen Daten stehen.
+3. **Wofür:** die Kategorien mit Prozent, Läden und Korrektur.
+
+Der Tacho steht seit #177 unter „Sparen und Ziele“, immer für den laufenden Monat.
 
 **Sparrate** (`SavingRate`, reine Funktion; `pages/finance/saving-rate`): Ziel ist, was der Nutzer angibt, als Prozentsatz oder fester Betrag. Gibt er nichts an, ist es seine eigene Gewohnheit aus Abschnitt 7 nach Abzug dessen, was er davon wieder ausgibt; das steht dabei und folgt jeder Änderung. Für Monate vor der ersten Überweisung gibt es dann kein Ziel. Ein bloßer Durchschnitt wird nie zum Ziel. „Kein Ziel“ schaltet es ab (`SavingOff`); dann zeigt die App nur, was üblich übrig blieb, und keine Bewertung.
 
@@ -174,16 +194,16 @@ Unterseite „Ausgaben“, von oben nach unten:
 - **Gehalt am Monatswechsel:** Kommt es einmal am 31. und einmal am 1., hätte ein Monat zwei Gehälter und der nächste keins. Dann rückt eins hinüber (`Evened`).
 - **Mehrere Monate:** Es zählen nur volle Monate mit Bankumsätzen.
 
-**Anteile** (`sharesOf`, `pages/finance/shares`): Wohnen, Lebensmittel und Essen gehen, Auto und Reisen, Einkaufen und Freizeit, Übriges, nicht Zugeordnetes, zur Seite Gelegtes und was auf dem Konto blieb, bezogen auf das Einkommen. Ohne bekanntes Einkommen beziehen sie sich auf die Ausgaben, und die Überschrift sagt das. Fünf Gruppen, weil sich mehr Farben nicht unterscheiden lassen; die Kategorien stehen einzeln darunter.
+**Anteile** (`sharesOf`): je Kategorie ihr Teil vom Einkommen. Ohne bekanntes Einkommen beziehen sie sich auf die Ausgaben, und die Überschrift sagt das. Den zweiten Balken mit fünf Gruppen gibt es seit #177 nicht mehr, er wiederholte nur die Liste darunter und „Dein Monat“.
 
-**„Was dir auf dem Weg hilft“** (`notesOf`) nennt höchstens, was aus eigenen Zahlen folgt:
+**Was unter dem Tacho steht**, folgt aus eigenen Zahlen und fehlt sonst:
 
-| Hinweis | Wann |
+| Satz | Wann |
 |---|---|
-| Das Ziel ließe sich anheben | in den letzten drei vollen Monaten war es gehalten, und es blieben immer mindestens 3 Prozentpunkte mehr übrig |
-| Mehr Einkommen, mehr Ausgaben | Vergleich der letzten sechs vollen Monate mit den sechs davor: Wie viel vom Mehr blieb? |
-| Erst sparen, dann ausgeben | zwischen Gehalt und erstem Sparen vergehen üblicherweise mehrere Tage |
-| Gebundenes Einkommen | Anteil der Verträge und festen Kosten |
+| Ein höheres Ziel (`raiseOf`) | in den letzten drei vollen Monaten war es gehalten, und es blieben immer mindestens 3 Prozentpunkte mehr übrig |
+| Mehr Einkommen, mehr Ausgaben (`driftOf`) | Vergleich der letzten sechs vollen Monate mit den sechs davor: Wie viel vom Mehr blieb? |
+
+Ob das Sparen gleich nach dem Gehalt geschieht, sagt der Fahrplan; wie viel gebunden ist, zeigt „Dein Monat“.
 
 Bewusst weggelassen: Durchschnitte fremder Haushalte und Faustregeln wie 50/30/20 (sagen nichts über den eigenen Fall), ein Hebel „viele kleine Beträge“ (träfe auch den Wocheneinkauf) und „In wie vielen Jahren bin ich finanziell unabhängig?“ (bräuchte eine angenommene Rendite).
 
@@ -243,6 +263,8 @@ Unterseite „Dein Stand“, nur mit Bankumsätzen. `Budgets.Build` rechnet aus 
 | Seltenes und Großes | Schnitt minus Mitte derselben Monate |
 | **Frei** | Einkommen minus alle drei |
 
+Angezeigt wird das als „Dein Monat“ (`partsOf`): Feste Kosten, Alltag, Urlaub und Größeres, Zurückgelegtes, Übriges. Zurückgelegt ist dieselbe Zahl wie in Abschnitt 7 (`keptOf`).
+
 - **Mindestens drei volle Monate** mit Bankumsätzen. Vorher nennt die Seite, wie viele da sind und ab wann es voraussichtlich reicht. Auch eine eigene Angabe zum Einkommen ersetzt die Monate nicht.
 - **Lohn vom eigenen Laden:** Wer bei einem Händler arbeitet, bei dem er auch einkauft, bekommt Lohn und keine Erstattung. Eine Erstattung ist nur, was als Lohn nicht erkennbar ist und zusammen nicht mehr ausmacht, als dort bezahlt wurde.
 - Die Rechnung lässt bei festem Gehalt Sonderzahlungen wie das Weihnachtsgeld weg, das freie Geld ist also eher zu niedrig als zu hoch.
@@ -281,7 +303,7 @@ Bei einem Kauf nennt sie den ersten Monat, ab dem er passt.
 
 ## 6. Was bringt am meisten?
 
-Unterseite „Sparen“, sobald es einen Vorschlag gibt, auch ohne Bank. `Ideas.Find` ist eine reine Funktion über eigene Zahlen der letzten zwölf Monate. Fremde Preise kennt die App nicht und nennt deshalb keine; sie kündigt nichts und bewegt kein Geld.
+Unterseite „Sparen und Ziele“, sobald es einen Vorschlag gibt, auch ohne Bank. `Ideas.Find` ist eine reine Funktion über eigene Zahlen der letzten zwölf Monate. Fremde Preise kennt die App nicht und nennt deshalb keine; sie kündigt nichts und bewegt kein Geld.
 
 | Vorschlag | Wann | Genannter Betrag |
 |---|---|---|
@@ -316,11 +338,22 @@ Alle Grenzen sind gesetzt, nicht gemessen. Ablaufende Haltefristen zeigt schon d
 
 ## 7. Wie viel kann ich sparen?
 
-Erster Abschnitt der Unterseite „Sparen“ (`SavingForecasts`, `forecast` in `/api/finance/plan`, `pages/finance/saving-forecast`). Er beantwortet: Was bleibt in den nächsten Monaten übrig, wenn alles so weitergeht, und was, wenn ich etwas ändere? Vorausgesagt wird nur das eigene Sparen. **Wie viel daraus angelegt würde, sagt die App nicht:** Das kann niemand vorhersagen, und auf eine Person bezogen wäre es ein Schritt zur Anlageberatung ([32](32-konformitaet.md)).
+Unterseite „Sparen und Ziele“, „Was wäre möglich?“ (`SavingForecasts`, `forecast` in `/api/finance/plan`, `pages/finance/saving-forecast`). Er beantwortet: Was bleibt in den nächsten Monaten übrig, wenn alles so weitergeht, und was, wenn ich etwas ändere? Vorausgesagt wird nur das eigene Sparen. **Wie viel daraus angelegt würde, sagt die App nicht:** Das kann niemand vorhersagen, und auf eine Person bezogen wäre es ein Schritt zur Anlageberatung ([32](32-konformitaet.md)).
 
 ### Was du heute zurücklegst (#169)
 
-Steht zuerst (`StandingSavings`, `CostMakeup`, `pages/finance/saving-now`). Drei Fragen auf einen Blick: Wie viel geht fest weg, was wurde daraus, was ginge noch?
+Steht zuerst (`StandingSavings`, `pages/finance/saving-now`), seit #177 als kleine Rechnung:
+
+| Zeile | Woher |
+|---|---|
+| Fest überwiesen | der wiederkehrende Betrag |
+| + Einzeln dazu, im Schnitt (`Extra`) | einzelne Überweisungen aufs selbe Konto, verteilt auf die Monate |
+| − Dort wieder ausgegeben oder zurückgeholt (`Returned`) | Buchungen des Zielkontos und Rücküberweisungen |
+| = Bleibt im Schnitt zurückgelegt (`Kept`) | |
+
+Aufklappen lassen sich die einzelnen Überweisungen mit Tag, Betrag und „fest“ oder „einzeln“ (`Transfers`) und der Verbleib des Geldes.
+
+**Berichtigt mit #177:** Die App nahm als festen Betrag die Mitte der Monatssummen. Wer neben der festen Überweisung ab und zu etwas Kleines dazulegte, sah deshalb einen zu hohen festen Betrag. Jetzt sucht sie denselben Betrag in den einzelnen Überweisungen (`Orders`); mehrere feste Beträge aufs selbe Konto zählen zusammen. Das selbst ermittelte Sparziel ist der kleinere Wert aus festem Betrag und Zurückgelegtem (`Goal`), damit einmalig Dazugelegtes es nicht anhebt.
 
 - **Eigene Gewohnheit** (`SavingPattern`), je Zielkonto, die erste passende zählt: derselbe Betrag jede Woche, alle zwei oder vier Wochen; derselbe Betrag jeden Monat; derselbe Betrag alle zwei, drei, sechs oder zwölf Monate; derselbe Anteil vom Einkommen (mindestens vier Monate); schwankend in mindestens zwei von drei Monaten, dann der Schnitt samt den leeren. Alles auf den Monat umgerechnet, ab 5 €. Einmaliges und Beendetes zählt nicht.
 - **Jeden Monat derselbe Betrag** heißt: mindestens drei Monate, höchstens 10 % Unterschied. Ein Monat darf abweichen. „Seit“ ist der erste Monat auf dieser Höhe (`Level.Of`). Kommt die Überweisung einmal am 31. statt am 1., rückt sie in den richtigen Monat.
@@ -343,7 +376,7 @@ Alle Grenzen sind gesetzt. Kursgewinne, Zinsen und Dividenden stehen bewusst nic
 - **Teure Monate:** Werden irgendwo Verträge für deutlich mehr fällig als sonst, sagt ein Satz, warum der Balken dort kürzer ist.
 - **Nicht enthalten:** Gehaltserhöhungen, Weihnachtsgeld, neue Verträge, steigende Preise.
 
-**Was kommt zuerst?** (`MoneySteps`, `steps`, Unterseite „Ziele und Pläne“) verteilt das freie Geld Monat für Monat und nennt je Schritt Betrag, Beginn und voraussichtliches Ende: ein Monat Polster, Kredite ab 5 % Sollzins (der teuerste zuerst), Ziele mit Termin, volle Reserve, Ziele ohne Termin. Danach steht „Frei für dich“; wofür, entscheidet der Nutzer. Das Konzept sah die volle Reserve ganz vorn. Dann käme ein Urlaub in sechs Monaten nie an die Reihe, solange die Reserve wächst. Reihenfolge und 5 % sind gesetzt.
+**Wohin mit dem freien Geld?** (`MoneySteps`, `steps`, unter „Wofür spare ich?“) verteilt das freie Geld Monat für Monat und nennt je Schritt Betrag, Beginn und voraussichtliches Ende: ein Monat Polster, Kredite ab 5 % Sollzins (der teuerste zuerst), Ziele mit Termin, volle Reserve, Ziele ohne Termin. Danach steht „Frei für dich“; wofür, entscheidet der Nutzer. Das Konzept sah die volle Reserve ganz vorn. Dann käme ein Urlaub in sechs Monaten nie an die Reihe, solange die Reserve wächst. Reihenfolge und 5 % sind gesetzt.
 
 **Entfallen mit #142:** „Was kann daraus werden?“ und „Wege im Vergleich“ (Vermögen in 5 bis 30 Jahren aus eigenen Zahlen) sowie „Wie lege ich an?“ (Risikostufe und Aufteilung). Die gemessene Geschichte steht ohne jeden Bezug zur Person unter „Geldanlage verstehen“ ([33](33-geldanlage-verstehen.md)).
 
@@ -365,7 +398,15 @@ Ausblenden gilt dauerhaft und an allen Stellen, an denen derselbe Hinweis steht;
 
 **Startseite** (`finance-tile`): freies Geld, Stand der Sparrate im laufenden Monat, letzter voller Monat, Hinweise. Ohne Bank steht dort der Weg zum Verbinden, dazu nur, was aus Buchungen folgt.
 
-**Rückblick** (`review-view.ts`, zweiter Teil des Überblicks, `?ansicht=monat`): ein voller Monat mit Einnahmen, Ausgaben und dem, was übrig blieb, verglichen mit der Mitte der Monate davor. Dazu Kategorien, die um mindestens 15 € und 20 % abwichen, mit der Zahlung, die mindestens die Hälfte davon ausmacht, neue, beendete und teurere Verträge und die größten einzelnen Ausgaben ohne Verträge. „Neu“ heißt ein Vertrag nur, wenn eine frühere Zahlung in den Umsätzen zu sehen gewesen wäre. Der Rückblick rechnet allein aus `/api/finance/spending` und speichert nichts.
+**Rückblick** (`review-view.ts`, `?ansicht=monat`), seit #177 neu aufgebaut:
+
+1. **Ein Satz** (`headlineOf`): was übrig blieb, der Abstand zum Üblichen und, nur wenn es eindeutig ist, was den Ausschlag gab. Eindeutig heißt: Eine Kategorie oder das Einkommen erklärt mindestens die Hälfte des Abstands.
+2. **Drei Zahlen** (`figuresOf`): Eingenommen, Ausgegeben, Übrig, jede mit dem Abstand zum Üblichen. Mehr auszugeben ist nie grün.
+3. **Übrig je Monat:** bis zu zwölf Säulen, Antippen wählt den Monat.
+4. **Was war anders?** Balken von der Mitte aus, rechts mehr, links weniger als üblich, dazu Verträge, die neu, beendet oder teurer sind. Aufklappen zeigt die Zahlungen.
+5. **Größte einzelne Ausgaben** ohne Verträge, mit dem Weg zu allen Ausgaben dieses Monats.
+
+Üblich ist die Mitte von bis zu zwölf vollen Monaten davor, mindestens drei. Als anders gilt eine Kategorie ab 15 € und 20 %. „Neu“ heißt ein Vertrag nur, wenn eine frühere Zahlung in den Umsätzen zu sehen gewesen wäre. Der Rückblick rechnet allein aus `/api/finance/spending` und speichert nichts.
 
 ## 9. Eigene Frage an eine KI
 
