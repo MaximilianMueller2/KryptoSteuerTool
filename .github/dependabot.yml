@@ -22,6 +22,9 @@ updates:
     schedule: { interval: weekly }
     ignore:
       - { dependency-name: "node", update-types: ["version-update:semver-major"] }
+  - package-ecosystem: docker
+    directory: /src/return
+    schedule: { interval: weekly }
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: weekly }

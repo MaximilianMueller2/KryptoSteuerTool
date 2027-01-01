@@ -163,9 +163,10 @@ Fast jede Seite lädt im Hintergrund nach, und jede Antwort ist ein neues Objekt
 | `postgres` | `postgres:17-alpine` | 5432 | `pg_isready` |
 | `api` | eigenes Image (.NET 10) | 5080 → 8080 | `curl /api/health` |
 | `frontend` | nginx mit Angular-Build | 4200 → 80 | `wget /` |
+| `zurueck` | nginx, nur Weiterleitung ([04](04-importe.md#banken-und-trade-republic-verbinden-bank)) | 443 → 443 | keiner |
 | `pgadmin` (Profil `tools`) | `dpage/pgadmin4` | 5050 → 80 | `wget /misc/ping` |
 
-Startreihenfolge: `postgres` gesund → `api` gesund → `frontend`. Geprüft wird beim Start alle zwei Sekunden, danach jede Minute (Docker ab Version 25).
+Startreihenfolge: `postgres` gesund → `api` gesund → `frontend` gesund → `zurueck`. Der Rückweg von der Bank startet bewusst als Letztes: Ist Port 443 belegt, meldet Docker einen Fehler, aber alles andere läuft schon. Geprüft wird beim Start alle zwei Sekunden, danach jede Minute (Docker ab Version 25).
 
 ## Offene Punkte aus P1
 

@@ -7,6 +7,8 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Bank verbinden ohne Technik:** Nach der Anmeldung bei deiner Bank, bei Trade Republic mit dem QR-Code, landest du von selbst wieder in der App, und sie schließt die Verbindung ab. Adressen kopieren und Schlüsseldateien suchen entfällt. Beim ersten Mal warnt der Browser vor „localhost“, das ist dein eigener Rechner.
+- **Beliebig viele Banken:** Jede Anmeldung findet ihr Konto selbst, auch wenn mehrere zugleich offen sind. Fehlt bei Enable Banking noch die Freigabe für ein Konto, sagt die App genau das und führt dich hin, statt „noch nicht verknüpft“ zu melden.
 - **Behoben:** Im Überblick unter „Alle Märkte“ ließ sich als einzige Zeile „Bitcoin“ bei den Kursen nicht anklicken. Jetzt führt auch sie weiter, zu den Indikatoren.
 - **Startet viel schneller und sparsamer:** Nach einem Neustart ist die App in rund 10 statt 25 bis 30 Sekunden fertig und braucht dafür nur etwa ein Viertel der Rechenzeit. Der Finanzplan rechnet spürbar schneller, und wenn du die App eine Weile nicht benutzt, gibt sie Arbeitsspeicher zurück. Alle Zahlen sind dieselben wie vorher.
 - **Kursprognose für Öl berücksichtigt die Lager:** Wie voll die Öllager der USA sind, machte frühere Prognosen für sechs Monate bis zwei Jahre genauer. Deshalb zählt es jetzt mit, und die Seite sagt, wie viel es gerade ausmacht.

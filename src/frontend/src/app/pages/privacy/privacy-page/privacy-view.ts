@@ -26,6 +26,7 @@ const PROVIDERS: Record<string, Provider> = {
 const SERVICES: Record<string, Provider> = {
   anthropic: { name: 'Claude (Anthropic)', sees: 'Wird nicht mehr benutzt. Entfernen kannst du den Schlüssel oben rechts unter „KI“.' },
   gemini: { name: 'Gemini (Google)', sees: 'Bekommt öffentliche Marktdaten, wenn du eine Analyse startest.' },
+  'enable-banking': { name: 'Schlüssel für Enable Banking', sees: 'Gilt für alle deine Banken, damit du ihn nur einmal hinterlegen musst.' },
   fred: { name: 'FRED (US-Notenbank)', sees: 'Sieht nur Abrufe von Wirtschaftsdaten.' },
   x: { name: 'X', sees: 'Sieht, welche Konten du verfolgst.' },
   'sec-contact': { name: 'US-Börsenaufsicht SEC', sees: 'Bekommt deine E-Mail-Adresse, weil sie das verlangt.' },

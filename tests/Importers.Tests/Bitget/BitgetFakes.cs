@@ -55,7 +55,7 @@ internal sealed class InMemoryExchangeSyncStore(InMemoryImportStore importStore)
         Task.FromResult(Of(provider).Remove(accountId));
 
     public Task<IReadOnlyList<Guid>> AccountsWithCredentialsAsync(string provider, CancellationToken cancellationToken) =>
-        Task.FromResult<IReadOnlyList<Guid>>([.. Credentials.Values.Where(c => c.Provider == provider).Select(c => c.AccountId)]);
+        Task.FromResult<IReadOnlyList<Guid>>([.. Of(provider).Values.Where(c => c.Provider == provider).Select(c => c.AccountId)]);
 
     public Task<DateTimeOffset?> LastBookingAsync(Guid accountId, CancellationToken cancellationToken) =>
         Task.FromResult(importStore.Transactions.Where(t => t.AccountId == accountId).Max(t => (DateTimeOffset?)t.TimestampUtc));

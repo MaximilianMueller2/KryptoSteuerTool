@@ -1,0 +1,39 @@
+<section class="card" aria-live="polite" data-testid="bank-return">
+  @if (result(); as r) {
+    @switch (r.outcome) {
+      @case ('Connected') {
+        <h1><mat-icon class="ok">check_circle</mat-icon> <ng-container i18n="@@bankReturn.done">{{ r.bank }} ist verbunden</ng-container></h1>
+        @if (fetching()) {
+          <p i18n="@@bankReturn.fetching">Dein Kontostand wird gerade geholt.</p>
+          <mat-progress-bar mode="indeterminate" aria-label="Kontostand wird geholt" />
+        } @else {
+          <p i18n="@@bankReturn.ready">Ab jetzt hält sich das Konto von selbst aktuell.</p>
+        }
+        <div class="actions">
+          <a matButton="filled" routerLink="/konten" [queryParams]="{ konto: r.accountId }" data-testid="return-account" i18n="@@bankReturn.toAccount">Konto ansehen</a>
+          <a matButton="outlined" routerLink="/konten" [queryParams]="{ art: 'bank' }" data-testid="return-more" i18n="@@bankReturn.more">Weitere Bank verbinden</a>
+        </div>
+      }
+      @case ('Unlinked') {
+        <h1 i18n="@@bankReturn.almost">{{ r.bank }} ist fast verbunden</h1>
+        <ks-bank-steps [bank]="r.bank" [unlinked]="true" [busy]="busy()" (login)="again(r)" />
+      }
+      @default {
+        <h1 i18n="@@bankReturn.not">{{ r.bank }} ist noch nicht verbunden</h1>
+        <p data-testid="return-reason">{{ r.message }}</p>
+        <div class="actions">
+          <button matButton="filled" type="button" [disabled]="busy()" (click)="again(r)" data-testid="return-again" i18n="@@bankReturn.again">Anmeldung neu starten</button>
+          <a matButton routerLink="/konten" [queryParams]="{ konto: r.accountId }" i18n="@@bankReturn.toAccounts">Zu deinen Konten</a>
+        </div>
+      }
+    }
+  } @else if (failed()) {
+    <h1 i18n="@@bankReturn.head">Konto verbinden</h1>
+    <p data-testid="return-failed">{{ failed() }}</p>
+    <div class="actions"><a matButton="filled" routerLink="/konten" i18n="@@bankReturn.toAccounts">Zu deinen Konten</a></div>
+  } @else {
+    <h1 i18n="@@bankReturn.working">Dein Konto wird verbunden</h1>
+    <p i18n="@@bankReturn.wait">Die Anmeldung bei der Bank ist angekommen. Das dauert nur einen Moment.</p>
+    <mat-progress-bar mode="indeterminate" aria-label="Konto wird verbunden" />
+  }
+</section>
