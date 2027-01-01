@@ -84,16 +84,17 @@ public static class BuyZones
         if (limits[0] > PriceOutlook.Quantile(sorted, 0.5) * Below) return null;
 
         var days = Enumerable.Range(0, closes.Count - Year).Where(i => !double.IsNaN(ratios[i])).ToArray();
+        var lows = YearLows(closes);
         var zones = limits.Select((limit, z) =>
         {
             var low = z + 1 < limits.Length ? limits[z + 1] : (double?)null;
-            var (count, phases, up, gain) = Of(closes, [.. days.Where(i => ratios[i] <= limit && (low is null || ratios[i] > low))], out var drop);
+            var (count, phases, up, gain) = Of(closes, [.. days.Where(i => ratios[i] <= limit && (low is null || ratios[i] > low))], lows, out var drop);
             double Price(double ratio) => PriceOutlook.Rounded(ratio * line[^1]!.Value);
             return new BuyZone(low is { } l ? Price(l) : null, Price(limit), Rarities[z], count, phases, up, gain, drop, []);
         }).ToArray();
-        var usual = Of(closes, days, out _);
-        var past = Of(closes, [.. days.Where(i => ratios[i] <= limits[0])], out _);
-        var check = Check(closes, ratios);
+        var usual = Of(closes, days, lows, out _);
+        var past = Of(closes, [.. days.Where(i => ratios[i] <= limits[0])], lows, out _);
+        var check = Check(closes, ratios, lows);
         var known = Enumerable.Range(first, closes.Count - first).First(i => !double.IsNaN(ratios[i]));
         return new(mark, PriceOutlook.Rounded(line[^1]!.Value), TrustOf(past, check), limits.Count(l => ratios[^1] <= l) - 1, zones, past, check, usual.UpShare, usual.Gain,
             [.. new[] { 2, 4 }.Select(y => Waiting(closes, ratios, limits[0], known, y)).Where(w => w.Windows > 0)], start.AddDays(known));
@@ -102,17 +103,34 @@ public static class BuyZones
     public static BuyTrust TrustOf(BuyCheck past, BuyCheck? check) =>
         past.Days == 0 || past.UpShare < 0.75 || check is { UpShare: < 0.75 } ? BuyTrust.None : past.Phases >= 3 && check is { Phases: >= 2 } ? BuyTrust.Good : BuyTrust.Thin;
 
-    private static BuyCheck Of(IReadOnlyList<double> closes, int[] days, out double drop)
+    private static BuyCheck Of(IReadOnlyList<double> closes, int[] days, double[] lows, out double drop)
     {
         drop = 0;
         if (days.Length == 0) return new(0, 0, 0, 0);
         double[] gains = [.. days.Select(i => closes[i + Year] / closes[i] - 1).Order()];
-        drop = PriceOutlook.Quantile([.. days.Select(i => Enumerable.Range(i, Year + 1).Min(d => closes[d]) / closes[i] - 1).Order()], 0.5);
+        drop = PriceOutlook.Quantile([.. days.Select(i => lows[i] / closes[i] - 1).Order()], 0.5);
         return new(days.Length, 1 + days.Zip(days.Skip(1)).Count(p => p.Second - p.First > PhaseGap), gains.Count(g => g > 0) / (double)gains.Length, PriceOutlook.Quantile(gains, 0.5));
     }
 
+    /// <summary>Tiefster Kurs im Jahr ab jedem Tag, in einem Durchgang von hinten: In der Schlange stehen nur Tage, die noch ein Tiefststand werden können.</summary>
+    private static double[] YearLows(IReadOnlyList<double> closes)
+    {
+        var lows = new double[closes.Count];
+        var queue = new int[closes.Count];
+        var (head, tail) = (0, 0);
+        for (var i = closes.Count - 1; i >= 0; i--)
+        {
+            while (tail > head && closes[queue[tail - 1]] >= closes[i]) tail--;
+            queue[tail++] = i;
+            if (queue[head] > i + Year) head++;
+            lows[i] = closes[queue[head]];
+        }
+
+        return lows;
+    }
+
     /// <summary>Oberste Grenze an jedem früheren Tag nur aus den Tagen davor, sobald zwei Jahre bekannt sind.</summary>
-    private static BuyCheck? Check(IReadOnlyList<double> closes, double[] ratios)
+    private static BuyCheck? Check(IReadOnlyList<double> closes, double[] ratios, double[] lows)
     {
         var before = new List<double>();
         var bought = new List<int>();
@@ -124,7 +142,7 @@ public static class BuyZones
             before.Insert(at < 0 ? ~at : at, ratios[i]);
         }
 
-        return bought.Count == 0 ? null : Of(closes, [.. bought], out _);
+        return bought.Count == 0 ? null : Of(closes, [.. bought], lows, out _);
     }
 
     private static BuyWaiting Waiting(IReadOnlyList<double> closes, double[] ratios, double limit, int first, int years)

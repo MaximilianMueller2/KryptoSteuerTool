@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
 using System.Text.Json;
 using KryptoSteuer.Application.Banking;
 using KryptoSteuer.Application.Bitcoin;
+using KryptoSteuer.Application.Privacy;
 using KryptoSteuer.Domain.Ledger;
 using KryptoSteuer.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -19,6 +21,43 @@ public sealed class FinanceEndpointTests : IAsyncLifetime
     public async Task InitializeAsync() => await _postgres.StartAsync();
 
     public async Task DisposeAsync() => await _postgres.DisposeAsync();
+
+    [Fact]
+    public async Task Angaben_der_Umsaetze_bleiben_nur_verschluesselt_im_Speicher_und_veralten_nie()
+    {
+        await using var app = new ApiFactory(_postgres.GetConnectionString(), migrate: true);
+        await using var scope = app.Services.CreateAsyncScope();
+        var (db, moves, bundle) = (scope.ServiceProvider.GetRequiredService<AppDbContext>(), scope.ServiceProvider.GetRequiredService<IBankMoveStore>(), scope.ServiceProvider.GetRequiredService<BankMoveBundle>());
+        var giro = new Account { Name = "Giro", Type = AccountType.Bank, Platform = "Musterbank" };
+        db.Add(giro);
+        await db.SaveChangesAsync();
+        Task Add(string key, int day, string name) => moves.AddAsync(giro.Id, [new(key, new(giro.Id, new(2026, 3, day), -10m, "EUR"), new(name, null, null, null, null))], CancellationToken.None);
+        async Task<string> Names() => string.Join(" ", (await moves.ListAsync(null, DateOnly.MinValue, int.MaxValue, CancellationToken.None)).Select(m => m.Details.Name));
+        async Task<string> Ids() => Convert.ToHexString(SHA256.HashData([.. (await db.BankMovements.OrderByDescending(m => m.BookedOn).ThenBy(m => m.Key).Select(m => m.Id).ToListAsync()).SelectMany(i => i.ToByteArray())]));
+
+        await Add("1", 2, "Blumenladen");
+        await Add("2", 3, "Kino");
+        (await Names()).Should().Be("Kino Blumenladen");
+        var kept = bundle.Of(await Ids());
+        kept.Should().NotBeNull().And.NotContain("Blumenladen");
+        // Aus dem Paket kommt dasselbe wie aus der Datenbank.
+        (await Names()).Should().Be("Kino Blumenladen");
+
+        await Add("3", 9, "Bahnhof");
+        (await Names()).Should().Be("Bahnhof Kino Blumenladen");
+        await db.BankMovements.Where(m => m.Key == "2").ExecuteDeleteAsync();
+        (await Names()).Should().Be("Bahnhof Blumenladen");
+        (await moves.ListAsync(giro.Id, DateOnly.MinValue, 1, CancellationToken.None)).Should().ContainSingle().Which.Details.Name.Should().Be("Bahnhof");
+
+        // Ein Paket, das sich nicht öffnen lässt, darf nichts verbergen.
+        bundle.Keep(await Ids(), "unlesbar");
+        (await Names()).Should().Be("Bahnhof Blumenladen");
+
+        var before = await Ids();
+        bundle.Of(before).Should().NotBe("unlesbar").And.NotBeNull();
+        await scope.ServiceProvider.GetRequiredService<IPersonalDataStore>().EraseAsync(CancellationToken.None);
+        bundle.Of(before).Should().BeNull();
+    }
 
     [Fact]
     public async Task Ausgaben_mit_Kategorien_und_eigenen_Zuordnungen()

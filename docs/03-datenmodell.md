@@ -47,6 +47,7 @@ erDiagram
 | `StoredFundReport` | Bestandsliste je iShares-Fonds (Firma, Branche, Land, Gewicht) mit Stichtag; nur der letzte Stand, nur Anzeige |
 | `EquityDocument` | Zwischenspeicher des Aktien-Checks (Firmenliste, Zahlen je Unternehmen, Tageskurse), siehe [24](24-aktien-check.md); nur Anzeige |
 | `SourceCheckpoint` | Wann eine öffentliche Marktquelle zuletzt gefragt wurde, mit Fehler und Zahl der Fehlversuche; ohne Bezug zum Nutzer, bleibt beim Löschen |
+| `StoredCalculation` | Rückrechnung der Kursprognose je Coin mit der Kennung ihrer Angaben (Tabelle `Calculations`); nur öffentliche Marktdaten, ohne Bezug zum Nutzer, bleibt beim Löschen |
 | `MarketSeriesPoint` | Tageswert einer Marktreihe für den Bitcoin-Bereich und eigene Kurse von Wertpapieren, frühere Coin-Kurse (`eur-day:`), Kurse von Edelmetall (`metal:`) und eigene Einträge (`manual:`) im Cockpit; nur Anzeige |
 | `Possession` | von Hand eingetragener Besitz oder Schuld im Cockpit (Bereich, Wert, Tag; bei Edelmetall Art, Gewicht, Einheit und Feingehalt, bei Krediten Zins und Rate); nur Anzeige |
 | `WealthSnapshot` | Stand je Bereich und Tag für den Verlauf im Cockpit |

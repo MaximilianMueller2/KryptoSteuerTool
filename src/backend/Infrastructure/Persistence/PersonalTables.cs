@@ -35,7 +35,7 @@ public static class PersonalTables
     };
 
     /// <summary>Bleibt beim Löschen: öffentliche Marktdaten für alle gleich, und die Zählung der Bankabrufe ohne Namen und IBAN.</summary>
-    public static readonly IReadOnlySet<Type> Kept = new HashSet<Type> { typeof(MarketSeriesPoint), typeof(StoredFundReport), typeof(SourceCheckpoint), typeof(BankFetch) };
+    public static readonly IReadOnlySet<Type> Kept = new HashSet<Type> { typeof(MarketSeriesPoint), typeof(StoredFundReport), typeof(SourceCheckpoint), typeof(StoredCalculation), typeof(BankFetch) };
 
     /// <summary>Kursreihen, deren Name verrät, was jemand besitzt.</summary>
     public static readonly IReadOnlyList<string> OwnSeries = ["quote:", "eur-day:", "usd-day:"];
