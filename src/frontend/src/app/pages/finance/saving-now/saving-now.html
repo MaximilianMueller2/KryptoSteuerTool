@@ -1,6 +1,6 @@
 @if (view(); as v) {
   <section class="panel" data-testid="saving-now">
-    <h3 i18n="@@savingNow.title">Das legst du heute zurück</h3>
+    <h3 i18n="@@savingNow.title">Das legst du regelmäßig zurück</h3>
     <div class="sides"><div>
     @if (v.fixed > 0) {
       <p class="figure" data-testid="now-fixed"><strong>{{ euros(v.fixed) }}</strong>&ngsp;<span>{{ v.unit }}</span></p>
@@ -15,7 +15,7 @@
       <p class="figure" data-testid="now-kept"><strong>{{ euros(v.kept) }}</strong>&ngsp;<span i18n="@@savingNow.average">im Schnitt im Monat</span></p>
       <p class="muted about" i18n="@@savingNow.noRule">Eine feste Überweisung auf ein eigenes Konto ist nicht zu sehen.</p>
     } @else { <p class="muted" data-testid="now-none" i18n="@@savingNow.none">Auf deinen Konten ist kein regelmäßiges Sparen zu sehen.</p> }
-    @if (v.over) { <p class="note" data-testid="now-over">Nach deinen üblichen Ausgaben bleiben {{ euros(plan().free! > 0 ? plan().free! : 0) }} im Monat übrig. Die fehlenden {{ euros(v.over) }} kamen im Schnitt aus Guthaben, das schon da war.</p> }
+    @if (v.over) { <p class="note" data-testid="now-over">@if (plan().free! < 0) { Deine üblichen Ausgaben liegen {{ euros(-plan().free!) }} im Monat über deinem Einkommen. Das Zurückgelegte kam deshalb aus Guthaben, das schon da war. } @else { Nach deinen üblichen Ausgaben bleiben {{ euros(plan().free!) }} im Monat übrig. Die fehlenden {{ euros(v.over) }} kamen im Schnitt aus Guthaben, das schon da war. }</p> }
     @else if (v.more) { <p class="note" data-testid="now-more"><strong>{{ euros(v.more) }}</strong> im Monat bleiben darüber hinaus auf deinem Konto liegen.</p> }
     </div>
     @for (p of v.places; track p.id) {

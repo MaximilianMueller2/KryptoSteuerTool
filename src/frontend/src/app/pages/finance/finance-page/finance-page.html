@@ -4,7 +4,7 @@
 <ks-stale-notice />
 @if (problem(); as e) { @if (e !== closed()) { <ks-alert data-testid="error" [closable]="!!view()" (closed)="closeProblem()">{{ e }}</ks-alert> } }
 @if (state() !== 'loading' && store.overview(); as o) {
-  @if (state() === 'ready') { <ks-bank-step [accounts]="o.accountStats" [known]="!!view()?.bankSince" [main]="view()?.main ?? null" [brief]="tab().id !== 'now' && tab().id !== 'spending'" [busy]="busy()" (mainChosen)="saveMain($event)" /> }
+  @if (state() === 'ready') { <ks-bank-step [accounts]="o.accountStats" [known]="!!view()?.bankSince" [main]="view()?.main ?? null" /> }
 }
 <!-- Erst wenn die Zahlungen da sind, stehen Ansichten und Reihenfolge fest; vorher schöbe jede Antwort den Rest weg. -->
 @if (state() !== 'loading') {
@@ -15,9 +15,10 @@
       @if (p.id === 'regelmaessig' && regular()!.hints > 0) { <span aside class="chip warn nowrap" data-testid="regular-hints"><mat-icon aria-hidden="true">notifications</mat-icon>{{ regular()!.hints === 1 ? '1 Hinweis' : regular()!.hints + ' Hinweise' }}</span> }
       @switch (p.id) {
         @case ('ueberblick') {
-          @if (advice(); as a) { <ks-checkup [view]="a.checkup" /> }
+          @if (plan(); as b) { <ks-budget [view]="b" [saving]="view()!.saving ?? null" [busy]="busy()" (saved)="savePlan($event)"><ks-plan-path [view]="view()!" [ideas]="ideas()" /></ks-budget> }
           @if (hints(); as h) { <ks-hints [hints]="h.hints" [busy]="busy()" (dismissed)="dismiss($event)" /> }
-          @if (plan(); as b) { <ks-budget [view]="b" [saving]="view()!.saving ?? null" [busy]="busy()" (saved)="savePlan($event)" /> }
+          @if (advice(); as a) { <ks-checkup [view]="a.checkup" /> }
+          @if (store.overview(); as o) { <ks-bank-step part="basis" [accounts]="o.accountStats" [known]="true" [main]="view()?.main ?? null" [busy]="busy()" (mainChosen)="saveMain($event)" /> }
         }
         @case ('absichern') { <ks-protection [view]="advice()!.protection" [busy]="busy()" (answered)="saveCover($event)" /> }
         @case ('ungeklaert') { <ks-unclear [view]="view()!" [busy]="busy()" (assigned)="assign($event)" (sorted)="load()" /> }
@@ -39,6 +40,7 @@
         @case ('leisten') { <ks-planning [view]="plan()!" /> }
         @case ('frage') { <ks-money-ai /> }
         @case ('monat') { <ks-review [view]="view()!" /> }
+        @case ('jahr') { <ks-year-review [view]="view()!" /> }
         @case ('kontrolle') { <ks-check-in [reviews]="advice()!.reviews" [wanted]="target() === 'kontrolle'" [busy]="busy()" (finished)="saveReview($event)" /> }
       }
     </ks-page-section>

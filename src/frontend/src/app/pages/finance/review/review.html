@@ -44,6 +44,7 @@
         <h4 i18n="@@review.contracts">Verträge</h4>
         <ul data-testid="review-contracts">@for (n of r.contracts; track n.id) { <li class="line"><span class="grow"><span>{{ n.name }}</span><span class="muted small">{{ n.what }}</span></span><span class="num">{{ n.value }}</span></li> }</ul>
       }
+      <a class="all" matButton routerLink="/finanzplan" [queryParams]="{ ansicht: 'sparen' }" data-testid="review-ideas" i18n="@@review.ideas">Wo kann ich weniger ausgeben?</a>
     </section>
     <section class="panel" data-testid="review-biggest">
       <h3 i18n="@@review.largest">Größte einzelne Ausgaben</h3>

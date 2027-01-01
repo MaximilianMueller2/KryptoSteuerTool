@@ -27,6 +27,7 @@ import { Hints } from '../hints/hints';
 import { Acceptance, Ideas } from '../ideas/ideas';
 import { NewHabit } from '../own-habit/own-habit';
 import { MoneyAi } from '../money-ai/money-ai';
+import { PlanPath } from '../plan-path/plan-path';
 import { Planning } from '../planning/planning';
 import { CoverAnswer, Protection } from '../protection/protection';
 import { Dismissal, Regular } from '../regular/regular';
@@ -40,6 +41,7 @@ import { Spending } from '../spending/spending';
 import { MoneySteps } from '../steps/money-steps';
 import { Unclear } from '../unclear/unclear';
 import { anyUnclear } from '../unclear/unclear-view';
+import { YearReviewPanel } from '../year-review/year-review';
 import { PageInfo } from '../../../core/navigation/page-info/page-info';
 
 /** Abschnitt einer Unterseite. */
@@ -48,7 +50,7 @@ interface Section { id: string; label: string }
 /** Finanzplan: was frei ist und wohin das Geld geht. Grundlage sind die Bankkonten; ohne sie steht zuerst der Weg dorthin. */
 @Component({
   selector: 'ks-finance-page',
-  imports: [PageInfo, Alert, RouterLink, BankStep, Budget, CheckIn, Checkup, Debts, Goals, Hints, Ideas, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, PageSection, Planning, Protection, Regular, Review, SavingForecastPanel, SavingNow, SavingRate, Spending, Unclear, StaleNotice],
+  imports: [PageInfo, Alert, RouterLink, BankStep, Budget, CheckIn, Checkup, Debts, Goals, Hints, Ideas, MatIconModule, MatProgressBarModule, MoneyAi, MoneySteps, NextPage, PageSection, PlanPath, Planning, Protection, Regular, Review, SavingForecastPanel, SavingNow, SavingRate, Spending, Unclear, StaleNotice, YearReviewPanel],
   templateUrl: './finance-page.html',
 })
 export class FinancePage {
@@ -103,20 +105,22 @@ export class FinancePage {
     const all: Record<string, (Section | false)[]> = {
       ueberblick: [!!view?.bankSince && { id: OVERVIEW, label: 'Überblick' }, !!advice && { id: 'absichern', label: 'Bin ich abgesichert?' }],
       ausgaben: [
-        this.asked() && { id: 'ungeklaert', label: 'Was war das?' },
+        // Erst die Antwort, dann die Rückfragen dazu; ein Verweis oben führt direkt dorthin.
         !!view && { id: 'ausgaben', label: 'Wohin geht mein Geld?' },
+        this.asked() && { id: 'ungeklaert', label: 'Was war das?' },
         !!this.regular()?.any && { id: 'regelmaessig', label: 'Was läuft regelmäßig?' },
       ],
       // Erst was ist, dann was ginge, dann wofür.
       sparrate: [
         !!plan && { id: 'sparrate', label: 'Was lege ich zurück?' },
-        (this.anyIdeas() || !!plan) && { id: 'sparen', label: 'Was wäre möglich?' },
+        (this.anyIdeas() || !!plan) && { id: 'sparen', label: 'Wo kann ich weniger ausgeben?' },
         !!plan && { id: 'ziele', label: 'Wofür spare ich?' },
         !!plan?.outlook && { id: 'leisten', label: 'Kann ich mir das leisten?' },
         !!view?.bankSince && { id: 'frage', label: 'Eigene Frage an eine KI' },
       ],
       monat: [
         !!view?.bankSince && reviewable(view).length > 0 && { id: 'monat', label: 'Wie war der Monat?' },
+        !!view?.bankSince && reviewable(view).length > 0 && { id: 'jahr', label: 'Wie war das Jahr?' },
         !!advice?.reviews?.length && { id: 'kontrolle', label: 'Komme ich voran?' },
       ],
     };

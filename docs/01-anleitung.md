@@ -291,14 +291,21 @@ Am schnellsten kommst du über die Kachel **Krypto steuerfrei** auf der Startsei
 
 ## Finanzplan
 
-Unter **Finanzplan** siehst du, wohin dein Geld geht und was dir im Monat bleibt. Er hat vier Seiten: **Dein Stand**, **Ausgaben**, **Sparen und Ziele** und **Rückblick**. Du musst sie nicht alle nutzen; „Dein Stand“ sagt, was gerade am meisten bringt.
+Unter **Finanzplan** siehst du, wohin dein Geld geht, was dir im Monat bleibt und was du ändern könntest. Er hat vier Seiten, und man nutzt sie in dieser Reihenfolge:
 
-**Dein Fahrplan** steht unter „Dein Stand“ ganz oben: Er nennt den einen Schritt, der gerade am meisten bringt, darunter die übrigen Fragen zu deinem Haushalt. „Ansehen“ führt an die passende Stelle. Darunter steht, wie sich dein Monat aufteilt, wie lange deine Reserve reicht und welche Versicherungen die App in deinen Umsätzen gefunden hat. Alle Angaben dort sind freiwillig. **Komme ich voran?** (unter „Rückblick“) zeigt deinen Fortschritt und was regelmäßig einen Blick wert ist; mit „Angesehen“ hakst du es ab. Wie du dein Geld anlegst, sagt dir die App nicht; das entscheidest du.
+| Seite | Wofür |
+| --- | --- |
+| **Dein Stand** | Was bleibt in einem üblichen Monat? Was ist gerade wichtig? |
+| **Ausgaben** | Ansehen: Wohin ging das Geld, Zahlung für Zahlung? |
+| **Sparen und Ziele** | Ändern: Wo kann ich weniger ausgeben, und worauf spare ich? |
+| **Rückblick** | Nachsehen: Wie waren der Monat und das Jahr? |
+
+**Deine Finanzen im Check** (unter „Dein Stand“) nennt den einen Schritt, der gerade am meisten bringt, darunter die übrigen Fragen zu deinem Haushalt. „Ansehen“ führt an die passende Stelle. Alle Angaben dort sind freiwillig. **Komme ich voran?** (unter „Rückblick“) zeigt deinen Fortschritt und was regelmäßig einen Blick wert ist; mit „Angesehen“ hakst du es ab. Wie du dein Geld anlegst, sagt dir die App nicht; das entscheidest du.
 
 1. **Bankkonto verbinden.** Der Knopf oben führt zur Suche nach deiner Bank. Verbinde am besten alle Konten, über die du bezahlst; Gehalt, Miete und Abos kennt die App nur von dort.
 2. **Sparrate vereinbaren** unter „Sparen und Ziele“: Wie viel vom Einkommen willst du behalten? Danach zeigt der Tacho von Rot bis Grün, ob du auf Kurs bist und wie viel du bis Monatsende noch ausgeben kannst.
 3. **Monat antippen** im Diagramm. Darunter steht, wie viel Prozent wohin gingen und ob es mehr war als üblich. „Alle 12 Monate zusammen“ zeigt das ganze Jahr.
-4. **„Was wäre möglich?“ ansehen** (unter „Sparen und Ziele“): Blaue Balken zeigen, wie viel in den nächsten Monaten voraussichtlich übrig bleibt, grüne, wie viel es mit weniger Lieferdienst, Abos oder Zigaretten wäre. Hake an, was für dich in Frage kommt, die Balken rechnen sofort mit. Was die App nicht sehen kann, etwa Zigaretten vom Supermarkt, fügst du mit „Selbst eintragen“ hinzu.
+4. **„Wo kann ich weniger ausgeben?“ ansehen** (unter „Sparen und Ziele“): Blaue Balken zeigen, wie viel in den nächsten Monaten voraussichtlich übrig bleibt, grüne, wie viel es mit weniger Lieferdienst, Abos oder Zigaretten wäre. Hake an, was für dich in Frage kommt, die Balken rechnen sofort mit. Was die App nicht sehen kann, etwa Zigaretten vom Supermarkt, fügst du mit „Selbst eintragen“ hinzu.
 5. **Hauptkonto wählen**, wenn du mehrere Bankkonten hast: das Konto, auf dem dein Gehalt ankommt. Meist hat die App es schon erkannt. Was von dort auf ein anderes eigenes Konto geht, steht unter „Ausgaben“ als „Zur Seite gelegt“.
 6. **Kategorie aufklappen** (unter „Ausgaben“), um die einzelnen Zahlungen zu sehen. Zahlungen beim selben Laden stehen zusammen. Der Stift ändert eine Zuordnung, auf Wunsch gleich für alle Zahlungen bei diesem Händler.
 
@@ -308,11 +315,11 @@ Unter **Finanzplan** siehst du, wohin dein Geld geht und was dir im Monat bleibt
 
 Dort beantwortet die App auch „Kann ich mir das leisten?“: Betrag und Monat eintragen, die Antwort steht sofort darunter, bei einem Kauf auch, ab wann er passt. Mit „Noch etwas dazu“ rechnest du mehrere Dinge zusammen. Nichts davon wird gespeichert.
 
-Unter **Dein Stand** stehen höchstens drei Hinweise, die gerade wichtig sind, zum Beispiel eine doppelte Abbuchung oder ein teurer gewordenes Abo. Mit **Ausblenden** verschwindet ein Hinweis dauerhaft. Der **Rückblick** sagt in einem Satz, wie der Monat war, zeigt Einnahmen, Ausgaben und was übrig blieb neben dem Üblichen und darunter, was anders war als sonst. Die Säulen und Pfeile führen zu früheren Monaten.
+Unter **Dein Stand** stehen höchstens drei Hinweise, die gerade wichtig sind, zum Beispiel eine doppelte Abbuchung oder ein teurer gewordenes Abo. Mit **Ausblenden** verschwindet ein Hinweis dauerhaft. Der **Rückblick** sagt in einem Satz, wie der Monat war, zeigt Einnahmen, Ausgaben und was übrig blieb neben dem Üblichen und darunter, was anders war als sonst. Die Säulen und Pfeile führen zu früheren Monaten. **Wie war das Jahr?** darunter fasst jedes Jahr zusammen und vergleicht es mit dem davor; verglichen werden nur gleiche Monate.
 
 Unter **Sparen und Ziele** steht auch, was du heute schon zurücklegst und wie sich der Betrag errechnet; die einzelnen Überweisungen klappst du auf. Daneben siehst du, wie du Schulden schneller loswirst, und in welcher Reihenfolge und wie lange dein freies Geld für Polster, teure Schulden, Ziele und Reserve braucht. Was danach frei ist, verplant die App nicht.
 
-Unter **Wo du sparen könntest** stehen Abos, Verträge zum Vergleichen, Gebühren und Funding, jeweils mit dem Betrag aus deinen eigenen Zahlen. Mit „Mach ich“ misst die App ab diesem Tag, was es wirklich gebracht hat; „Passt so“ blendet einen Vorschlag aus. Kündigen oder wechseln musst du selbst.
+Unter **Das könntest du ändern** stehen Abos, Verträge zum Vergleichen, Gebühren und Funding, jeweils mit dem Betrag aus deinen eigenen Zahlen. Mit „Mach ich“ misst die App ab diesem Tag, was es wirklich gebracht hat; „Passt so“ blendet einen Vorschlag aus. Kündigen oder wechseln musst du selbst.
 
 **Eigene Frage an eine KI** (ganz unten auf „Sparen und Ziele“) ist ausgeschaltet, bis du unter **„KI“** oben rechts das Häkchen für deine eigenen Finanzen setzt. Dort siehst du auch, was hinausginge: gerundete Summen, nie Banken, Kontonummern oder einzelne Zahlungen. Jede Frage kann bei Google Geld kosten. Mit **Ausschalten** ist sofort Schluss. Mit demselben Häkchen kann die KI unter **Ausgaben** Läden zuordnen, die die App nicht kennt. Dafür gehen nur deren Namen hinaus, jeder nur einmal und nur auf Knopfdruck. Schreib keine Namen oder Kontonummern in deine Frage, denn sie geht so hinaus, wie sie dasteht.
 

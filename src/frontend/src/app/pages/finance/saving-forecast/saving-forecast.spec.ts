@@ -28,19 +28,19 @@ describe('Sparrate voraus', () => {
     const six = groupsOf(forecast(), saving(), 100, 6);
     expect(six.map((g) => g.key)).toEqual(['2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']);
     expect(six.map((g) => [!!g.open, g.bars.map((b) => b.series)]).slice(4, 7)).toEqual([[false, [0]], [true, [0]], [false, [1, 2]]]);
-    expect(six[6].bars.map((b) => b.value)).toEqual([0.15, 0.2]);
-    expect(six[6].facts).toEqual(['vorher 15 % (300 €)', 'nach Optimierungen 20 % (400 €)', 'Verträge für 900 € fällig', 'ohne Änderung in acht von zehn Fällen zwischen 5 % und 25 %']);
+    expect(six[6].bars.map((b) => b.value)).toEqual([300, 400]);
+    expect(six[6].facts).toEqual(['wie bisher 300 € (15 %)', 'mit den Vorschlägen 400 € (20 %)', 'Verträge für 900 € fällig', 'ohne Änderung in acht von zehn Fällen zwischen 100 € und 500 €']);
     expect(groupsOf(forecast(), saving(), 0, 12).length).toBe(16);
     // Ohne Einsparung gibt es keinen zweiten Balken, sonst sähe Gleiches nach Fortschritt aus.
     expect(groupsOf(forecast(), null, 0, 6).every((g) => g.bars.length === 1)).toBe(true);
   });
 
   it('kennt das Ziel in Prozent und als Betrag', () => {
-    expect([agreedOf(forecast(), saving()), agreedOf(forecast(), saving({ percent: null, eur: 500 })), agreedOf(forecast(), saving({ percent: null })), agreedOf(forecast(), null)]).toEqual([0.2, 0.25, null, null]);
+    expect([agreedOf(forecast(), saving()), agreedOf(forecast(), saving({ percent: null, eur: 500 })), agreedOf(forecast(), saving({ percent: null })), agreedOf(forecast(), null)]).toEqual([400, 500, null, null]);
   });
 });
 
-describe('Vorher und nach Optimierungen', () => {
+describe('Wie bisher und mit den Vorschlägen', () => {
   const list = ideas(idea('idea:habit:tobacco', 'Habit', 2400, 'Zigaretten und Tabak'), idea('idea:own:abc', 'OwnHabit', 480, 'Kaffee'));
   async function show(p: BudgetView, i: IdeasView | null = list) {
     const fixture = setup(SavingForecastPanel).create();
@@ -68,7 +68,7 @@ describe('Vorher und nach Optimierungen', () => {
     fixture.componentRef.setInput('ideas', { ...list });
     await fixture.whenStable();
     expect(text(fixture, 'rate-gain')).toContain('+1.200 €');
-    expect(text(fixture, 'forecast-month')).toContain('Januar 2027vorher −15 % (−300 €)');
+    expect(text(fixture, 'forecast-month')).toContain('Januar 2027wie bisher −300 € (−15 %)');
     expect(el(fixture, 'ahead-12')!.getAttribute('aria-pressed')).toBe('true');
     fixture.componentRef.setInput('off', ['idea:own:abc', 'idea:habit:tobacco']);
     await fixture.whenStable();

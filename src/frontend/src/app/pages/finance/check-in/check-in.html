@@ -19,7 +19,8 @@
   </section>
 }
 <section class="panel" data-testid="reviews">
-  <h3 i18n="@@checkin.title">Was sich regelmäßig anzusehen lohnt</h3>
+  <h3 i18n="@@checkin.title">Kurz prüfen, dann abhaken</h3>
+  <p class="muted" i18n="@@checkin.lead">Die App hat schon nachgesehen. Klappe auf, lies kurz und tippe auf „Angesehen“. Sie meldet sich, wenn der nächste Blick ansteht.</p>
   @for (s of slots(); track s.span) {
     <details [open]="isOpen(s.span)" [attr.data-testid]="'review-' + s.span">
       <summary (click)="toggle(s.span, $event)"><span class="grow"><strong>{{ s.title }}</strong><span class="muted">{{ s.about }}</span></span><span class="state small" [class.due]="s.due">{{ s.state }}</span><mat-icon class="arrow" aria-hidden="true">expand_more</mat-icon></summary>

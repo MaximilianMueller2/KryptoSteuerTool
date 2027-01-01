@@ -52,7 +52,7 @@ export const NAV_AREAS: NavArea[] = [
       { path: '/finanzplan', view: 'ueberblick', parts: ['bilanz', 'absichern'], label: 'Dein Stand', title: 'Finanzplan', id: 'now', icon: 'route', about: 'Wo stehe ich, und was ist der nächste Schritt?' },
       { path: '/finanzplan', view: 'ausgaben', parts: ['ungeklaert', 'regelmaessig'], label: 'Ausgaben', id: 'spending', icon: 'receipt', about: 'Wohin geht mein Geld, und was läuft regelmäßig?' },
       { path: '/finanzplan', view: 'sparrate', parts: ['sparen', 'ziele', 'leisten', 'reihenfolge', 'frage'], label: 'Sparen und Ziele', id: 'saving', icon: 'payments', about: 'Was lege ich zurück, was ginge noch, und wofür?' },
-      { path: '/finanzplan', view: 'monat', parts: ['kontrolle'], label: 'Rückblick', id: 'review', icon: 'calendar_month', about: 'Wie war der Monat, und komme ich voran?' },
+      { path: '/finanzplan', view: 'monat', parts: ['jahr', 'kontrolle'], label: 'Rückblick', id: 'review', icon: 'calendar_month', about: 'Wie waren der Monat und das Jahr, und komme ich voran?' },
     ],
   },
   {

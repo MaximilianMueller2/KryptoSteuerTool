@@ -1,15 +1,5 @@
-@for (b of broken(); track b.id) {
-  <div class="banner warn" role="status" data-testid="bank-broken"><mat-icon>link_off</mat-icon>
-    <span class="grow"><strong>{{ b.name }}</strong>&ngsp;<ng-container i18n="@@bankStep.broken">lässt sich gerade nicht abrufen. Neue Umsätze fehlen hier, bis die Verbindung wieder steht.</ng-container></span>
-    <a matButton routerLink="/konten" [queryParams]="{ konto: b.id, verbinden: 'ja' }" i18n="@@bankStep.repair">Zur Verbindung</a></div>
-}
-@if (known()) {
-  @for (b of cut(); track b.id) {
-    <div class="banner warn" role="status" data-testid="bank-cut"><mat-icon>link_off</mat-icon>
-      <span class="grow"><strong>{{ b.name }}</strong>&ngsp;<ng-container i18n="@@bankStep.cut">ist nicht mehr verbunden. Die bisherigen Umsätze zählen weiter, neue kommen nicht dazu.</ng-container></span>
-      <a matButton routerLink="/konten" [queryParams]="{ konto: b.id, verbinden: 'ja' }" i18n="@@bankStep.again">Wieder verbinden</a></div>
-  }
-  @if (!brief()) {
+@if (part() === 'basis') {
+  @if (known()) {
     <section class="panel basis" aria-label="Grundlage" i18n-aria-label="@@bankStep.basis">
       <dl>
         <div data-testid="bank-known"><dt><ng-container i18n="@@bankStep.banks">Bankkonten</ng-container><ks-page-info><ng-container i18n="@@bankStep.more">Hast du weitere Bankkonten? Erst mit allen stimmt die Rechnung.</ng-container></ks-page-info></dt><dd>{{ names() || 'Umsätze liegen vor' }}</dd></div>
@@ -31,6 +21,18 @@
       @if (unconnected(); as u) { <a matButton="outlined" routerLink="/konten" [queryParams]="{ konto: u.id, verbinden: 'ja' }" data-testid="connect">{{ u.name }} verbinden</a> } @else { <a matButton="outlined" routerLink="/konten" [queryParams]="{ art: 'bank' }" data-testid="connect" i18n="@@bankStep.another">Weiteres Konto verbinden</a> }
     </section>
   }
+} @else {
+@if (broken(); as list) { @if (list.length) {
+  <div class="banner warn" role="status" data-testid="bank-broken"><mat-icon>link_off</mat-icon>
+    <span class="grow"><strong>{{ joined(list) }}</strong> {{ list.length > 1 ? 'lassen' : 'lässt' }} sich gerade nicht abrufen. Neue Umsätze fehlen hier, bis die Verbindung wieder steht.</span>
+    <ng-container [ngTemplateOutlet]="repair" [ngTemplateOutletContext]="{ $implicit: list }" /></div>
+} }
+@if (known()) {
+  @if (cut().length) {
+    <div class="banner warn" role="status" data-testid="bank-cut"><mat-icon>link_off</mat-icon>
+      <span class="grow"><strong>{{ joined(cut()) }}</strong> {{ cut().length > 1 ? 'sind' : 'ist' }} nicht mehr verbunden. Die bisherigen Umsätze zählen weiter, neue kommen nicht dazu.</span>
+      <ng-container [ngTemplateOutlet]="repair" [ngTemplateOutletContext]="{ $implicit: cut() }" /></div>
+  }
 } @else if (waiting()) {
   <div class="banner info" role="status" data-testid="bank-waiting"><mat-icon>hourglass_top</mat-icon><span class="grow" i18n="@@bankStep.waiting">Dein Bankkonto ist verbunden. Sobald die ersten Umsätze da sind, stehen sie hier.</span></div>
 } @else if (!broken().length) {
@@ -50,3 +52,7 @@
     </details>
   </section>
 }
+}
+<ng-template #repair let-list>
+  @for (b of list; track b.id) { <a matButton routerLink="/konten" [queryParams]="{ konto: b.id, verbinden: 'ja' }">{{ list.length > 1 ? b.name + ' verbinden' : 'Wieder verbinden' }}</a> }
+</ng-template>

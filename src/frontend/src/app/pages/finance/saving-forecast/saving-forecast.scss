@@ -2,7 +2,7 @@
 :host { --after: var(--ks-c2); }
 .hero { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
 .hero p { display: grid; margin: 0; }
-.hero p > strong { font: var(--mat-sys-display-medium); font-variant-numeric: tabular-nums; }
+.hero p > strong { font: var(--mat-sys-display-medium); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tag { font: var(--mat-sys-title-small); }
 .tag::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 4px; background: var(--ks-c1); }
 .after .tag::before { background: var(--after); }
@@ -26,6 +26,9 @@ tbody th { font-weight: 400; }
 .num { text-align: right; }
 @media (max-width: 600px) {
   .hero p > strong { font: var(--mat-sys-headline-large); }
+}
+@media (max-width: 380px) {
+  .hero p > strong { font: var(--mat-sys-title-large); }
   .hero:has(.after) { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px 10px; align-items: start; }
   .to { margin-top: 34px; }
   .hero .gain { margin-left: 0; text-align: left; grid-column: 1 / -1; }

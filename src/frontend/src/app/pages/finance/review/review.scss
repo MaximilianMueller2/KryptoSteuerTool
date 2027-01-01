@@ -28,8 +28,8 @@ li summary:hover { background: var(--ks-hover); box-shadow: var(--ks-row); }
 /* Die Mitte ist das Übliche: links davon weniger, rechts davon mehr. */
 .track { position: relative; grid-column: 1 / 3; height: 8px; background: linear-gradient(var(--mat-sys-outline), var(--mat-sys-outline)) center / 1px 100% no-repeat; }
 .track span { position: absolute; inset-block: 0; min-width: 2px; }
-.more:is(span) { left: 50%; border-radius: 0 4px 4px 0; background: var(--ks-c2); }
-.less { right: 50%; border-radius: 4px 0 0 4px; background: var(--ks-c1); }
+.more:is(span) { left: 50%; border-radius: 0 4px 4px 0; background: var(--ks-warn); }
+.less { right: 50%; border-radius: 4px 0 0 4px; background: var(--ks-ok); }
 .main { grid-column: 1 / 3; }
 .arrow { grid-column: 3; grid-row: 1; color: var(--mat-sys-on-surface-variant); transition: transform 0.15s; }
 details[open] > summary .arrow { transform: rotate(180deg); }
