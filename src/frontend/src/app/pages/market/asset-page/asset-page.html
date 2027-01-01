@@ -17,8 +17,8 @@
     @case ('vergleich') {
       @if (w.assets.length) {
         <section class="panel" data-testid="asset-table">
-          <div class="chart-head"><h2>{{ def.list }}</h2><ks-chart-style /></div>
-          <ks-asset-list [assets]="w.assets" [live]="live()" />
+          <div class="chart-head"><h2>{{ def.list }}</h2><ks-chart-style [card]="'list-' + w.id" /></div>
+          <ks-asset-list [card]="'list-' + w.id" [assets]="w.assets" [live]="live()" />
           <details>
             <summary i18n="@@assets.listHow">Wie lese ich das?</summary>
             <p i18n="@@assets.listAbout">Die stärksten zuerst. Die Skala zeigt, wie weit der Kurs über (rechts) oder unter (links) seinem langfristigen Durchschnitt liegt: 200 Tage, bei Monatswerten zehn Monate. „Vom Hoch“ ist der Abstand zum höchsten Stand des letzten Jahres.</p>

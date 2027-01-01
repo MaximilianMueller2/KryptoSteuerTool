@@ -8,6 +8,13 @@ So sieht ein Eintrag aus: Datum, Aufgabe mit Nummer, Zahl der Tests je Suite, Li
 
 ## Einträge
 
+### 01.01.2027: Linie oder Kerzen je Karte, Bitcoin-Zeile im Überblick (#184)
+
+- **Anlass:** Der Schalter aus #180 galt für alle Schaubilder zugleich und stand als Text über den Karten. Gewünscht war er je Karte, als kleine Zeichen oben rechts. Dazu die Meldung, dass im Überblick nur die Zeile „Bitcoin“ bei den Kursen nicht auf die Maus reagiert.
+- **Gebaut:** `PriceStyles` merkt sich die Wahl je Karte, `ks-chart-style` zeigt zwei Zeichen. Die Bitcoin-Zeile war als einzige kein Verweis und führt jetzt zu den Indikatoren.
+- **Geprüft:** Tests, dass eine Karte umschaltet und die andere bleibt, dass die Wahl gespeichert wird und dass jede Zeile der Marktkachel irgendwohin führt (schlug vorher fehl). Alle Frontend-Tests, Lint, Build. Im Browser Markt-Übersicht, Prognose und Liste auf 1440 und 900 px und Handy, hell und dunkel; alle acht Zeilen der Kachel reagieren auf die Maus; elf Seiten auf Listen abgesucht, in denen nur ein Teil der Zeilen anklickbar ist.
+- **Grenze:** Der laufende Bitcoin-Kurs war im Browser nachgestellt, weil die Quellen hier gesperrt sind. Eine vor #184 getroffene Wahl für alle Karten verfällt.
+
 ### 01.01.2027: Tempo, Rechenzeit und Arbeitsspeicher der ganzen App (#183)
 
 - **Anlass:** Wunsch, die ganze App schneller und sparsamer zu machen, ohne eine Funktion zu verlieren.
