@@ -7,6 +7,8 @@ Was hält die Vergangenheit für wahrscheinlich, und wie oft lag jede Methode bi
 
 `GET /api/forecast/{Kürzel}` liefert alles zusammen (`ForecastService`), `GET /api/forecast/coins` die wählbaren Coins; ohne mehr als vier Jahre Kurse kommt 204. Neu gerechnet wird nur, wenn sich die Kursreihe geändert hat, und zwar im Hintergrund (`ForecastRefresher`): Der letzte Stand kommt sofort mit `refreshing: true`, die Seite fragt nach.
 
+Auf der Seite heißen Primär- und Sekundärszenario seit #194 „Am wahrscheinlichsten“ und „Auch möglich“; in dieser Doku und im Code bleiben die Fachnamen.
+
 ## Aufbau der Seite
 
 Drei Ansichten: Überblick, Kursspannen (mit Einflüssen) und Zonen & Zyklus (günstige Zonen, Zyklus, Signale); die Teile klappen einzeln auf. Oben stehen der Coin und die Ansichten, darunter immer nur eine davon (`?ansicht=` in der Adresse, `core/navigation/current-view.ts`). Ansichten ohne Inhalt für einen Coin fehlen.

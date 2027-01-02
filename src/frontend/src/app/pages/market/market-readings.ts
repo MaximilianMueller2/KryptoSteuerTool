@@ -1,5 +1,6 @@
 import { Evidence, MarketArea, MarketSignal, SeriesView } from '../../core/api/market-api';
 import { formatPercent } from '../../core/charts/scales';
+import { plainName } from './plain-names';
 
 export { verdict } from '../../core/navigation/tone';
 
@@ -83,6 +84,6 @@ export const contradicts = (s: MarketSignal): boolean =>
 /** Was gerade am stärksten hilft und bremst, höchstens drei Kennzahlen je Seite. */
 export function drivers(signals: MarketSignal[]): { helps: string[]; hurts: string[] } {
   const sorted = signals.filter((s) => s.tone).sort((a, b) => Math.abs(b.scale!.position) - Math.abs(a.scale!.position));
-  const names = (tone: number) => sorted.filter((s) => s.tone === tone).slice(0, 3).map((s) => s.name);
+  const names = (tone: number) => sorted.filter((s) => s.tone === tone).slice(0, 3).map(plainName);
   return { helps: names(1), hurts: names(-1) };
 }

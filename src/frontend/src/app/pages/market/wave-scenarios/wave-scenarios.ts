@@ -78,7 +78,7 @@ export class WaveScenarios {
         return values[k] * ((values[k + 1] ?? values[k]) / values[k]) ** share;
       }),
     ];
-    return [{ name: 'Korridor des Primärszenarios', color: `color-mix(in srgb, ${first.up ? UP : DOWN} 26%, transparent)`, lower: edge(route.low), upper: edge(route.high) }];
+    return [{ name: 'Bereich des wahrscheinlichsten Wegs', color: `color-mix(in srgb, ${first.up ? UP : DOWN} 26%, transparent)`, lower: edge(route.low), upper: edge(route.high) }];
   });
 
   /** Das wahrscheinlichste Szenario liegt oben. Jeder Pfeil folgt einem Verlauf mit Schwüngen; ohne ihn verbindet er die Ziele, gemeinsame Schritte dann nur einmal. */

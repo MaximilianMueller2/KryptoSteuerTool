@@ -5,6 +5,7 @@ summary::-webkit-details-marker { display: none; }
 summary:hover { background: var(--ks-hover); }
 summary:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
 .name { display: flex; align-items: center; justify-content: space-between; font: var(--mat-sys-title-small); color: var(--mat-sys-on-surface-variant); }
+.known { display: block; font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
 .open { transition: transform 150ms; }
 [open] .open { transform: rotate(180deg); }
 .figure { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; margin: 2px 0 12px; }

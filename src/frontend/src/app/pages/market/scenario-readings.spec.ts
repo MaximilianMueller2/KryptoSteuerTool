@@ -6,9 +6,9 @@ const plain = (text: string) => text.replaceAll('\u00a0', ' ');
 describe('Deutung der Szenarien', () => {
   it('nennt Rang, Richtung, Bereich, Zeitraum und Grenze', () => {
     const [first, second] = scenarioCards(scenarioOf());
-    expect([first.rank, first.title, first.chance, first.limit].map(plain)).toEqual(['Primär', 'Aufwärts', '62 %', 'Hinfällig unter 140 $']);
+    expect([first.rank, first.title, first.chance, first.limit].map(plain)).toEqual(['Am wahrscheinlichsten', 'Aufwärts', '62 %', 'Hinfällig unter 140 $']);
     expect(first.steps.map((s) => [s.wave, s.range, s.later].join(' | ')).map(plain)).toEqual(['Welle 3 | 240 – 300 $ | false', 'Welle 4 | 200 – 220 $ | true']);
-    expect([second.rank, second.title, second.limit, second.steps[0].wave].map(plain)).toEqual(['Sekundär', 'Abwärts', 'Hinfällig über 240 $', '']);
+    expect([second.rank, second.title, second.limit, second.steps[0].wave].map(plain)).toEqual(['Auch möglich', 'Abwärts', 'Hinfällig über 240 $', '']);
   });
 
   it('sagt je Szenario, woran es sich vom anderen unterscheidet', () => {
@@ -47,6 +47,6 @@ describe('Deutung der Szenarien', () => {
   });
 
   it('stellt der genannten Chance die Trefferquote gegenüber', () => {
-    expect(plain(recordReading(scenarioOf().record!))).toBe('Rückblick: Das Primärszenario bekam in 70 früheren Fällen im Schnitt 66 % und trat in 63 % ein.');
+    expect(plain(recordReading(scenarioOf().record!))).toBe('Rückblick: Der wahrscheinlichste Weg bekam in 70 früheren Fällen im Schnitt 66 % und trat in 63 % ein.');
   });
 });

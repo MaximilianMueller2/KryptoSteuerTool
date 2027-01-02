@@ -6,6 +6,7 @@ Krypto, Aktien und Rohstoffe, klar getrennt und jeweils mit eigener Marktlage. Z
 ## Aufbau
 
 - **Alle Märkte** (`/markt`, `market-overview`): je Anlageklasse eine Kachel (`class-card`) mit Lage, Verlauf und ihren Seiten als Knöpfe, darunter ein Vergleich über 30 Tage, 90 Tage oder ein Jahr in Euro. Die Lage einer Klasse ist das Mittel ihrer Märkte (`classScore`).
+- **Kennzahlen** tragen auf der Marktlage einen einfachen deutschen Namen, der übliche englische steht klein darunter (`plain-names.ts`). Eine neue Kennzahl bekommt dort einen Eintrag.
 - **Namen:** Auf den Seiten heißen die beiden Gruppen „Ältere Coins“ und „Neuere Coins“, weil „Altcoins“ im Deutschen nach alten Coins klingt. In Adressen, im Code und in dieser Doku stehen weiter OG-Coins und Altcoins.
 - **Krypto** (`/markt/krypto/lage`, `…/lage/og-coins`, `…/lage/altcoins`): Bitcoin (`market-page`) ausführlicher, weil es hier die meisten Daten gibt; OG-Coins und Altcoins (`world-page`) mit Barometer, einzelnen Coins und Umfeld. Coins führen zum Coin-Check.
 - **Aktien und Rohstoffe** (`/markt/aktien/lage`, `/markt/rohstoffe/lage`, `asset-page`): Barometer, Landkarte, Verlauf des gewählten Werts (`?wert=`), Umfeld und Rangliste. Siehe „Aktienmärkte und Rohstoffe“.
@@ -19,7 +20,7 @@ Krypto, Aktien und Rohstoffe, klar getrennt und jeweils mit eigener Marktlage. Z
 - **Bereiche:** Je Bereich steht eine Zeile mit Frage, Skala und Lesart; ein Klick klappt Aussagen und Schaubilder darunter auf (`?ansicht=` öffnet einen direkt).
 - **Unzen:** Edelmetalle werden je Feinunze gehandelt. Die App schreibt „je Unze“ und nennt daneben den Preis je Gramm (`ounceNote`, 31,1034768 g).
 - **Je Bereich:** Karten mit Wert, Lesart und Skala. Das mittlere Drittel der Skala liegt zwischen den Grenzen aus der Tabelle unten, außerhalb geht es im selben Maßstab weiter bis zum Rand (`SignalScale`).
-  Namen sind die üblichen englischen Begriffe, Erklärungen deutsch. Ein Klick auf die Karte erklärt sie und sagt, was Bitcoin früher in ähnlicher Lage tat. Schaubilder öffnen sich auf Knopfdruck
+  Namen und Erklärungen sind deutsch, der übliche englische Name steht klein darunter. Ein Klick auf die Karte erklärt sie und sagt, was Bitcoin früher in ähnlicher Lage tat. Schaubilder öffnen sich auf Knopfdruck
   und lassen sich wie bei den Indikatoren filtern und zoomen.
 - **Meldungen** (`/markt?ansicht=meldungen`): Schlagzeilen in englischer Sprache und Beiträge.
 - Fehlen einem Schaubild die Daten, steht dort sein Name mit „Wird noch geladen“ oder „Quelle gerade nicht erreichbar“.

@@ -22,9 +22,9 @@ describe('WaveScenarios', () => {
 
   it('nennt je Szenario Chance, Kurs und Zeitraum und was offen bleibt', async () => {
     const f = await open();
-    expect(text(f, 'scenario-0')).toContain('Primär');
+    expect(text(f, 'scenario-0')).toContain('Am wahrscheinlichsten');
     expect(text(f, 'scenario-0')).toContain('März bis Juni 2024');
-    expect(text(f, 'scenario-1')).toContain('Sekundär');
+    expect(text(f, 'scenario-1')).toContain('Auch möglich');
     expect(text(f, 'scenario-open')).toContain('10');
     expect(text(f, 'scenario-record')).toContain('70 früheren Fällen');
   });
@@ -69,7 +69,7 @@ describe('WaveScenarios', () => {
     expect(f.nativeElement.querySelector('.area')).not.toBeNull();
     expect(f.nativeElement.textContent).toContain('Widerstand 220');
     expect(text(f, 'scenario-keys')).toContain('8 von 10');
-    expect(text(f, 'scenario-keys')).toContain('Sekundärszenario');
+    expect(text(f, 'scenario-keys')).toContain('Zweitwahrscheinlichster Weg');
   });
 
   it('behält Zeitraum und Ausschnitt, wenn neue Kurse eintreffen, und zeigt bei einem anderen Coin dessen Ausschnitt', async () => {

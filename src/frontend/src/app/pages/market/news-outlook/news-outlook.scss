@@ -16,7 +16,7 @@
 .meter i { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--mat-sys-on-surface); }
 .lesson { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; }
 .lesson mat-icon { flex: none; color: var(--mat-sys-on-surface-variant); }
-.more { margin: 4px 0 8px; padding: 6px 0; border: 0; background: none; color: var(--mat-sys-primary); font: var(--mat-sys-label-large); cursor: pointer; }
+.more { margin: 4px 0 8px; min-height: 40px; padding: 6px 0; border: 0; background: none; color: var(--mat-sys-primary); font: var(--mat-sys-label-large); cursor: pointer; }
 details { margin-top: 12px; }
 details p { max-width: 80ch; }
 .collect { display: grid; gap: 6px; }
