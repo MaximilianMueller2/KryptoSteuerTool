@@ -1,7 +1,20 @@
 @if (error(); as e) {
   <ks-alert data-testid="interview-error" (closed)="error.set(null)">{{ e }}</ks-alert>
 }
-@if (step(); as s) {
+@if (bundle().length) {
+  <form class="question" (submit)="$event.preventDefault(); confirmBundle()" data-testid="bundle">
+  <ks-step-frame heading="Was davon trifft auf dich zu?" [lead]="bundleLead()" [key]="'bundle-' + bundle()[0].question.id" [percent]="progress()" [note]="progressText()" [chapter]="bundle()[0].chapter.title" [follows]="moved()">
+    <ks-choice class="ticks" look="tile" prefix="tick" label="Was davon trifft auf dich zu?" empty="Was du nicht antippst, gilt als Nein." [multiple]="true" [options]="tickOptions()" [chosen]="ticks()" (picked)="tick($event)" />
+    <ng-container ngProjectAs="[stepNav]">
+      @if (number() > 1) { <button matButton type="button" (click)="back()" data-testid="question-back" i18n="@@interview.back">Zurück</button> }
+      <button matButton type="button" (click)="open(null)" data-testid="to-list" i18n="@@interview.list">Übersicht</button>
+      <span class="grow"></span>
+      <button matButton type="button" (click)="laterBundle()" data-testid="later" i18n="@@interview.later">Später</button>
+      <button matButton="filled" type="submit" class="next" data-testid="question-next">{{ ticks().length ? 'Weiter' : 'Nichts davon' }}</button>
+    </ng-container>
+  </ks-step-frame>
+  </form>
+} @else if (step(); as s) {
   @let q = s.question;
   <form class="question" (submit)="$event.preventDefault(); confirm(q)" [attr.data-testid]="'question-' + q.id">
   <ks-step-frame [heading]="title()" [lead]="lead()" [key]="q.id" [percent]="progress()" [note]="progressText()" [chapter]="s.chapter?.title ?? ''" [follows]="moved()">

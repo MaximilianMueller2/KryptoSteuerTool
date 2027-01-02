@@ -326,7 +326,7 @@ public sealed record TaxReturnView(
     IReadOnlyList<ReturnCheck> Checks, IncomeTaxEstimate? Estimate, string? EstimateNote,
     IReadOnlyList<ReturnBenefit> Benefits, IReadOnlyList<string> Ideas, IReadOnlyList<ElsterForm> Forms, bool LinesVerified,
     WageView Wages, ReturnDeadline Deadline, Guid? FilingId, DateTimeOffset? SubmittedAtUtc, DateTimeOffset UpdatedAtUtc, SecurityFacts? Securities, CoupleView? Couple = null, WorkCostView? Work = null,
-    NoticeView? Notice = null, bool ChangedSinceSubmission = false);
+    NoticeView? Notice = null, bool ChangedSinceSubmission = false, DirectSendView? Direct = null);
 
 /// <summary>Fachlicher Fehler mit Klartext für die Oberfläche.</summary>
 public sealed class TaxReturnException(string message, bool conflict = false) : Exception(message)

@@ -20,9 +20,9 @@
   }
   @if (d.profiles.length === 0) {
     <section class="panel empty" data-testid="empty">
-      <h2 i18n="@@profiles.emptyTitle2">Für wen und welches Jahr?</h2>
-      <p class="muted" i18n="@@profiles.emptyText2">Danach stellt dir die App eine Frage nach der anderen. Was sie aus deinen Konten und Belegen kennt, fragt sie nicht. Du kannst jederzeit aufhören und später weitermachen.</p>
-      <form class="start" (ngSubmit)="begin(d)">
+      <form (ngSubmit)="begin(d)">
+      <ks-step-frame heading="Für wen und welches Jahr?" i18n-heading="@@profiles.emptyTitle2" key="start" lead="Danach stellt dir die App eine Frage nach der anderen. Was sie aus deinen Konten und Belegen kennt, fragt sie nicht. Du kannst jederzeit aufhören und später weitermachen." i18n-lead="@@profiles.emptyText2">
+        <div class="start">
         <mat-form-field subscriptSizing="dynamic"><mat-label i18n="@@profiles.firstName">Vorname</mat-label><input matInput name="firstName" autocomplete="given-name" [ngModel]="firstName()" (ngModelChange)="firstName.set($event)" data-testid="start-first" /></mat-form-field>
         <mat-form-field subscriptSizing="dynamic"><mat-label i18n="@@profiles.lastName">Nachname</mat-label><input matInput name="lastName" autocomplete="family-name" [ngModel]="lastName()" (ngModelChange)="lastName.set($event)" data-testid="start-last" /></mat-form-field>
         <mat-form-field subscriptSizing="dynamic">
@@ -31,9 +31,14 @@
             @for (y of d.years; track y) { <mat-option [value]="y">{{ y }}{{ y === d.years[0] ? ' (Vorschau)' : '' }}</mat-option> }
           </mat-select>
         </mat-form-field>
-        <button matButton="filled" type="submit" [disabled]="busy() || !firstName().trim() || !lastName().trim()" data-testid="start" i18n="@@profiles.begin">Los geht’s</button>
+        </div>
+        <ng-container ngProjectAs="[stepNav]">
+          <a matButton routerLink="/steuererklaerung/profil/neu" data-testid="new-profile" i18n="@@profiles.full">Alle Angaben auf einer Seite</a>
+          <span class="grow"></span>
+          <button matButton="filled" type="submit" class="next" [disabled]="busy() || !firstName().trim() || !lastName().trim()" data-testid="start" i18n="@@profiles.begin">Los geht’s</button>
+        </ng-container>
+      </ks-step-frame>
       </form>
-      <a routerLink="/steuererklaerung/profil/neu" data-testid="new-profile" i18n="@@profiles.full">Lieber alle Stammdaten auf einmal eintragen oder ein Unternehmen anlegen</a>
     </section>
   }
   <div class="cards">

@@ -33,6 +33,8 @@ export interface Question {
   profile?: (keyof ProfileData)[];
   /** Auswahl aus einer Liste als große Knöpfe statt als Feld. */
   tiles?: boolean;
+  /** Kurze Aussage für die Sammelfrage des Kapitels („Was davon trifft auf dich zu?“). Fehlt sie, wird immer einzeln gefragt. */
+  tick?: { label: string; text: string };
   when?: (c: Situation) => boolean;
 }
 
@@ -81,24 +83,24 @@ export const CHAPTERS: Chapter[] = [
     title: 'Job und Rente', icon: 'work',
     questions: [
       { id: 'wages', kind: 'wages', title: 'Was hast du {jahr} im Job verdient?', short: 'Lohn', when: has('Employment'), fields: ['grossWage', 'wageTax', 'wageSoli', 'wageChurchTax', 'pensionEmployee', 'healthEmployee', 'careEmployee', 'unemploymentEmployee'], rare: ['pensionEmployer', 'wageReplacement', 'commuteTaxFree', 'commuteFlatTaxed', 'healthSubsidy', 'careSubsidy'] },
-      { id: 'commute', kind: 'yesno', jobCost: true, title: 'Bist du {jahr} zur Arbeit gefahren?', short: 'Weg zur Arbeit', lead: 'Jeder Kilometer zählt, egal ob mit Auto, Bahn, Rad oder zu Fuß.', fields: ['commuteKilometres', 'commuteDays'], needsAll: true, weekly: 'commuteDays', when: has('Employment') },
-      { id: 'homeoffice', kind: 'yesno', jobCost: true, title: 'Hast du von zu Hause aus gearbeitet?', short: 'Homeoffice', lead: 'Je Tag zählen 6 €, höchstens 210 Tage im Jahr. Ein eigenes Arbeitszimmer ist dafür nicht nötig.', fields: ['homeOfficeDays'], weekly: 'homeOfficeDays', rare: ['homeStudy'], rareTitle: 'Eigenes Arbeitszimmer als Mittelpunkt deiner Arbeit', when: has('Employment') },
+      { id: 'commute', kind: 'yesno', tick: { label: 'Ich bin zur Arbeit gefahren', text: 'Mit Auto, Bahn oder Rad, auch zu Fuß' }, jobCost: true, title: 'Bist du {jahr} zur Arbeit gefahren?', short: 'Weg zur Arbeit', lead: 'Jeder Kilometer zählt, egal ob mit Auto, Bahn, Rad oder zu Fuß.', fields: ['commuteKilometres', 'commuteDays'], needsAll: true, weekly: 'commuteDays', when: has('Employment') },
+      { id: 'homeoffice', kind: 'yesno', tick: { label: 'Ich habe zu Hause gearbeitet', text: 'Auch einzelne Tage zählen' }, jobCost: true, title: 'Hast du von zu Hause aus gearbeitet?', short: 'Homeoffice', lead: 'Je Tag zählen 6 €, höchstens 210 Tage im Jahr. Ein eigenes Arbeitszimmer ist dafür nicht nötig.', fields: ['homeOfficeDays'], weekly: 'homeOfficeDays', rare: ['homeStudy'], rareTitle: 'Eigenes Arbeitszimmer als Mittelpunkt deiner Arbeit', when: has('Employment') },
       {
-        id: 'equipment', kind: 'yesno', jobCost: true, title: 'Hast du etwas für die Arbeit gekauft?', short: 'Arbeitsmittel', lead: 'Nur, was dein Arbeitgeber nicht erstattet hat. Bei gemischter Nutzung zählt der berufliche Anteil.', fields: ['workEquipment'], when: has('Employment'),
+        id: 'equipment', kind: 'yesno', tick: { label: 'Ich habe etwas für die Arbeit gekauft', text: 'Laptop, Bürostuhl, Fachbücher, Arbeitskleidung' }, jobCost: true, title: 'Hast du etwas für die Arbeit gekauft?', short: 'Arbeitsmittel', lead: 'Nur, was dein Arbeitgeber nicht erstattet hat. Bei gemischter Nutzung zählt der berufliche Anteil.', fields: ['workEquipment'], when: has('Employment'),
         more: { title: 'Was zählt dazu?', points: ['Laptop, Bildschirm, Drucker, Software', 'Schreibtisch, Stuhl, Lampe', 'Fachbücher und Werkzeug', 'Typische Arbeitskleidung, etwa Kittel oder Sicherheitsschuhe'] },
       },
       {
-        id: 'training', kind: 'yesno', jobCost: true, title: 'Hast du eine Fortbildung selbst bezahlt?', short: 'Fortbildung', lead: 'Kurse, Prüfungen und Seminare für deinen Beruf.', fields: ['training'], when: has('Employment'),
+        id: 'training', kind: 'yesno', tick: { label: 'Ich habe eine Fortbildung bezahlt', text: 'Kurse, Prüfungen, Seminare' }, jobCost: true, title: 'Hast du eine Fortbildung selbst bezahlt?', short: 'Fortbildung', lead: 'Kurse, Prüfungen und Seminare für deinen Beruf.', fields: ['training'], when: has('Employment'),
         more: { title: 'Was zählt dazu?', points: ['Kurs- und Prüfungsgebühren', 'Fahrten und Übernachtungen dafür', 'Bücher und Unterlagen zum Kurs'] },
       },
-      { id: 'union', kind: 'yesno', jobCost: true, title: 'Zahlst du Beiträge an eine Gewerkschaft oder einen Berufsverband?', short: 'Gewerkschaft', fields: ['unionFees'], when: has('Employment') },
+      { id: 'union', kind: 'yesno', tick: { label: 'Ich zahle an eine Gewerkschaft', text: 'Oder an einen Berufsverband' }, jobCost: true, title: 'Zahlst du Beiträge an eine Gewerkschaft oder einen Berufsverband?', short: 'Gewerkschaft', fields: ['unionFees'], when: has('Employment') },
       {
-        id: 'otherwork', kind: 'yesno', jobCost: true, title: 'Hattest du noch andere Kosten für den Job?', short: 'Weitere Jobkosten', lead: 'Nur, was dein Arbeitgeber nicht erstattet hat.', fields: ['travelCosts', 'otherWorkExpenses'], when: has('Employment'),
+        id: 'otherwork', kind: 'yesno', tick: { label: 'Ich hatte andere Kosten für den Job', text: 'Bewerbungen, Dienstreisen, Umzug' }, jobCost: true, title: 'Hattest du noch andere Kosten für den Job?', short: 'Weitere Jobkosten', lead: 'Nur, was dein Arbeitgeber nicht erstattet hat.', fields: ['travelCosts', 'otherWorkExpenses'], when: has('Employment'),
         more: { title: 'Was zählt dazu?', points: ['Bewerbungen: Mappen, Fotos, Fahrten zum Gespräch', 'Dienstreisen: Fahrt, Hotel, Parken', 'Umzug aus beruflichen Gründen', 'Gebühren für das Gehaltskonto'] },
       },
-      { id: 'savingsbonus', kind: 'yesno', flag: 'savingsBonus', title: 'Zahlt dein Arbeitgeber vermögenswirksame Leistungen?', short: 'Sparzulage', lead: 'Steht auf der Gehaltsabrechnung als „VL“. Bis zu einer Einkommensgrenze gibt es dafür die Arbeitnehmer-Sparzulage.', when: has('Employment') },
+      { id: 'savingsbonus', kind: 'yesno', tick: { label: 'Ich bekomme vermögenswirksame Leistungen', text: 'Steht als „VL“ auf der Gehaltsabrechnung' }, flag: 'savingsBonus', title: 'Zahlt dein Arbeitgeber vermögenswirksame Leistungen?', short: 'Sparzulage', lead: 'Steht auf der Gehaltsabrechnung als „VL“. Bis zu einer Einkommensgrenze gibt es dafür die Arbeitnehmer-Sparzulage.', when: has('Employment') },
       {
-        id: 'benefits', kind: 'yesno', title: 'Hast du {jahr} Elterngeld, Krankengeld oder Arbeitslosengeld bekommen?', short: 'Lohnersatz', lead: 'Das ist steuerfrei, ändert aber den Steuersatz für alles andere. Kurzarbeitergeld vom Arbeitgeber steht schon beim Lohn.', fields: ['transferPayments'],
+        id: 'benefits', kind: 'yesno', tick: { label: 'Ich habe Geld statt Lohn bekommen', text: 'Elterngeld, Krankengeld, Arbeitslosengeld' }, title: 'Hast du {jahr} Elterngeld, Krankengeld oder Arbeitslosengeld bekommen?', short: 'Lohnersatz', lead: 'Das ist steuerfrei, ändert aber den Steuersatz für alles andere. Kurzarbeitergeld vom Arbeitgeber steht schon beim Lohn.', fields: ['transferPayments'],
         more: { title: 'Was zählt dazu?', points: ['Elterngeld und Mutterschaftsgeld', 'Krankengeld der gesetzlichen Krankenkasse, Verletztengeld', 'Arbeitslosengeld, nicht aber Bürgergeld oder Grundsicherung', 'Den Betrag nennt der Jahresbescheid der Stelle, die gezahlt hat'] },
       },
       {
@@ -111,44 +113,44 @@ export const CHAPTERS: Chapter[] = [
     title: 'Versicherungen', icon: 'shield',
     questions: [
       {
-        id: 'healthself', kind: 'yesno', title: 'Hast du deine Krankenversicherung selbst bezahlt?', short: 'Krankenversicherung', lead: 'Zum Beispiel in der Rente, freiwillig oder privat versichert. Beiträge vom Lohn kennt die App schon.', fields: ['healthSelf', 'careSelf', 'healthSelfSubsidy'], rare: ['privateHealth', 'privateCare', 'privateSubsidy'], rareTitle: 'Privat versichert',
+        id: 'healthself', kind: 'yesno', tick: { label: 'Ich zahle meine Krankenversicherung selbst', text: 'Freiwillig, privat oder in der Rente, nicht über den Lohn' }, title: 'Hast du deine Krankenversicherung selbst bezahlt?', short: 'Krankenversicherung', lead: 'Zum Beispiel in der Rente, freiwillig oder privat versichert. Beiträge vom Lohn kennt die App schon.', fields: ['healthSelf', 'careSelf', 'healthSelfSubsidy'], rare: ['privateHealth', 'privateCare', 'privateSubsidy'], rareTitle: 'Privat versichert',
         when: (c) => pensioner(c) || !((amount(c, 'healthEmployee') ?? 0) > 0),
         more: { title: 'Wo steht das?', points: ['Gesetzlich: in der Beitragsbescheinigung deiner Krankenkasse', 'Rente: im Brief „Information über die Meldung an die Finanzverwaltung“', 'Privat: in der Jahresbescheinigung der Versicherung, dort der Basisbeitrag'] },
       },
       {
-        id: 'insurance', kind: 'yesno', title: 'Hast du noch andere Versicherungen für dich?', short: 'Andere Versicherungen', lead: 'Sie zählen, soweit die Krankenversicherung den Höchstbetrag nicht schon verbraucht.', fields: ['liabilityInsurance', 'disabilityInsurance', 'healthExtra'],
+        id: 'insurance', kind: 'yesno', tick: { label: 'Ich habe andere Versicherungen', text: 'Haftpflicht, Auto, Unfall, Berufsunfähigkeit, Zahnzusatz' }, title: 'Hast du noch andere Versicherungen für dich?', short: 'Andere Versicherungen', lead: 'Sie zählen, soweit die Krankenversicherung den Höchstbetrag nicht schon verbraucht.', fields: ['liabilityInsurance', 'disabilityInsurance', 'healthExtra'],
         when: (c) => (c.view.estimate?.provisionsRoom ?? 1) > 0 || (['liabilityInsurance', 'disabilityInsurance', 'healthExtra'] as const).some((k) => filled(c.inputs[k])),
         more: { title: 'Was zählt dazu?', points: ['Privathaftpflicht, Kfz-Haftpflicht, Tierhaftpflicht', 'Unfall, Berufsunfähigkeit, Risikoleben', 'Zahnzusatz, Krankenhaus, Krankentagegeld', 'Nicht: Kasko, Hausrat, Rechtsschutz'] },
       },
-      { id: 'basicpension', kind: 'yesno', title: 'Zahlst du in eine Rürup-Rente ein?', short: 'Rürup-Rente', lead: 'Sie heißt auch Basisrente. Riester und Betriebsrente gehören nicht hierher.', fields: ['basicPension'] },
+      { id: 'basicpension', kind: 'yesno', tick: { label: 'Ich zahle in eine Rürup-Rente ein', text: 'Heißt auch Basisrente, nicht Riester' }, title: 'Zahlst du in eine Rürup-Rente ein?', short: 'Rürup-Rente', lead: 'Sie heißt auch Basisrente. Riester und Betriebsrente gehören nicht hierher.', fields: ['basicPension'] },
     ],
   },
   {
     title: 'Haushalt und Gesundheit', icon: 'home',
     questions: [
       {
-        id: 'household', kind: 'yesno', title: 'Hat dir jemand im Haushalt geholfen?', short: 'Hilfe im Haushalt', lead: 'Auch bei Mietern: Hausmeister, Treppenhausreinigung und Winterdienst stehen in der Nebenkostenabrechnung.', fields: ['householdServices'],
+        id: 'household', kind: 'yesno', tick: { label: 'Ich hatte Hilfe im Haushalt', text: 'Auch Hausmeister und Reinigung in der Nebenkostenabrechnung' }, title: 'Hat dir jemand im Haushalt geholfen?', short: 'Hilfe im Haushalt', lead: 'Auch bei Mietern: Hausmeister, Treppenhausreinigung und Winterdienst stehen in der Nebenkostenabrechnung.', fields: ['householdServices'],
         more: { title: 'Was zählt dazu?', points: ['Putzhilfe, Fensterputzer, Gärtner', 'Hausmeister, Reinigung, Winterdienst laut Nebenkostenabrechnung', 'Pflegedienst zu Hause', 'Umzugsfirma bei privatem Umzug', 'Nur per Rechnung und Überweisung bezahlt, bar zählt nicht'] },
       },
       {
-        id: 'craftsmen', kind: 'yesno', title: 'Waren Handwerker bei dir?', short: 'Handwerker', lead: 'Es zählen Lohn, Fahrt und Maschinen, nicht das Material. Die Beträge stehen auf der Rechnung.', fields: ['craftsmenLabour'],
+        id: 'craftsmen', kind: 'yesno', tick: { label: 'Bei mir waren Handwerker', text: 'Reparatur, Renovierung, Schornsteinfeger, Wartung' }, title: 'Waren Handwerker bei dir?', short: 'Handwerker', lead: 'Es zählen Lohn, Fahrt und Maschinen, nicht das Material. Die Beträge stehen auf der Rechnung.', fields: ['craftsmenLabour'],
         more: { title: 'Was zählt dazu?', points: ['Reparaturen und Renovierung in der Wohnung', 'Schornsteinfeger, Heizungswartung', 'Wartung von Aufzug oder Heizung laut Nebenkostenabrechnung', 'Nicht: Neubau', 'Nur per Rechnung und Überweisung bezahlt, bar zählt nicht'] },
       },
       {
-        id: 'medical', kind: 'yesno', title: 'Hast du Krankheitskosten selbst bezahlt?', short: 'Krankheitskosten', lead: 'Sie zählen erst über einer Grenze, die von deinem Einkommen abhängt. Die App rechnet das aus.', fields: ['medicalCosts', 'medicalReimbursed'],
+        id: 'medical', kind: 'yesno', tick: { label: 'Ich habe Krankheitskosten selbst bezahlt', text: 'Brille, Zahnersatz, Medikamente, Zuzahlungen' }, title: 'Hast du Krankheitskosten selbst bezahlt?', short: 'Krankheitskosten', lead: 'Sie zählen erst über einer Grenze, die von deinem Einkommen abhängt. Die App rechnet das aus.', fields: ['medicalCosts', 'medicalReimbursed'],
         more: { title: 'Was zählt dazu?', points: ['Brille, Zahnersatz, Hörgerät', 'Zuzahlungen und Medikamente auf Rezept', 'Krankenhaus, Kur, Physiotherapie auf Verordnung', 'Fahrten zu Behandlungen'] },
       },
       {
-        id: 'disability', kind: 'yesno', title: 'Hast du eine anerkannte Behinderung?', short: 'Behinderung', lead: 'Ab einem Grad von 20 gibt es einen Pauschbetrag, ganz ohne Belege über Kosten.', picks: ['disabilityGrade', 'disabilityMark'],
+        id: 'disability', kind: 'yesno', tick: { label: 'Ich habe eine anerkannte Behinderung', text: 'Ab einem Grad von 20' }, title: 'Hast du eine anerkannte Behinderung?', short: 'Behinderung', lead: 'Ab einem Grad von 20 gibt es einen Pauschbetrag, ganz ohne Belege über Kosten.', picks: ['disabilityGrade', 'disabilityMark'],
         more: { title: 'Wo steht das?', points: ['Im Schwerbehindertenausweis oder im Bescheid des Versorgungsamts', 'Bei Pflegegrad 4 oder 5 im Bescheid der Pflegekasse'] },
       },
-      { id: 'care', kind: 'yesno', title: 'Pflegst du jemanden, ohne Geld dafür zu bekommen?', short: 'Pflege', lead: 'Zu Hause bei dir oder bei der gepflegten Person, ab Pflegegrad 2. Pflegegeld, das du bekommst und behältst, schließt den Pauschbetrag aus.', picks: ['careGrade'] },
+      { id: 'care', kind: 'yesno', tick: { label: 'Ich pflege jemanden', text: 'Ohne Bezahlung, ab Pflegegrad 2' }, title: 'Pflegst du jemanden, ohne Geld dafür zu bekommen?', short: 'Pflege', lead: 'Zu Hause bei dir oder bei der gepflegten Person, ab Pflegegrad 2. Pflegegeld, das du bekommst und behältst, schließt den Pauschbetrag aus.', picks: ['careGrade'] },
       {
-        id: 'burdens', kind: 'yesno', title: 'Hattest du andere große Ausgaben, die unvermeidbar waren?', short: 'Große Ausgaben', lead: 'Nach Abzug von allem, was dir jemand erstattet hat.', fields: ['careCosts', 'funeralCosts', 'otherBurdens'],
+        id: 'burdens', kind: 'yesno', tick: { label: 'Ich hatte andere große Ausgaben, die sein mussten', text: 'Pflegeheim, Bestattung, Schäden durch Brand oder Hochwasser' }, title: 'Hattest du andere große Ausgaben, die unvermeidbar waren?', short: 'Große Ausgaben', lead: 'Nach Abzug von allem, was dir jemand erstattet hat.', fields: ['careCosts', 'funeralCosts', 'otherBurdens'],
         more: { title: 'Was zählt dazu?', points: ['Pflegeheim oder Pflegedienst, für dich oder nahe Angehörige', 'Bestattung, wenn der Nachlass nicht reicht', 'Schäden durch Brand oder Hochwasser an Notwendigem'] },
       },
-      { id: 'donations', kind: 'yesno', title: 'Hast du gespendet?', short: 'Spenden', lead: 'An anerkannte Organisationen, auch Mitgliedsbeiträge für wohltätige Zwecke. Beiträge zum Sportverein zählen nicht.', fields: ['donations'] },
-      { id: 'churchtax', kind: 'yesno', title: 'Hast du {jahr} Kirchensteuer nachgezahlt oder zurückbekommen?', short: 'Kirchensteuer', lead: 'Steht auf dem Steuerbescheid, den du {jahr} bekommen hast. Die Kirchensteuer vom Lohn zählt hier nicht.', fields: ['churchTaxPaid', 'churchTaxRefunded'], when: (c) => !!c.profile.religion && c.profile.religion !== 'VD' },
+      { id: 'donations', kind: 'yesno', tick: { label: 'Ich habe gespendet', text: 'An anerkannte Organisationen' }, title: 'Hast du gespendet?', short: 'Spenden', lead: 'An anerkannte Organisationen, auch Mitgliedsbeiträge für wohltätige Zwecke. Beiträge zum Sportverein zählen nicht.', fields: ['donations'] },
+      { id: 'churchtax', kind: 'yesno', tick: { label: 'Ich habe Kirchensteuer nachgezahlt oder zurückbekommen', text: 'Laut Steuerbescheid, nicht die vom Lohn' }, title: 'Hast du {jahr} Kirchensteuer nachgezahlt oder zurückbekommen?', short: 'Kirchensteuer', lead: 'Steht auf dem Steuerbescheid, den du {jahr} bekommen hast. Die Kirchensteuer vom Lohn zählt hier nicht.', fields: ['churchTaxPaid', 'churchTaxRefunded'], when: (c) => !!c.profile.religion && c.profile.religion !== 'VD' },
     ],
   },
   {
@@ -216,6 +218,17 @@ export function answerOf(q: Question, c: Situation): Answer | null {
 }
 
 export const isOpen = (q: Question, c: Situation): boolean => [null, 'later', 'carried'].includes(answerOf(q, c));
+
+/** Ab so vielen offenen Ja-Nein-Fragen eines Kapitels fragt die App zuerst gesammelt. */
+const ENOUGH_TO_BUNDLE = 3;
+
+/** Die noch unberührten Ja-Nein-Fragen im Kapitel dieser Frage, wenn sich eine Sammelfrage dafür rechnet; sonst leer. */
+export function bundleOf(steps: Step[], id: string, c: Situation): Step[] {
+  const at = steps.find((s) => s.question.id === id);
+  if (!at?.question.tick || answerOf(at.question, c) !== null) return [];
+  const same = steps.filter((s) => s.chapter === at.chapter && s.question.tick && answerOf(s.question, c) === null);
+  return same.length >= ENOUGH_TO_BUNDLE ? same : [];
+}
 
 /** Anteil der beantworteten Fragen; Vorgemerktes zählt nicht als beantwortet. */
 export function progressOf(steps: Step[], c: Situation): number {

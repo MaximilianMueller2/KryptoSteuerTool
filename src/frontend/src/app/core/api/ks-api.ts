@@ -334,6 +334,10 @@ export class KsApi {
     return this.http.delete<TaxReturnView>(`/api/tax-returns/${id}/wage-documents/${documentId}`);
   }
 
+  sendTaxReturn(id: string): Observable<TaxReturnView> {
+    return this.http.post<TaxReturnView>(`/api/tax-returns/${id}/send`, {});
+  }
+
   markTaxReturnSubmitted(id: string, submitted: boolean): Observable<TaxReturnView> {
     return this.http.post<TaxReturnView>(`/api/tax-returns/${id}/submitted`, { submitted });
   }

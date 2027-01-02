@@ -1027,6 +1027,8 @@ export interface TaxReturnView {
   notice?: NoticeView | null;
   /** Seit der Abgabe wurden Angaben geändert, die das Ergebnis verschieben. */
   changedSinceSubmission?: boolean;
+  /** Ob die App selbst absenden darf; `reason` nennt, was fehlt. */
+  direct?: { available: boolean; reason: string | null; receipt: { sentAtUtc: string; ticket: string } | null } | null;
 }
 
 export type Permission = 'Yes' | 'Unclear' | 'No';

@@ -30,7 +30,7 @@ describe('TaxOverview', () => {
     expect(step('data').classList).toContain('next');
     expect(step('data').textContent).toContain('Noch keine Daten');
     expect(href('data')).toBe('/konten');
-    expect(href('return')).toBe('/steuererklaerung/profil/neu');
+    expect(href('return')).toBe('/steuererklaerung');
     expect(el(fixture, 'filings')).toBeNull();
   });
 

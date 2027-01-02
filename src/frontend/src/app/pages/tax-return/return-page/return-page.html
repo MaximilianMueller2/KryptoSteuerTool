@@ -53,7 +53,7 @@
 
     @switch (part()) {
       @case (1) {
-        <ks-step-frame [heading]="v.estimate && v.estimate.refund < 0 ? 'So entsteht deine Nachzahlung' : 'So entsteht deine Erstattung'" key="result" [follows]="true">
+        <ks-step-frame [heading]="!v.estimate ? 'Noch kein Ergebnis' : v.estimate.refund < 0 ? 'So entsteht deine Nachzahlung' : 'So entsteht deine Erstattung'" key="result" [follows]="true">
           @if (v.couple; as c) {
             <ks-couple-choice [couple]="c" [name]="firstName()" [busy]="busy() || saving()" (separate)="assess($event)" />
           }
@@ -68,7 +68,7 @@
       @case (2) {
         <ks-step-frame heading="So gibst du die Erklärung ab" i18n-heading="@@return.handoverTitle" key="handover" [follows]="true">
           <ks-return-handover [view]="v" [person]="person()" [receipts]="receipts()" [unproven]="unproven()" [hasCrypto]="hasCrypto()" [busy]="busy() || saving()"
-            (documents)="documents()" (submitted)="submitted($event)" (removed)="remove()" (restarted)="reset()" (ask)="ask($event)" (transferred)="transferred($event.form, $event.done)"
+            (documents)="documents()" (sent)="send()" (submitted)="submitted($event)" (removed)="remove()" (restarted)="reset()" (ask)="ask($event)" (transferred)="transferred($event.form, $event.done)"
             (updated)="view.set($event)" (receiptsChange)="receipts.set($event)" />
           <ng-container ngProjectAs="[stepNav]"><button matButton type="button" (click)="goTo(1)" data-testid="back" i18n="@@ways.back">Zurück</button></ng-container>
         </ks-step-frame>

@@ -7,6 +7,9 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Steuererklärung mit weniger Klicks:** Statt vieler einzelner Ja-Nein-Fragen tippst du je Kapitel einmal an, was auf dich zutrifft. Nur danach fragt die App genauer.
+- **Direkt ans Finanzamt senden** ist vorbereitet, aber noch gesperrt: Die Finanzverwaltung muss die App erst als Steuersoftware zulassen. Bis dahin gibst du über Mein ELSTER ab.
+- **Nur ein Job, keine Coins?** Die Steuer-Übersicht sagt jetzt, dass du die Konten dann überspringen kannst.
 - **Wie lange reicht dein Geld?** Unter „Vermögen“ steht statt des Vergleichs mit Autos und Wohnungen jetzt, wie lange du von deinem Geld leben könntest, gemessen an deinen eigenen Ausgaben.
 - **Leichter anfangen:** Ohne Konto zeigt jede Seite genau den ersten Schritt. „Wo liegt mein Geld?“ und „Konten“ haben dieselben Knöpfe, und fehlendes Guthaben beim Broker steht in einem Hinweis statt in mehreren.
 - **Finanzplan, den man sofort versteht:** Oben steht, was dir im Monat bleibt, darunter in drei Schritten, wie du mit dem Plan arbeitest: ansehen, ändern, nachsehen. Statt „Optimierungen“ heißt es „Mit den Vorschlägen“, und die Beträge stehen in Euro statt nur in Prozent.

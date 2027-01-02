@@ -1,6 +1,6 @@
 import { ReturnInputs, TaxReturnView } from '../../core/api/models';
 import { adultIn, careCountsIn } from './child-age';
-import { CHAPTERS, Situation, answerOf, knownFrom, progressOf, shortAnswer, stepsFor } from './questions';
+import { CHAPTERS, Situation, answerOf, bundleOf, knownFrom, progressOf, shortAnswer, stepsFor } from './questions';
 
 const situation = (inputs: ReturnInputs = {}, over: Partial<Situation> = {}): Situation => ({
   view: { wages: { values: {} } } as unknown as TaxReturnView, inputs, areas: new Set(['Employment', 'Expenses']), profile: {}, ...over,
@@ -24,6 +24,14 @@ describe('Fragen zur Steuererklärung', () => {
     expect(ids(situation(), known)).not.toContain('taxid');
     expect(ids(situation(), known)).toContain('person');
     expect(ids(situation({ answers: { taxid: 'done' } }), known)).toContain('taxid');
+  });
+
+  it('sammelt nur unberührte Fragen eines Kapitels, und erst ab dreien', () => {
+    const c = situation({ donations: 50, answers: { household: 'later', medical: 'no' } });
+    expect(bundleOf(stepsFor(c, new Set()), 'craftsmen', c).map((s) => s.question.id)).toEqual(['craftsmen', 'disability', 'care', 'burdens']);
+    const few = situation({ donations: 50, answers: { household: 'later', medical: 'no', care: 'no', burdens: 'no' } });
+    expect(bundleOf(stepsFor(few, new Set()), 'craftsmen', few)).toEqual([]);
+    expect(bundleOf(stepsFor(c, new Set()), 'person', c)).toEqual([]);
   });
 
   it('nimmt schon eingetragene Beträge als Antwort', () => {

@@ -8,6 +8,15 @@ So sieht ein Eintrag aus: Datum, Aufgabe mit Nummer, Zahl der Tests je Suite, Li
 
 ## Einträge
 
+### 02.01.2027: Steuererklärung mit Sammelfragen, direktes Senden vorbereitet (#192)
+
+- **Anlass:** Ausdrücklicher Wunsch: leicht erfassen ohne große Geduld, direktes Absenden prüfen und vorbereiten.
+- **Gebaut:** Sammelfragen je Kapitel, Start der Erklärung im gemeinsamen Schritt-Rahmen, gesperrter Knopf „Jetzt absenden“ mit Grund und dem ganzen Ablauf dahinter.
+- **Gelesen:** Seiten von ELSTER für Entwickler, §§ 72a und 87c AO. Ob Privatpersonen zugelassen werden, steht dort nicht.
+- **Geprüft:** alle Backend- und Frontend-Tests, Lint, Build. Im Browser von der ersten Frage bis zur Abgabe mit einer erfundenen Person, am Rechner hell und auf dem Handy dunkel: 15 statt 27 Bildschirme bei einem Häkchen je Kapitel.
+- **Nicht geprüft:** Senden selbst. ERiC lag nicht vor, der Ablauf lief nur mit einem nachgestellten Sender.
+- **Berichtigt:** Vier Testklassen merkten sich das Datum beim Start und fielen über Mitternacht UTC durch.
+
 ### 02.01.2027: „Wie lange reicht dein Geld?“ und der erste Besuch (#191)
 
 - **Anlass:** Ausdrücklicher Wunsch: Der Größenvergleich soll einen Grund haben, da zu sein, und für jeden ernst wirken. Dazu ein Durchgang als jemand, der die App zum ersten Mal öffnet.
