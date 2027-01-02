@@ -8,7 +8,7 @@ import { signOf } from '../../../core/german';
 import { MonthStat, YearFilter, monthStats, yearRows, yearStats } from '../returns';
 import { ChartCard } from '../chart-card/chart-card';
 
-/** So viele Jahre stehen zuerst da; Durchschnitt und Win Rate zählen immer alle. */
+/** So viele Jahre stehen zuerst da; Durchschnitt und Anteil im Plus zählen immer alle. */
 const YEARS = 8;
 const RETRY_MS = 5000;
 /** So oft wird nachgefragt, während der Server fehlende Reihen lädt. */
@@ -34,8 +34,8 @@ export class MonthlyReturns implements OnInit {
 
   protected readonly months = MONTHS;
   protected readonly filters: { id: YearFilter; name: string }[] = [
-    { id: 'all', name: 'Alle Jahre' }, { id: 'midterm', name: 'Midterm Years (2026, 2022, …)' }, { id: 'preElection', name: 'Pre-Election Years (2027, 2023, …)' },
-    { id: 'election', name: 'Election Years (2028, 2024, …)' }, { id: 'postElection', name: 'Post-Election Years (2025, 2021, …)' },
+    { id: 'all', name: 'Alle Jahre' }, { id: 'midterm', name: 'Jahre mit US-Kongresswahl (2026, 2022, …)' }, { id: 'preElection', name: 'Jahre vor der US-Präsidentenwahl (2027, 2023, …)' },
+    { id: 'election', name: 'Jahre mit US-Präsidentenwahl (2028, 2024, …)' }, { id: 'postElection', name: 'Jahre nach der US-Präsidentenwahl (2025, 2021, …)' },
   ];
   protected readonly tables = signal<ReturnTable[]>([]);
   protected readonly loading = signal(true);
@@ -62,7 +62,7 @@ export class MonthlyReturns implements OnInit {
   protected readonly footer = computed(() => {
     const all = [...this.stats(), yearStats(this.data())];
     const row = (name: string, text: (s: MonthStat) => string) => ({ name, cells: all.map((s) => (s ? { text: text(s), up: s.mean >= 0 } : null)) });
-    return [row('Avg', (s) => signed(s.mean)), row('± Sd', (s) => (s.deviation === null ? '–' : formatNumber(s.deviation * 100, s.deviation < 1 ? 1 : 0))), row('Win Rate', (s) => `${s.up}/${s.count}`)];
+    return [row('Schnitt', (s) => signed(s.mean)), row('Streuung', (s) => (s.deviation === null ? '–' : formatNumber(s.deviation * 100, s.deviation < 1 ? 1 : 0))), row('Im Plus', (s) => `${s.up}/${s.count}`)];
   });
   /** Der laufende Monat und was er sonst brachte. */
   protected readonly reading = computed(() => {

@@ -70,8 +70,8 @@ export const SIGNS: { id: TurnSign; name: string; bottom: string; top: string }[
 export const NEEDED = 4;
 
 export const TRENDS: Record<TrendState, { name: string; icon: string; about: string }> = {
-  Up: { name: 'Uptrend', icon: 'trending_up', about: 'Higher Highs, Higher Lows' },
-  Down: { name: 'Downtrend', icon: 'trending_down', about: 'Lower Highs, Lower Lows' },
+  Up: { name: 'Aufwärtstrend', icon: 'trending_up', about: 'Hochs und Tiefs steigen' },
+  Down: { name: 'Abwärtstrend', icon: 'trending_down', about: 'Hochs und Tiefs fallen' },
   Mixed: { name: 'Kein Trend', icon: 'trending_flat', about: 'Hochs und Tiefs ohne klare Folge' },
 };
 

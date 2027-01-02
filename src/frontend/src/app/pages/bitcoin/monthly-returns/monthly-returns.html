@@ -1,11 +1,11 @@
 <ks-chart-card heading="Monthly Returns" i18n-heading="@@ret.title" [reading]="reading()" [source]="source()" i18n-help="@@ret.help"
-  help="Jede Zelle zeigt, um wie viel Prozent der Kurs in diesem Monat stieg oder fiel, von Monatsende zu Monatsende. Unten stehen der Durchschnitt je Monat (Avg), die übliche Abweichung davon (Sd) und in wie vielen Jahren der Monat im Plus endete (Win Rate). Mit der Auswahl der Jahre siehst du nur Jahre derselben Art im US-Wahlzyklus: Midterm Years, in denen der Kongress gewählt wird, waren an der Börse oft schwächer. Ist die Abweichung viel größer als der Durchschnitt, sagt der Monat für sich wenig aus. Fonds sind ohne Ausschüttungen gerechnet, der laufende Monat zählt im Durchschnitt nicht mit.">
+  help="Jede Zelle zeigt, um wie viel Prozent der Kurs in diesem Monat stieg oder fiel, von Monatsende zu Monatsende. Unten stehen der Durchschnitt je Monat (Schnitt), die übliche Abweichung davon (Streuung) und in wie vielen Jahren der Monat im Plus endete. Mit der Auswahl der Jahre siehst du nur Jahre derselben Art im US-Wahlzyklus: Jahre, in denen nur der Kongress gewählt wird, waren an der Börse oft schwächer. Ist die Streuung viel größer als der Schnitt, sagt der Monat für sich wenig aus. Fonds sind ohne Ausschüttungen gerechnet, der laufende Monat zählt im Durchschnitt nicht mit.">
   @if (tables().length > 0) {
     <div class="controls">
       @if (!table()) { <label><span i18n="@@ret.asset">Wert</span><select [value]="chosen()" (change)="chosen.set($any($event.target).value)" data-testid="ret-asset">@for (t of tables(); track t.id) { <option [value]="t.id" [selected]="t.id === chosen()">{{ t.name }}</option> }</select></label> }
       <label><span i18n="@@ret.years">Jahre</span><select [value]="filter()" (change)="filter.set($any($event.target).value)" data-testid="ret-years">@for (f of filters; track f.id) { <option [value]="f.id">{{ f.name }}</option> }</select></label>
       <mat-button-toggle-group [value]="look()" (change)="look.set($event.value)" hideSingleSelectionIndicator aria-label="Färbung" i18n-aria-label="@@ret.look">
-        <mat-button-toggle value="heat" i18n="@@ret.heat">Heatmap</mat-button-toggle><mat-button-toggle value="sign" i18n="@@ret.sign">Green/Red</mat-button-toggle>
+        <mat-button-toggle value="heat" i18n="@@ret.heat">Abgestuft</mat-button-toggle><mat-button-toggle value="sign" i18n="@@ret.sign">Grün und Rot</mat-button-toggle>
       </mat-button-toggle-group>
     </div>
     <div class="scroll" tabindex="0" role="region" aria-label="Monatsrenditen in Prozent" i18n-aria-label="@@ret.region">

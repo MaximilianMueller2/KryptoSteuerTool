@@ -25,7 +25,7 @@ describe('ChartAnalysis', () => {
     http.expectOne('/api/charts/BTC/4h').flush(chartView());
     await fixture.whenStable();
     expect(text(fixture, 'glance-word')).toBe('Eher positiv');
-    expect(text(fixture, 'trend')).toContain('Uptrend');
+    expect(text(fixture, 'trend')).toContain('Aufwärtstrend');
     expect(text(fixture, 'glance-bottom')).toContain('4');
     expect(text(fixture, 'theory')).toContain('Double Bottom');
     const root: HTMLElement = fixture.nativeElement;
@@ -84,7 +84,7 @@ describe('ChartAnalysis', () => {
     expect(first.cancelled).toBe(true);
     http.expectOne('/api/charts/BTC/1d').flush(chartView({ timeframe: '1d', trend: { state: 'Down', since: 1, breakAt: 120, broken: false } }));
     await fixture.whenStable();
-    expect(text(fixture, 'trend')).toContain('Downtrend');
+    expect(text(fixture, 'trend')).toContain('Abwärtstrend');
   });
 
   it('meldet eine gestörte Quelle und versucht es erneut', async () => {

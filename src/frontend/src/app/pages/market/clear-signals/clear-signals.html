@@ -31,12 +31,12 @@
     <details class="more" data-testid="signals-rotation">
       <summary><ng-container i18n="@@sig.rotation">Fließt Geld in andere Coins?</ng-container>&ngsp;@if (r.active) { <ng-container i18n="@@sig.rotationOn">Ja, sie laufen heiß</ng-container> } @else { <ng-container i18n="@@sig.rotationOff">Gerade nicht auffällig</ng-container> }</summary>
       <p class="muted">{{ r.last || r.state }}</p>
-      <p i18n="@@sig.rotationIntro">Nach üblicher Lesart wandert Geld erst spät im Zyklus von Bitcoin in Altcoins. Laufen sie viel besser, wäre das also ein Warnzeichen für Bitcoin. So stand Bitcoin ein Jahr später:</p>
+      <p i18n="@@sig.rotationIntro">Nach üblicher Lesart wandert Geld erst spät im Zyklus von Bitcoin in andere Coins. Laufen sie viel besser, wäre das also ein Warnzeichen für Bitcoin. So stand Bitcoin ein Jahr später:</p>
       <ul class="eras">@for (e of r.eras; track e) { <li>{{ e }}</li> }</ul>
       <p>@if (r.holds) { <ng-container i18n="@@sig.rotationHolds">Die Richtung war in beiden Zeitabschnitten dieselbe. In die Prognose geht das Zeichen trotzdem nicht ein, weil sie dadurch bisher nicht genauer wurde.</ng-container> } @else { <strong i18n="@@sig.rotationTurned">Die Wirkung hat sich umgekehrt.</strong>&ngsp;<ng-container i18n="@@sig.rotationOut">Deshalb zählt das Zeichen weder als Top-Signal noch in der Prognose.</ng-container> }</p>
       <details class="more inner">
         <summary i18n="@@sig.altsTitle">Liefen andere Coins besser, wenn Bitcoin überhitzt war?</summary>
-        <p i18n="@@sig.altsText">Früher ja, zuletzt nicht. Stand der MVRV von Bitcoin im oberen Fünftel der letzten vier Jahre, lief ein mittlerer großer Altcoin in den 180 Tagen danach bis 2020 um 16 % besser als Bitcoin, seit 2021 um 18 % schlechter (Rückrechnung mit 13 Coins, Stand 27.12.2026). Untersucht sind nur Coins, die es noch gibt; mit den verschwundenen sähe es schlechter aus.</p>
+        <p i18n="@@sig.altsText">Früher ja, zuletzt nicht. Stand der MVRV von Bitcoin im oberen Fünftel der letzten vier Jahre, lief ein mittlerer großer Coin in den 180 Tagen danach bis 2020 um 16 % besser als Bitcoin, seit 2021 um 18 % schlechter (Rückrechnung mit 13 Coins, Stand 27.12.2026). Untersucht sind nur Coins, die es noch gibt; mit den verschwundenen sähe es schlechter aus.</p>
       </details>
     </details>
   }

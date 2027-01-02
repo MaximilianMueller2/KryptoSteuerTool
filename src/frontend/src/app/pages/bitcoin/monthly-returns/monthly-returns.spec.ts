@@ -24,7 +24,7 @@ describe('MonthlyReturns', () => {
     pick('ret-asset', 'ndx');
     pick('ret-years', 'midterm');
     expect(fixture.nativeElement.querySelectorAll('tbody tr').length).toBe(2);
-    expect(text(fixture, 'returns')).toMatch(/Avg.*−2,0.*Win Rate.*0\/1/);
+    expect(text(fixture, 'returns')).toMatch(/Schnitt.*−2,0.*Im Plus.*0\/1/);
   });
 
   it('fragt nach, solange der Server noch lädt', () => {

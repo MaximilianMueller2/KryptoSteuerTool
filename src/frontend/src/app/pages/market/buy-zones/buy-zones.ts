@@ -8,7 +8,7 @@ const MARKS = {
   realized: { name: 'Realized Price', about: 'Kurs, zu dem alle Bitcoin im Schnitt zuletzt bewegt wurden, ungefähr der Einstand aller Besitzer.' },
   '200-week': { name: '200-Week MA', about: 'Durchschnittskurs der letzten 200 Wochen, also von fast vier Jahren.' },
 } as const;
-const ROLES = [{ tone: 'likely', name: 'am ehesten erreichbar' }, { tone: 'middle', name: 'sehr günstig' }, { tone: 'best', name: 'Best Case' }];
+const ROLES = [{ tone: 'likely', name: 'am ehesten erreichbar' }, { tone: 'middle', name: 'sehr günstig' }, { tone: 'best', name: 'im besten Fall' }];
 
 /** Nur Kurse, die gemessen an der Geschichte wirklich günstig waren: was daraus wurde und wie wahrscheinlich sie wiederkommen. */
 @Component({ selector: 'ks-buy-zones', imports: [MatIconModule], templateUrl: './buy-zones.html', styleUrl: './buy-zones.scss' })

@@ -161,7 +161,7 @@ export const CHARTS: ChartDef[] = [
   {
     id: 'season', area: 'altcoins', heading: 'Altcoin Season Index', source: 'altcoins', format: (v) => formatPercent(v, 0), domain: [0, 100], from: '2019-10-01', days: YEARS(4),
     guides: [{ name: 'Altcoin Season', value: 75 }, { name: 'Bitcoin Season', value: 25 }], lines: single('Index', 'altcoin-season'),
-    help: 'Anteil der 50 größten Altcoins, die in den letzten 90 Tagen besser liefen als Bitcoin. Stablecoins und an andere Coins gebundene Token zählen nicht mit.',
+    help: 'Anteil der 50 größten Coins nach Bitcoin, die in den letzten 90 Tagen besser liefen als Bitcoin. Stablecoins und an andere Coins gebundene Token zählen nicht mit.',
   },
 ];
 

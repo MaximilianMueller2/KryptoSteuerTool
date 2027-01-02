@@ -20,7 +20,7 @@ type Extra = 'phases' | 'grind' | 'averages';
 type Range = 'low' | 'high' | 'cycle' | 'all';
 
 /** Rot kommt am ehesten, Grün ist der extremste Kurs. Gilt für Tief und Hoch. */
-const STEPS = [{ tone: 'likely', name: 'am ehesten', color: 'var(--ks-low)', adjective: 'roten' }, { tone: 'middle', name: 'besser', color: 'var(--ks-mid)', adjective: 'gelben' }, { tone: 'best', name: 'Best Case', color: 'var(--ks-high)', adjective: 'grünen' }];
+const STEPS = [{ tone: 'likely', name: 'am ehesten', color: 'var(--ks-low)', adjective: 'roten' }, { tone: 'middle', name: 'besser', color: 'var(--ks-mid)', adjective: 'gelben' }, { tone: 'best', name: 'im besten Fall', color: 'var(--ks-high)', adjective: 'grünen' }];
 const period = (box: PriceBox): string => monthSpan(box.start, box.end);
 /** So viele Tage zeigt „Zyklus“ vor heute. */
 const CYCLE_DAYS = 4.6 * 365;
