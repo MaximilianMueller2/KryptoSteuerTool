@@ -10,8 +10,8 @@ export interface WorldDef { id: WorldId; title: string; icon: string; path: stri
 
 export const WORLDS: WorldDef[] = [
   { id: 'bitcoin', title: 'Bitcoin', icon: 'currency_bitcoin', path: '/markt/krypto/lage', what: 'Die größte Kryptowährung. Ihr Kurs zieht fast alle anderen mit.', many: '', list: '' },
-  { id: 'og', title: 'OG-Coins', icon: 'history_edu', path: '/markt/krypto/lage/og-coins', what: 'Die ersten Coins, die sich nach Bitcoin durchgesetzt haben, allen voran Ethereum. Alle gibt es seit 2017 oder länger.', many: 'Coins', list: 'Die einzelnen Coins' },
-  { id: 'alts', title: 'Altcoins', icon: 'scatter_plot', path: '/markt/krypto/lage/altcoins', what: 'Die neueren großen Coins wie Solana und BNB, zusammengefasst. Chancen und Risiken sind hier am größten.', many: 'Coins', list: 'Die einzelnen Coins' },
+  { id: 'og', title: 'Ältere Coins', icon: 'history_edu', path: '/markt/krypto/lage/og-coins', what: 'Die ersten Coins, die sich nach Bitcoin durchgesetzt haben, allen voran Ethereum. Alle gibt es seit 2017 oder länger.', many: 'Coins', list: 'Die einzelnen Coins' },
+  { id: 'alts', title: 'Neuere Coins', icon: 'scatter_plot', path: '/markt/krypto/lage/altcoins', what: 'Die neueren großen Coins wie Solana und BNB, zusammengefasst. Chancen und Risiken sind hier am größten.', many: 'Coins', list: 'Die einzelnen Coins' },
   { id: 'stocks', title: 'Aktien', icon: 'apartment', path: '/markt/aktien/lage', what: '42 Aktienmärkte von S&P 500 und DAX bis Japan, gemessen in Euro und mit Ausschüttungen.', many: 'Märkten', list: 'Alle Märkte im Einzelnen' },
   { id: 'commodities', title: 'Rohstoffe', icon: 'diamond', path: '/markt/rohstoffe/lage', what: '14 Rohstoffe von Gold bis Kakao, gemessen in Euro.', many: 'Rohstoffen', list: 'Alle Rohstoffe im Einzelnen' },
 ];

@@ -90,7 +90,7 @@ Wer hier sein Geld ordnet, soll sich sicher fühlen. Das entsteht durch Klarheit
 
 ## Sprache
 
-Die Lage heißt „positiv“, „negativ“ oder „gemischt“ statt „bullish“ und „bearish“. Namen von Indikatoren und Mustern bleiben englisch, weil man sie überall so findet. Englische Schlagzeilen sind als Original gekennzeichnet.
+Die Lage heißt „positiv“, „negativ“ oder „gemischt“ statt „bullish“ und „bearish“. Namen einzelner Indikatoren und Muster (RSI, Golden Cross) bleiben englisch, weil man sie überall so findet. Deutsch sind seit #193 alle Überschriften, Ansichten und Einstufungen: Bewertung, Trefferquote, Stimmung, „überhitzt“ statt Overheated, „große Angst“ statt Extreme Fear. Wer ein Fachwort neu auf eine Seite bringt, erklärt es in `core/words/glossary.ts`; die Liste steht unter „Begriffe einfach erklärt“ im Fuß jeder Seite und in der Suche. Englische Schlagzeilen sind als Original gekennzeichnet.
 
 ## Was aus der Wunschliste anders gelöst ist
 

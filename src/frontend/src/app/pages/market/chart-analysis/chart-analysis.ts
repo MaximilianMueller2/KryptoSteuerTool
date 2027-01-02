@@ -39,7 +39,7 @@ export class ChartAnalysis implements OnInit {
 
   protected readonly timeframes = TIMEFRAMES;
   protected readonly layerNames: ChoiceOption<Layer>[] = [
-    { id: 'zones', label: 'Bottom & Top Zones' }, { id: 'patterns', label: 'Patterns' }, { id: 'structure', label: 'Market Structure' }, { id: 'levels', label: 'Support & Resistance' },
+    { id: 'zones', label: 'Tief- und Hochzonen' }, { id: 'patterns', label: 'Muster' }, { id: 'structure', label: 'Hochs und Tiefs' }, { id: 'levels', label: 'Unterstützung und Widerstand' },
     { id: 'signals', label: 'Candlesticks' }, { id: 'past', label: 'Vergangenes' },
   ];
   protected readonly shown = computed(() => [...this.layers()]);

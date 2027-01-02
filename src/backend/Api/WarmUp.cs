@@ -33,7 +33,7 @@ public sealed class WarmUp(BitcoinRefresher bitcoin, MarketRefresher market, For
                 ($"Indikatoren {kind}", (sp, token) => sp.GetRequiredService<FactorService>().GetAsync(kind, kind == AssetClass.Stocks ? AssetCatalog.World.Id : AssetCatalog.Goods.Id, token)),
             }),
             ("Vergleich der Aktienmärkte", (sp, token) => sp.GetRequiredService<AssetStoryService>().GetTableAsync(token)),
-            ("Black-Swan-Barometer", (sp, token) => sp.GetRequiredService<RiskService>().GetAsync(token)),
+            ("Krisen-Barometer", (sp, token) => sp.GetRequiredService<RiskService>().GetAsync(token)),
             ("Indikatoren Krypto", (sp, token) => sp.GetRequiredService<IndicatorService>().GetBoardAsync(AssetClass.Crypto, token)),
             .. ForecastService.Coins.Skip(1).Select(coin => ($"Prognose {coin.Symbol}", (Func<IServiceProvider, CancellationToken, Task>)((sp, token) => sp.GetRequiredService<ForecastService>().PrepareAsync(coin, token)))),
         ];

@@ -8,6 +8,14 @@ So sieht ein Eintrag aus: Datum, Aufgabe mit Nummer, Zahl der Tests je Suite, Li
 
 ## Einträge
 
+### 02.01.2027: Verständliche Wörter, Begriffe einfach erklärt (#193)
+
+- **Anlass:** Ausdrücklicher Wunsch: Begriffe wie „Black Swan“ sagen den meisten Menschen nichts.
+- **Gebaut:** deutsche Namen für Ansichten, Überschriften und Einstufungen, neue Seite `/begriffe` mit Einträgen in der Suche, Umleitung der alten Adresse, Verkäufe von Wertpapieren je Verkauf zusammengefasst.
+- **Gefunden:** Auf einem 320 px breiten Handy war die Spalte „Gewinn“ bei den Verkäufen abgeschnitten, jetzt passt sie.
+- **Geprüft:** 1.010 Frontend-Tests, Lint und Build, alle Backend-Tests. Neue und geänderte Seiten im Browser auf 1280, 390 und 320 px, hell und dunkel, mit erfundenen Konten.
+- **Nicht geprüft:** Die Erklärungen sind selbst geschrieben und von niemandem ohne Vorwissen gegengelesen.
+
 ### 02.01.2027: Steuererklärung mit Sammelfragen, direktes Senden vorbereitet (#192)
 
 - **Anlass:** Ausdrücklicher Wunsch: leicht erfassen ohne große Geduld, direktes Absenden prüfen und vorbereiten.

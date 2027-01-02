@@ -18,7 +18,7 @@ export class FearGreed {
   protected readonly label = fearLabel;
   protected readonly format = (v: number) => formatNumber(v);
   protected readonly domain: [number, number] = [0, 100];
-  protected readonly guides = [{ name: 'Extreme Greed ab 75', value: 75 }, { name: 'Extreme Fear unter 25', value: 25 }];
+  protected readonly guides = [{ name: 'Große Gier ab 75', value: 75 }, { name: 'Große Angst unter 25', value: 25 }];
   protected readonly source = computed(() => this.view().sources.find((s) => s.id === 'fear-greed'));
   protected readonly values = computed(() => this.view().fearGreed);
   protected readonly now = computed(() => this.values()[this.values().length - 1]);

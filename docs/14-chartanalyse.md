@@ -5,7 +5,7 @@ Die App sucht selbst nach Chartmustern, Kerzenmustern, Trends (HH, HL, LH, LL), 
 
 - **Indikatoren** (`/markt/krypto/indikatoren`, ganz oben): Kerzenchart für 21 Coins. Der **Überblick** zeigt die Lage in einem Wort und bis zu vier mögliche Fortsetzungen, die **Details** alle Funde mit einblendbaren Ebenen.
 - **Prognose** (`/markt/krypto/prognose`, Ansicht „Kaufen & Verkaufen“, Teil „Signale“, „Was zeigt der Kerzenchart?“): alle vier Zeitebenen des gewählten Coins auf einen Blick.
-- **Aktien und Rohstoffe:** dieselbe Auswertung für 7 Aktienmärkte und 7 Rohstoffe, als aufklappbarer Teil unter Indikatoren („Trend“ → „Patterns & Structure“) und Kursprognose („Kursspannen“ → „Chartanalyse“), dazu eingeklappt je Einzelaktie im Aktien-Check.
+- **Aktien und Rohstoffe:** dieselbe Auswertung für 7 Aktienmärkte und 7 Rohstoffe, als aufklappbarer Teil unter Indikatoren („Trend“ → „Chartmuster“) und Kursprognose („Kursspannen“ → „Chartanalyse“), dazu eingeklappt je Einzelaktie im Aktien-Check.
 - **Die KI in der Prognose** bekommt dieselben Funde samt Trefferquote, bei Aktien und Rohstoffen ohne Kurse, nur als Abstand in Prozent ([13-ki-analyse.md](13-ki-analyse.md)).
 
 **Was ein Muster überholen kann:** Bei Einzelaktien steht über dem Chart, wie viel der Bewegung vom Gesamtmarkt kam und wann die nächsten Quartalszahlen erwartet werden ([38](38-faktoren.md)).

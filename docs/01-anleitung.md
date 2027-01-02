@@ -228,20 +228,20 @@ Direkt senden kann die App nicht (siehe `docs/08-steuererklaerung.md`).
 ## 9. Indikatoren
 
 Unter **Markt** hat jede Klasse (Krypto, Aktien, Rohstoffe) eine Seite „Indikatoren“. Oben rechts wählst du den Coin, das Land oder den Rohstoff; die App merkt sich deine Wahl. Der **Überblick** zeigt zuerst, welche bekannten Signale gerade anschlagen, und **ob sie früher halfen**: „Half in beiden Zeiträumen“, „Uneinheitlich“, „Half nicht“ oder „Zu wenig Geschichte“. Ein Klick auf eine Zeile zeigt den Beleg.
-**Trend**, **Momentum** und **Valuation & Risk** enthalten die Schaubilder, **Monthly Returns** die Monate im Vergleich, **Track Record** alle Signale nach Verlässlichkeit. Auch ein bewährtes Signal ist keine Garantie, weil alle Märkte oft gemeinsam fallen. Rechenweg: `docs/20-indikatoren.md`.
+**Trend**, **Schwung** und **Bewertung und Risiko** enthalten die Schaubilder, **Monate im Vergleich** die Monate im Vergleich, **Trefferquote** alle Signale nach Verlässlichkeit. Auch ein bewährtes Signal ist keine Garantie, weil alle Märkte oft gemeinsam fallen. Rechenweg: `docs/20-indikatoren.md`.
 
 ### Bitcoin
 
 Alle Indikatoren sind gleich geordnet: **Überblick**, **Bewertung**, **Trend** und, außer bei anderen Coins als Bitcoin, **Stimmung & Umfeld**. Hat eine Ansicht viele Teile, klappst du sie einzeln auf. Bei Aktien und Rohstoffen gibt es zusätzlich:
 
-- **Valuation & Risk:** Ist der Markt teuer? Bei Aktien Buffett Indicator, CAPE, Equity Risk Premium und Dividend Yield, bei Rohstoffen der Preis nach Abzug der Inflation. Die Balken „Was in den folgenden Jahren kam“ zeigen, wie es nach günstigen und teuren Zeiten weiterging. Für das nächste Jahr sagt die Bewertung fast nichts.
+- **Bewertung und Risiko:** Ist der Markt teuer? Bei Aktien Buffett Indicator, CAPE, Equity Risk Premium und Dividend Yield, bei Rohstoffen der Preis nach Abzug der Inflation. Die Balken „Was in den folgenden Jahren kam“ zeigen, wie es nach günstigen und teuren Zeiten weiterging. Für das nächste Jahr sagt die Bewertung fast nichts.
 - **Sentiment:** Wie ängstlich oder gierig sind die Anleger, und worauf setzen große Spekulanten?
 - **Macro:** Zinsen, Inflation, US-Dollar und Arbeitsmarkt.
 - **Seasonality:** Welche Monate früher gut liefen, und ob das verlässlich war (meist nicht).
 
 Steht an einem Signal **„hier umgekehrt“**, half es zwar bei den meisten, beim gewählten Wert aber nie. Die meisten dieser Zahlen kommen aus den USA, auch wenn du ein anderes Land gewählt hast; das steht unter dem Schaubild.
 
-Für Bitcoin zeigt die Seite zusätzlich, wo er im Zyklus steht: oben Kurs und Zyklus-Barometer, darunter dieselben vier Ansichten. Der **Überblick** zeigt alle Indikatoren mit ihrer Lesart nebeneinander, ein Klick führt zum Schaubild. Die Teile zum Aufklappen: **Cycle** (Spirale, frühere Zyklen, Monate), **Valuation** (teuer oder günstig?), **Trend**, **Sentiment & Fed**, **Patterns & Structure** (Kerzenchart mit Mustern) und **Liquidations**. Das Menü läuft beim Scrollen oben mit. Alles aktualisiert sich von selbst, solange die Seite offen ist.
+Für Bitcoin zeigt die Seite zusätzlich, wo er im Zyklus steht: oben Kurs und Zyklus-Barometer, darunter dieselben vier Ansichten. Der **Überblick** zeigt alle Indikatoren mit ihrer Lesart nebeneinander, ein Klick führt zum Schaubild. Die Teile zum Aufklappen: **Cycle** (Spirale, frühere Zyklen, Monate), **Valuation** (teuer oder günstig?), **Trend**, **Sentiment & Fed**, **Chartmuster** (Kerzenchart mit Mustern) und **Liquidations**. Das Menü läuft beim Scrollen oben mit. Alles aktualisiert sich von selbst, solange die Seite offen ist.
 „Wie lese ich das?“ erklärt jedes Schaubild. In jedem Schaubild kannst du:
 
 - **filtern:** Klick auf einen Namen in der Legende blendet die Linie aus oder wieder ein.
@@ -257,10 +257,10 @@ In der Spirale hebt ein Klick auf einen Zeitraum diesen Zyklus hervor.
 
 **Monthly Returns:** Die Tabelle zeigt je Jahr und Monat, wie viel Prozent Bitcoin, der Nasdaq 100 oder ein großer ETF gewann oder verlor. Unter „Jahre“ wählst du zum Beispiel nur „Midterm Years“.
 
-Unter **Patterns & Structure** steht der Kerzenchart. Wähle Coin und Kerzendauer: Ein Wort sagt dir, ob die Lage eher positiv, eher negativ oder unklar ist, und bis zu welchem Kurs das gilt. Pfeile zeigen bis zu vier mögliche Fortsetzungen, gestrichelt heißt: gilt erst ab einem bestimmten Kurs.
+Unter **Chartmuster** steht der Kerzenchart. Wähle Coin und Kerzendauer: Ein Wort sagt dir, ob die Lage eher positiv, eher negativ oder unklar ist, und bis zu welchem Kurs das gilt. Pfeile zeigen bis zu vier mögliche Fortsetzungen, gestrichelt heißt: gilt erst ab einem bestimmten Kurs.
 Ein Klick auf eine Karte darunter zeigt nur diese Theorie, mit Ziel, Stopp und der Quote, mit der sie früher aufging. Alles Weitere steht unter **Details**: jedes Muster, Trends (Higher Highs, Lower Lows …), Unterstützungen, die Anzeichen für Böden und Hochs und die Rückrechnung. „Vorteil nicht belegt“ heißt dort: Verlass dich nicht darauf. Einzelheiten: `docs/14-chartanalyse.md`.
 
-Bei **Aktien und Rohstoffen** liegt derselbe Chart unter „Trend“ → „Patterns & Structure“, in der Kursprognose unter „Kursspannen“ → „Chartanalyse“ und bei einzelnen Aktien im Aktien-Check. Er zeigt nur Zeiten, zu denen die Börse offen hat. Für manche Märkte, etwa den DAX, gibt es frei keine Kerzen, dann steht der Grund da. Kein Muster hatte hier früher einen belegten Vorteil.
+Bei **Aktien und Rohstoffen** liegt derselbe Chart unter „Trend“ → „Chartmuster“, in der Kursprognose unter „Kursspannen“ → „Chartanalyse“ und bei einzelnen Aktien im Aktien-Check. Er zeigt nur Zeiten, zu denen die Börse offen hat. Für manche Märkte, etwa den DAX, gibt es frei keine Kerzen, dann steht der Grund da. Kein Muster hatte hier früher einen belegten Vorteil.
 
 Mit der Steuer hat der Bereich nichts zu tun, und er ist keine Empfehlung. Quellen und Rechenweg: `docs/09-bitcoin.md`.
 
@@ -335,8 +335,8 @@ Ohne Bankkonto stehen hier nur Kartenzahlungen aus dem Export von Trade Republic
 
 **„Kurz erklärt“** sagt zu jedem Markt und Rohstoff, was du kaufst, was den Kurs stützt oder drückt und was gerade zählt, mit Quellen. **Termine** zeigt die nächsten Tage, an denen Kurse oft springen, etwa Zinsentscheide oder Lagerberichte, in deutscher Zeit.
 
-Bei **Aktien** steht darunter ein zweiter Tacho, das **Black-Swan-Barometer**: Wie wahrscheinlich ist ein großer Absturz wie 2008 in den nächsten zwölf Monaten? Vier Warnzeichen aus Wirtschaft, Zinsen, Kursen und Ölpreis bestimmen die Zahl, gemessen an allen Abstürzen seit 1961. **„So kommt die Zahl zustande“** öffnet sechs Ansichten: Der **Überblick** zeigt den Frühwarn-Score von 0 bis 100 (normal, erhöht, kritisch) und welcher von acht Bereichen auffällt. **Krisen** stellt heute neben die Zeit vor 2000, 2008 und 2020. **Kombinationen** zeigt, ob mehrere Warnungen zusammentreffen. In **Weltlage** prüft eine KI Kriege, Drohungen und Politik (eigener Schlüssel, auf Wunsch jede Woche). Der **Stresstest** rechnet einen gedachten Schock durch, und die **Checkliste** sagt, was gemessen wird und was fehlt. Einen echten Black Swan kann niemand vorhersagen; nimm die Zahl als Hinweis, nicht als Warnsystem.
-**Krypto** ist geteilt in **Bitcoin**, **OG-Coins** (die ersten nach Bitcoin, wie Ethereum) und **Altcoins** (die neueren großen).
+Bei **Aktien** steht darunter ein zweiter Tacho, das **Krisen-Barometer**: Wie wahrscheinlich ist ein großer Absturz wie 2008 in den nächsten zwölf Monaten? Vier Warnzeichen aus Wirtschaft, Zinsen, Kursen und Ölpreis bestimmen die Zahl, gemessen an allen Abstürzen seit 1961. **„So kommt die Zahl zustande“** öffnet sechs Ansichten: Der **Überblick** zeigt den Frühwarn-Score von 0 bis 100 (normal, erhöht, kritisch) und welcher von acht Bereichen auffällt. **Krisen** stellt heute neben die Zeit vor 2000, 2008 und 2020. **Kombinationen** zeigt, ob mehrere Warnungen zusammentreffen. In **Weltlage** prüft eine KI Kriege, Drohungen und Politik (eigener Schlüssel, auf Wunsch jede Woche). Der **Stresstest** rechnet einen gedachten Schock durch, und die **Checkliste** sagt, was gemessen wird und was fehlt. Einen echten Black Swan kann niemand vorhersagen; nimm die Zahl als Hinweis, nicht als Warnsystem.
+**Krypto** ist geteilt in **Bitcoin**, **Ältere Coins** (die ersten nach Bitcoin, wie Ethereum) und **Neuere Coins** (wie Solana).
 
 Die Seite **Bitcoin** sammelt, was gerade auf Bitcoin wirkt: Käufe großer Anleger, wie viele Bitcoin Wale und Kleinanleger halten, Zinsen und Geldmenge, US-Wirtschaft, Aktienmarkt, und Altcoins. Ein Barometer zeigt die Gesamtlage, darunter wählst du einen Bereich; der Punkt davor zeigt, ob er hilft (grün) oder bremst (rot). Dort hat jede Kennzahl ihren Wert und eine Skala: von bearish (links, spricht für fallende Kurse) bis bullish (rechts, spricht für steigende).
 Das ist die übliche Lesart eines Werts, keine Vorhersage. Ein Klick auf eine Karte erklärt ihn und sagt, wie es Bitcoin früher in ähnlicher Lage erging.
@@ -344,7 +344,7 @@ Das ist die übliche Lesart eines Werts, keine Vorhersage. Ein Klick auf eine Ka
 
 Der **Aktien-Check** beantwortet zu über 4.000 Aktien fünf Fragen: Wächst es? Verdient es gut? Ist es teuer? Ist es solide? Wie stark schwankt es? Such nach Name oder Kürzel, die Firmen aus deinem Depot erreichst du unter „Vermögen“, „Streuung“. „Wie viel Wachstum steckt schon im Kurs?“ zeigt, was das Unternehmen leisten müsste, damit der Kurs passt. Darunter steht, wo der Kurs in den nächsten Wochen liegen könnte und wie oft solche Spannen früher stimmten; ob er steigt oder fällt, sagt sie nicht. Bei US-Firmen siehst du außerdem, wann etwa die nächsten Quartalszahlen kommen und ob die Führung selbst Aktien kauft (`docs/25-einzelaktien.md`). Für Umsatz, Gewinn, Schulden, Termine und Käufe fragt die Seite einmal nach deiner E-Mail-Adresse: Die US-Börsenaufsicht verlangt sie bei jeder Abfrage, sonst bekommt sie niemand. Für viele Firmen außerhalb der USA gibt es dort keine Zahlen, dann steht das da.
 
-Die **Kursprognose für Aktien und Rohstoffe** zeigt, wo der Kurs nach einem Monat bis fünf Jahren am ehesten steht. Unter **Track Record** siehst du, wie oft das früher stimmte. Trafen die Spannen für einen Zeitraum nicht verlässlich, zeigt die App sie nicht und sagt das. **Einflüsse** nennt, was mitgerechnet wird und was geprüft und verworfen wurde. Bei Aktien stehen Prozente statt Preisen, weil der Preis eines Fondsanteils nichts über den Markt sagt. Rechenweg: `docs/21-kursprognose.md`.
+Die **Kursprognose für Aktien und Rohstoffe** zeigt, wo der Kurs nach einem Monat bis fünf Jahren am ehesten steht. Unter **Trefferquote** siehst du, wie oft das früher stimmte. Trafen die Spannen für einen Zeitraum nicht verlässlich, zeigt die App sie nicht und sagt das. **Einflüsse** nennt, was mitgerechnet wird und was geprüft und verworfen wurde. Bei Aktien stehen Prozente statt Preisen, weil der Preis eines Fondsanteils nichts über den Markt sagt. Rechenweg: `docs/21-kursprognose.md`.
 
 Die **Kursprognose für Krypto** hat drei Ansichten: **Überblick**, **Kursspannen** (samt Einflüssen) und **Zonen & Zyklus** (günstige Zonen, Zyklus, Signale). Hat eine Ansicht viele Teile, klappst du auf, was dich interessiert.
 

@@ -32,7 +32,7 @@
             }
             @case ('spannen') {
               <ks-price-ranges [ranges]="ranges()" [price]="v.price" [amounts]="amounts()" />
-              @if (hidden(); as h) { <p class="hint" data-testid="hidden"><mat-icon inline aria-hidden="true">visibility_off</mat-icon><span><ng-container i18n="@@ol.hidden">Nicht alles wird gezeigt.</ng-container>&ngsp;{{ h }} <a [routerLink]="[]" [queryParams]="{ ansicht: 'bilanz' }" queryParamsHandling="merge" i18n="@@ol.toRecord">Zum Track Record</a></span></p> }
+              @if (hidden(); as h) { <p class="hint" data-testid="hidden"><mat-icon inline aria-hidden="true">visibility_off</mat-icon><span><ng-container i18n="@@ol.hidden">Nicht alles wird gezeigt.</ng-container>&ngsp;{{ h }} <a [routerLink]="[]" [queryParams]="{ ansicht: 'bilanz' }" queryParamsHandling="merge" i18n="@@ol.toRecord">Zum Trefferquote</a></span></p> }
               <ks-outlook-moves [view]="used()" />
             }
             @case ('kaufen') { 

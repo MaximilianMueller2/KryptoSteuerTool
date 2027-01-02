@@ -10,7 +10,7 @@ describe('Fach-Indikatoren', () => {
 
   it('fasst Bewertung, Stimmung und Umfeld in je einer Zeile zusammen', () => {
     expect(rows('bewertung')).toEqual({ 'Buffett Indicator': '247 %' });
-    expect(rows('stimmung')).toEqual({ Sentiment: '18 · Angst', VIX: '31,5 · Panik' });
+    expect(rows('stimmung')).toEqual({ Stimmung: '18 · Angst', VIX: '31,5 · Panik' });
     expect(rows('makro')).toEqual({ 'Yield Curve': '−0,4 % · umgekehrt', '10-Year Yield': '4,1 %', '3-Month Bill': '4,5 %' });
     // Ein hoher VIX heißt Angst und steht deshalb links wie eine niedrige Stimmung.
     expect(factorGlances(factorOf())[1].rows.map((r) => r.meter)).toEqual([18, 3]);
@@ -21,7 +21,7 @@ describe('Fach-Indikatoren', () => {
   it('stellt sie neben die Kennzahlen aus dem Kurs', () => {
     const groups = valueGlances(valueView(), [], factorOf());
     expect(groups.map((g) => g.id)).toEqual(['trend', 'momentum', 'bewertung', 'stimmung', 'makro', 'monate', 'bilanz']);
-    expect(groups[2].rows.map((r) => r.name)).toEqual(['Buffett Indicator', 'Mayer Multiple', 'Drawdown', 'Volatility']);
+    expect(groups[2].rows.map((r) => r.name)).toEqual(['Buffett Indicator', 'Mayer Multiple', 'Abstand zum Jahreshoch', 'Schwankung (Volatility)']);
     expect(viewsOf(false, 'stocks').map((v) => v.label)).toEqual(['Überblick', 'Bewertung', 'Trend', 'Stimmung & Umfeld']);
     expect(partsOf(viewsOf(false, 'stocks')).map((v) => v.id)).toEqual(['ueberblick', 'bilanz', 'bewertung', 'trend', 'momentum', 'muster', 'monate', 'stimmung', 'makro']);
     expect(partsOf(viewsOf(false, 'crypto')).map((v) => v.id)).not.toContain('makro');

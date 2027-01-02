@@ -11,18 +11,18 @@ import { factorGlances } from './factor-readings';
 export const viewsOf = (monthly: boolean, kind: ClassId = 'crypto'): PageView[] => [
   ...grouped('Überblick', [
     { id: 'ueberblick', label: 'Überblick' },
-    { id: 'bilanz', label: 'Track Record', question: 'Welche dieser Signale halfen früher wirklich, und welche nicht?' },
+    { id: 'bilanz', label: 'Trefferquote', question: 'Welche dieser Signale halfen früher wirklich, und welche nicht?' },
   ]),
-  ...grouped('Bewertung', [{ id: 'bewertung', label: 'Valuation & Risk', question: 'Ist der Kurs gemessen an seiner Geschichte hoch oder tief, und wie stark schwankt er?' }], 'Ist der Kurs gemessen an seiner Geschichte hoch oder tief, und wie stark schwankt er?'),
+  ...grouped('Bewertung', [{ id: 'bewertung', label: 'Bewertung und Risiko', question: 'Ist der Kurs gemessen an seiner Geschichte hoch oder tief, und wie stark schwankt er?' }], 'Ist der Kurs gemessen an seiner Geschichte hoch oder tief, und wie stark schwankt er?'),
   ...grouped('Trend', [
     { id: 'trend', label: 'Trend', question: 'Zeigt die Richtung nach oben oder unten?' },
-    ...(monthly ? [] : [{ id: 'momentum', label: 'Momentum', question: 'Wie viel Schwung steckt gerade darin, und ist er übertrieben?' }]),
-    ...(kind === 'crypto' ? [] : [{ id: 'muster', label: 'Patterns & Structure', question: 'Welche Muster erkennt die App gerade in den Kerzen, und half das früher?' }]),
-    { id: 'monate', label: kind === 'crypto' ? 'Monthly Returns' : 'Seasonality', question: 'Welche Monate liefen früher gut?' },
+    ...(monthly ? [] : [{ id: 'momentum', label: 'Schwung', question: 'Wie viel Schwung steckt gerade darin, und ist er übertrieben?' }]),
+    ...(kind === 'crypto' ? [] : [{ id: 'muster', label: 'Chartmuster', question: 'Welche Muster erkennt die App gerade in den Kerzen, und half das früher?' }]),
+    { id: 'monate', label: 'Monate im Vergleich', question: 'Welche Monate liefen früher gut?' },
   ]),
   ...grouped('Stimmung & Umfeld', kind === 'crypto' ? [] : [
-    { id: 'stimmung', label: 'Sentiment', question: kind === 'stocks' ? 'Wie ängstlich oder gierig sind die Anleger?' : 'Worauf setzen die großen Spekulanten, und wie nervös ist der Markt?' },
-    { id: 'makro', label: 'Macro', question: kind === 'stocks' ? 'Was machen Zinsen, Inflation und Arbeitsmarkt?' : 'Was machen Zinsen, US-Dollar und Inflation?' },
+    { id: 'stimmung', label: 'Stimmung', question: kind === 'stocks' ? 'Wie ängstlich oder gierig sind die Anleger?' : 'Worauf setzen die großen Spekulanten, und wie nervös ist der Markt?' },
+    { id: 'makro', label: 'Wirtschaft', question: kind === 'stocks' ? 'Was machen Zinsen, Inflation und Arbeitsmarkt?' : 'Was machen Zinsen, US-Dollar und Inflation?' },
   ]),
 ];
 
@@ -94,9 +94,9 @@ function riskRows(v: IndicatorView): Glance[] {
   const mayer = latest(v, 'mayer');
   if (mayer !== null) rows.push({ name: 'Mayer Multiple', value: formatNumber(mayer, 2), meter: standing(v.lines.mayer) ?? undefined });
   const drop = latest(v, 'drawdown');
-  if (drop !== null) rows.push({ name: 'Drawdown', note: 'Abstand zum Jahreshoch', value: drop > -0.05 ? 'am Hoch' : signedPercent(drop)! });
+  if (drop !== null) rows.push({ name: 'Abstand zum Jahreshoch', note: 'Drawdown', value: drop > -0.05 ? 'am Hoch' : signedPercent(drop)! });
   const swing = latest(v, 'volatility');
-  if (swing !== null) rows.push({ name: 'Volatility', note: calmText(v) ?? undefined, value: formatPercent(swing, 0) });
+  if (swing !== null) rows.push({ name: 'Schwankung (Volatility)', note: calmText(v) ?? undefined, value: formatPercent(swing, 0) });
   return rows;
 }
 

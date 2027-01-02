@@ -7,8 +7,8 @@
           @case ('ueberblick') {
             @if (everything().length) { <ks-active-signals [records]="everything()" [active]="active()" [kind]="kind()" /> }
             <ks-glance-cards [groups]="glances()" [views]="topics()" />
-            @if (kind() === 'crypto') { <p class="muted small" i18n="@@val.key">Farbskala: links tief oder schwach, rechts hoch oder überhitzt. Pfeile: Kurs über oder unter der Linie.</p> }
-            @else { <p class="muted small" i18n="@@val.keyFacts">Farbskala: links günstig, schwach oder ängstlich, rechts teuer, überhitzt oder gierig. Pfeile: Kurs über oder unter der Linie.</p> }
+            @if (kind() === 'crypto') { <p class="muted small"><ng-container i18n="@@val.key">Farbskala: links tief oder schwach, rechts hoch oder überhitzt. Pfeile: Kurs über oder unter der Linie.</ng-container>&ngsp;<a routerLink="/begriffe" i18n="@@words.link">Begriffe nachschlagen</a></p> }
+            @else { <p class="muted small"><ng-container i18n="@@val.keyFacts">Farbskala: links günstig, schwach oder ängstlich, rechts teuer, überhitzt oder gierig. Pfeile: Kurs über oder unter der Linie.</ng-container>&ngsp;<a routerLink="/begriffe" i18n="@@words.link">Begriffe nachschlagen</a></p> }
             @if (kind() === 'crypto') {
               <p class="muted" data-testid="only-bitcoin"><ng-container i18n="@@val.onlyBtc">On-Chain-Daten, Vierjahreszyklus und Liquidationen zeigt die App nur für Bitcoin, weil es sie für andere Coins nicht frei und lang genug gibt.</ng-container>&ngsp;<a routerLink="/markt/krypto/indikatoren" [queryParams]="{ coin: 'BTC', ansicht: 'muster' }" i18n="@@val.patterns">Kerzenmuster gibt es für alle Coins.</a></p>
             }

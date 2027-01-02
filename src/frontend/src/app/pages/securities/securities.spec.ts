@@ -1,4 +1,4 @@
-import { SecurityDepot, SecurityQuestion, SecurityYear, SecurityYearValues } from '../../core/api/securities-api';
+import { SecurityDepot, SecurityQuestion, SecuritySale, SecurityYear, SecurityYearValues } from '../../core/api/securities-api';
 import { el, setup, text } from '../../testing';
 import { SecuritiesPage } from './securities-page/securities-page';
 import { linesOf, verdict, wording } from './securities-view';
@@ -32,6 +32,23 @@ describe('Aktien und Fonds', () => {
     expect(el(fixture, 'unpaid')).toBeNull();
     expect(text(fixture, 'depot-state')).toContain('passt zu deinen Buchungen');
     expect(el(fixture, 'needed')).toBeNull();
+  });
+
+  it('zeigt einen Verkauf einmal und seine Käufe erst auf Wunsch', async () => {
+    const sale = (over: Partial<SecuritySale>): SecuritySale => ({
+      bookingId: 'b1', account: 'Depot A', assetId: 'p1', paper: 'Welt ETF', isin: null, kind: 'EquityFund', acquiredOn: '2023-02-01', disposedOn: '2025-03-04', quantity: 1, proceedsEur: 70, feeEur: 0,
+      costEur: 60, advanceEur: 0, gainEur: 10, taxFree: false, advanceMissing: false, gap: null, ...over,
+    });
+    const { fixture } = await open(year({ sales: [sale({}), sale({ acquiredOn: '2023-03-01', costEur: 65, gainEur: 5 }), sale({ bookingId: 'b2', costEur: null, gainEur: null })] }));
+    const all = (id: string) => [...fixture.nativeElement.querySelectorAll(`[data-testid="${id}"]`)] as HTMLElement[];
+    expect(all('sale').length).toBe(2);
+    expect(all('sale')[0].textContent).toMatch(/2 Käufe.*04\.03\.2025.*125,00 €.*140,00 €.*15,00 €/s);
+    expect(all('sale')[1].textContent).toContain('unbekannt');
+    expect(all('part').length).toBe(0);
+    el(fixture, 'parts')!.click();
+    await fixture.whenStable();
+    expect(all('part').length).toBe(2);
+    expect(all('part')[1].textContent).toContain('01.03.2023');
   });
 
   it('nennt ohne Buchungen den ersten Schritt', async () => {

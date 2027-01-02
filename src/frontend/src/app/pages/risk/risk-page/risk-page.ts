@@ -30,7 +30,7 @@ const VIEWS: PageView[] = [
   { id: 'weltlage', label: 'Weltlage', question: 'Welche Gefahren lassen sich nicht messen?' },
 ];
 
-/** Black-Swan-Tacho mit Frühwarn-Score, Vergleich mit früheren Krisen, Kombinationen, Weltlage und Stresstest. */
+/** Krisen-Barometer mit Frühwarn-Score, Vergleich mit früheren Krisen, Kombinationen, Weltlage und Stresstest. */
 @Component({
   selector: 'ks-risk-page',
   imports: [PageInfo, MatButtonModule, MatIconModule, MatProgressBarModule, RiskCard, RiskChecklist, RiskCombos, RiskCompare, RiskProof, RiskReviewPanel, RiskScore, RiskSigns, RiskStress, ViewPart, ViewTabs],

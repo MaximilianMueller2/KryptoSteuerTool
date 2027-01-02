@@ -3,7 +3,7 @@
 Kasten **„Prognose mit KI abgleichen“** über allen Ansichten der Kursprognose von Bitcoin, der Aktienmärkte und der Rohstoffe (`ai-forecast`, aufgeklappt mit `?ki=offen`), Schnittstelle `/api/ai`. Zugeklappt nennt er, was die KI gerade beiträgt und was eine Prüfung kostet; Analyse, Bilanz und Einstellungen stehen darunter. Eine KI liest die Rechnung der App, sucht im Web nach aktuellen Ereignissen und korrigiert die Spannen, wo sie Gründe dafür findet. Solange die Analyse aktuell ist, geht ihre Korrektur in die Prognose ein.
 Gefragt wird seit #171 nur noch Gemini von Google (ausdrücklicher Wunsch, Gründe [unten](#nur-gemini-171)). Reine Anzeige, geht nie in die Steuer ein, keine Anlageempfehlung. Die Rechnung der App bleibt daneben unverändert wählbar. Wo der Text unten nichts anderes sagt, gilt er für alle drei; was bei Aktien und Rohstoffen anders ist, steht [weiter unten](#aktien-und-rohstoffe).
 
-Denselben Schlüssel nutzen auch die Prüfung der Weltlage im Black-Swan-Barometer ([22](22-black-swan.md)) und, nur nach eigener Einwilligung und ohne Websuche (`AiQuestion.Search`), Fragen zu den eigenen Finanzen und das Zuordnen unbekannter Läden ([28](28-finanzplan.md#9-eigene-frage-an-eine-ki)). Was auf dieser Seite steht, gilt für die Prognose: Dorthin gehen nie eigene Daten.
+Denselben Schlüssel nutzen auch die Prüfung der Weltlage im Krisen-Barometer ([22](22-black-swan.md)) und, nur nach eigener Einwilligung und ohne Websuche (`AiQuestion.Search`), Fragen zu den eigenen Finanzen und das Zuordnen unbekannter Läden ([28](28-finanzplan.md#9-eigene-frage-an-eine-ki)). Was auf dieser Seite steht, gilt für die Prognose: Dorthin gehen nie eigene Daten.
 
 ## Einmal einschalten (#149, #171)
 
@@ -103,7 +103,7 @@ Jeder der 42 Aktienmärkte und 14 Rohstoffe wird einzeln geprüft (`AssetSubject
 | Überholt durch Kurssprung | 7-Tage-Spanne verlassen | 1-Monats-Spanne verlassen |
 | Szenarien, günstige Zonen, andere Coins | ja | nein |
 | Beiträge von X | auf Wunsch | nie |
-| Wirkung | Rechnung „Mit KI“ | Umschalter „Mit KI“ und „App“ in Überblick und Kursspannen; Spannen über ein Jahr, günstige Zonen, Einflüsse und Track Record bleiben die der App |
+| Wirkung | Rechnung „Mit KI“ | Umschalter „Mit KI“ und „App“ in Überblick und Kursspannen; Spannen über ein Jahr, günstige Zonen, Einflüsse und Trefferquote bleiben die der App |
 
 Gewicht, Auslaufen nach sieben Tagen und die Grenzen für Mitte und Breite sind dieselben wie bei Bitcoin.
 
@@ -146,7 +146,7 @@ Gelesene und geschriebene Token kosten Geld. Mit Websuche zählt Gelesenes mehrf
 
 ### Nichts doppelt abfragen
 
-Am 30.12.2026 wurden alle fünf Aufträge (Bitcoin, Aktienmärkte, Rohstoffe, einzelne Aktien, Black-Swan-Barometer) und die Finanzfragen nebeneinandergelegt. Zwei Überschneidungen fielen auf:
+Am 30.12.2026 wurden alle fünf Aufträge (Bitcoin, Aktienmärkte, Rohstoffe, einzelne Aktien, Krisen-Barometer) und die Finanzfragen nebeneinandergelegt. Zwei Überschneidungen fielen auf:
 
 - **Dieselbe Analyse zweimal.** Zählt die letzte Prüfung noch und ist sie keinen Tag alt, fragt die App vor dem Start nach (`core/ai/pay-again.ts`). Bei Finanzfragen fragt sie nach, wenn dieselbe Frage mit denselben Zahlen schon beantwortet ist. Nach einem unbekannten Laden fragt sie nur ein einziges Mal, auch wenn die KI ihn nicht kannte.
 - **Dieselben Themen für jeden Wert.** Zinsen, Konjunktur, Zölle, Weltlage und Haushalt sucht die KI für jeden Wert neu. **Das bleibt so.** Googles Zusatzbedingungen zur Gemini-API erlauben Antworten mit Google-Suche nur für die Person, die gefragt hat, und schränken Speichern und Weiterverwenden eng ein. Die Weitergabe (`AiFindings`, #164) gab es deshalb nur für Claude und ist mit #171 entfallen; nicht für Gemini nachbauen.
@@ -160,7 +160,7 @@ Gemessen am 29.12.2026 mit denselben Marktdaten, in Zeichen (Auftrag und Daten):
 | Bitcoin | 21.436 | 15.439 |
 | Aktienmarkt Deutschland | 10.370 | 8.271 |
 | Gold | 8.946 | 7.929 |
-| Black-Swan-Barometer | 16.879 | 10.944 |
+| Krisen-Barometer | 16.879 | 10.944 |
 | zusammen | 57.631 | 42.583 (−26 %) |
 
 Die Daten allein schrumpften um 42 %. Ein Skript verglich alle Zahlen beider Fassungen: Abweichungen gab es nur, wo sich Kurse zwischen den beiden Abrufen bewegt hatten. Token lassen sich ohne Schlüssel nicht zählen, deshalb stehen hier Zeichen.

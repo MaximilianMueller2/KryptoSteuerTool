@@ -69,7 +69,7 @@ describe('ForecastPage', () => {
 
   it('zeigt, was die Prognose schiebt, und fasst Wirkungsloses zusammen', async () => {
     await show('gruende');
-    expect(at('driver-valuation')).toMatch(/Valuationpositiv\+14 %.*200-Week MA/);
+    expect(at('driver-valuation')).toMatch(/Bewertungpositiv\+14 %.*200-Week MA/);
     expect(at('driver-money')).toMatch(/negativ−2,1 %/);
     expect(at('drivers')).toContain('ohne messbare Wirkung: Stocks & Economy (neutral)');
   });

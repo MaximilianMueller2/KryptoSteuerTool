@@ -4,7 +4,7 @@ Ergänzt die Indikatoren aus dem Kurs ([20](20-indikatoren.md)) um Bewertung, St
 
 Gemessen sind alle gemeinsamen Zahlen und Tabellen hier an 24 Märkten, die sich wenig überschneiden; die 18 später ergänzten (`Extra`, etwa DAX und Dow Jones) werden angezeigt, zählen aber nicht mit.
 
-Etappe 4 aus [17](17-markt-konzept.md). Die Seiten `/markt/aktien/indikatoren` und `/markt/rohstoffe/indikatoren` haben dafür die aufklappbaren Teile **Valuation & Risk**, **Sentiment**, **Macro** und **Seasonality**; im Track Record steht eine zweite Tabelle.
+Etappe 4 aus [17](17-markt-konzept.md). Die Seiten `/markt/aktien/indikatoren` und `/markt/rohstoffe/indikatoren` haben dafür die aufklappbaren Teile **Bewertung und Risiko**, **Stimmung**, **Wirtschaft** und **Monate im Vergleich**; unter „Trefferquote“ steht eine zweite Tabelle.
 
 ## Was gezeigt wird
 
@@ -111,6 +111,6 @@ Reihen von FRED werden nur ausgezählt, nie zum Lernen eines Modells genutzt.
 
 `GET /api/market/factors/{stocks|commodities}/{id}`: Verläufe (`lines`), Zeugnisse (`records`, für den Wert allein `own`), anschlagende Signale (`active`), spätere Jahre (`later`), `season`, `winter` und fehlende Indikatoren (`missing`). Coins und Unbekanntes ergeben `404`.
 
-`FactorService` antwortet sofort mit dem letzten Stand und rechnet dahinter neu, sobald neue Daten da sind; nur die erste Rechnung nach dem Start dauert einige Sekunden, `WarmUp` nimmt sie vorweg. Gerechnet wird in `Application/Assets`: `FactorMath`, `FactorSignals`, `LaterYears`, `Seasonality`, zusammengestellt von `FactorBuilder`. Das Monatsraster `MonthGrid` teilt sich der Bereich mit dem [Black-Swan-Barometer](22-black-swan.md).
+`FactorService` antwortet sofort mit dem letzten Stand und rechnet dahinter neu, sobald neue Daten da sind; nur die erste Rechnung nach dem Start dauert einige Sekunden, `WarmUp` nimmt sie vorweg. Gerechnet wird in `Application/Assets`: `FactorMath`, `FactorSignals`, `LaterYears`, `Seasonality`, zusammengestellt von `FactorBuilder`. Das Monatsraster `MonthGrid` teilt sich der Bereich mit dem [Krisen-Barometer](22-black-swan.md).
 
 Frontend: `pages/indicators` mit `factor-readings.ts` (Namen und Karten), `factor-charts.ts` (Schaubilder und Erklärungen), `later-years` und `season-card`.

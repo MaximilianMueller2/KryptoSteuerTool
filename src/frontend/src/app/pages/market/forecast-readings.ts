@@ -57,7 +57,7 @@ export const MODELS: Record<ModelId, { name: string; about: string }> = {
 
 /** Einflüsse, die in die Spannen eingehen. Fachbegriffe englisch, Erklärung deutsch. */
 export const DRIVERS: Record<DriverId, { name: string; about: string }> = {
-  valuation: { name: 'Valuation', about: 'Wie günstig Bitcoin ist: gegenüber 200-Week MA, MVRV und langfristigem Wachstum.' },
+  valuation: { name: 'Bewertung', about: 'Wie günstig Bitcoin ist: gegenüber 200-Week MA, MVRV und langfristigem Wachstum.' },
   trend: { name: 'Trend & Moving Averages', about: 'Kurs zum 50-Day MA, Golden oder Death Cross und die letzten 90 Tage.' },
   money: { name: 'Fed & Money', about: 'Leitzins, Fed Balance Sheet, Liquidität, Dollar, Realzins, Inflation und M2.' },
   risk: { name: 'Stocks & Economy', about: 'Nasdaq, VIX, Konjunktur, Arbeitsmarkt und Rezessionsrisiko.' },
@@ -65,7 +65,7 @@ export const DRIVERS: Record<DriverId, { name: string; about: string }> = {
   attention: { name: 'Public Attention', about: 'Wie viele Menschen sich gerade über Bitcoin informieren.' },
   mood: { name: 'Fear & Greed', about: 'Stimmung der Anleger laut alternative.me: große Angst oder große Gier.' },
   news: { name: 'News', about: 'Ob in den letzten sieben Tagen gute oder schlechte Meldungen überwogen.' },
-  signals: { name: 'Bottom & Top Signals', about: 'Wie viele der klaren Boden- und Top-Signale gerade anliegen.' },
+  signals: { name: 'Signale für Boden und Top', about: 'Wie viele der klaren Boden- und Top-Signale gerade anliegen.' },
   halving: { name: 'Halving Cycle', about: 'Wie viel Zeit seit dem letzten Halving vergangen ist.' },
   ai: { name: 'AI Correction', about: 'Was die KI wegen aktueller Ereignisse verändert hat.' },
   lead: { name: 'Bitcoin Forecast', about: 'Die Prognose für Bitcoin samt Vierjahreszyklus. Die meisten Coins steigen und fallen mit ihm.' },

@@ -7,7 +7,7 @@ import { crashResult, riskReview, riskView } from '../testing';
 import { RiskTeaser } from '../risk-teaser/risk-teaser';
 import { RiskPage } from './risk-page';
 
-describe('Black-Swan-Barometer', () => {
+describe('Krisen-Barometer', () => {
   function open(view = riskView(), type: typeof RiskPage | typeof RiskTeaser = RiskPage) {
     TestBed.configureTestingModule({ imports: [type], providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])] });
     const http = TestBed.inject(HttpTestingController);
@@ -153,6 +153,6 @@ describe('Black-Swan-Barometer', () => {
   it('führt von der Marktlage Aktien zur Erklärung', () => {
     const { fixture } = open(riskView({ chance: 0.25, level: 'High', app: crashResult({ chance: 0.25 }) }), RiskTeaser);
     expect(text(fixture, 'risk-level')).toBe('hoch');
-    expect(el(fixture, 'risk-link')!.getAttribute('href')).toBe('/markt/aktien/lage/black-swan');
+    expect(el(fixture, 'risk-link')!.getAttribute('href')).toBe('/markt/aktien/lage/krisen');
   });
 });

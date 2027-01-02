@@ -102,8 +102,8 @@ public static class MarketWorlds
         return
         [
             new(Bitcoin, ScoreOf(signals), bitcoin, [], []),
-            Coins(Og, "OG-Coins", "Zwölf Coins, die es seit 2017 oder länger gibt, nach Größe gewichtet", MarketIds.OgReturn, OgIndex, AltcoinMarket.Established),
-            Coins(Alts, "Altcoins", "Die 50 größten übrigen Coins ohne Stablecoins, nach Größe gewichtet", MarketIds.AltReturn, AltIndex, AltcoinMarket.Newer),
+            Coins(Og, "Ältere Coins", "Zwölf Coins, die es seit 2017 oder länger gibt, nach Größe gewichtet", MarketIds.OgReturn, OgIndex, AltcoinMarket.Established),
+            Coins(Alts, "Neuere Coins", "Die 50 größten übrigen Coins ohne Stablecoins, nach Größe gewichtet", MarketIds.AltReturn, AltIndex, AltcoinMarket.Newer),
             WithGaps(World(Stocks, Of(AssetCatalog.World), stocks, stockDrivers.Signals, [.. stocks.Where(s => !s.Extra)], stockDrivers.Drivers), AssetCatalog.World, AssetCatalog.Stocks),
             WithGaps(World(Commodities, Of(AssetCatalog.Goods), commodities, goodDrivers.Signals, commodities, goodDrivers.Drivers), AssetCatalog.Goods, AssetCatalog.Commodities),
         ];

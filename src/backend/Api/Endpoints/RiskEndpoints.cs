@@ -10,7 +10,7 @@ public static class RiskEndpoints
 {
     public static void MapRiskEndpoints(this IEndpointRouteBuilder app)
     {
-        var group = app.MapGroup("/api/risk").WithTags("Black-Swan-Barometer");
+        var group = app.MapGroup("/api/risk").WithTags("Krisen-Barometer");
         group.MapGet("", async (RiskService risk, CancellationToken cancellationToken) => Results.Ok(await risk.GetAsync(cancellationToken)))
             .WithName("Risk").WithSummary("Chance eines Absturzes der Aktienmärkte mit Rechenweg, Bilanz und allen Prüfungen durch die KI").Produces<RiskView>();
         group.MapGet("/input", async (RiskService risk, CancellationToken cancellationToken) =>

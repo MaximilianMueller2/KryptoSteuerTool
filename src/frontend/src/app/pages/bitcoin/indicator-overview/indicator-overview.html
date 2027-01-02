@@ -2,4 +2,4 @@
   @if (state.records().length) { <ks-active-signals [records]="state.records()" [active]="v.active" kind="crypto" /> }
 }
 <ks-glance-cards [groups]="groups()" [views]="views()" [phases]="phases()" />
-<p class="muted small" i18n="@@ind.key">Farbskala: links günstig oder ruhig (Cold), rechts teuer oder überhitzt (Overheated). Pfeile: Kurs über oder unter der Linie; bei der Fed grün, wenn es Bitcoin meist hilft.</p>
+<p class="muted small"><ng-container i18n="@@ind.key">Farbskala: links günstig oder ruhig, rechts teuer oder überhitzt. Pfeile: Kurs über oder unter der Linie; bei der Fed grün, wenn es Bitcoin meist hilft.</ng-container>&ngsp;<a routerLink="/begriffe" i18n="@@words.link">Begriffe nachschlagen</a></p>
