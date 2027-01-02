@@ -25,6 +25,8 @@ export class ReturnHandover {
   readonly hasCrypto = input(false);
   readonly busy = input(false);
   readonly documents = output<void>();
+  /** Die App soll selbst absenden; nur möglich, wenn sie dafür zugelassen ist. */
+  readonly sent = output<void>();
   readonly submitted = output<boolean>();
   readonly removed = output<void>();
   readonly restarted = output<void>();

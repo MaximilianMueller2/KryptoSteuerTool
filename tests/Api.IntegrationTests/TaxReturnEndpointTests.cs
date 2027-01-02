@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Testcontainers.PostgreSql;
 
@@ -133,6 +135,51 @@ public sealed class TaxReturnEndpointTests : IAsyncLifetime
 
         (await _client.DeleteAsync($"/api/tax/filings/{filing}")).StatusCode.Should().Be(HttpStatusCode.NoContent);
         (await _client.GetFromJsonAsync<JsonElement>($"/api/tax-returns/{id}")).GetProperty("filingId").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
+    private sealed class Sender : KryptoSteuer.Application.TaxReturns.IReturnSender
+    {
+        public int Sent { get; private set; }
+        public string? Blocker => null;
+
+        public Task<KryptoSteuer.Application.TaxReturns.SendReceipt> SendAsync(KryptoSteuer.Application.TaxReturns.TaxReturnView view, CancellationToken cancellationToken)
+        {
+            Sent++;
+            return Task.FromResult(new KryptoSteuer.Application.TaxReturns.SendReceipt(new DateTimeOffset(2026, 6, 1, 10, 0, 0, TimeSpan.Zero), "erfunden-1"));
+        }
+    }
+
+    [Fact]
+    public async Task Direkt_senden_ist_gesperrt_und_nennt_den_Grund()
+    {
+        var id = await CreateReturn(await CreateProfile(Person()));
+        var direct = (await _client.GetFromJsonAsync<JsonElement>($"/api/tax-returns/{id}")).GetProperty("direct");
+        direct.GetProperty("available").GetBoolean().Should().BeFalse();
+        direct.GetProperty("reason").GetString().Should().Contain("Hersteller-ID");
+        (await Json(await _client.PostAsync($"/api/tax-returns/{id}/send", null), HttpStatusCode.Conflict)).GetProperty("detail").GetString().Should().Contain("Hersteller-ID");
+        (await _client.GetFromJsonAsync<JsonElement>($"/api/tax-returns/{id}")).GetProperty("submittedAtUtc").ValueKind.Should().Be(JsonValueKind.Null);
+        (await _client.PostAsync($"/api/tax-returns/{Guid.NewGuid()}/send", null)).StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Mit_Zulassung_sendet_die_App_nur_Vollstaendiges_und_nie_zweimal()
+    {
+        var sender = new Sender();
+        await using var app = _factory.WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddSingleton<KryptoSteuer.Application.TaxReturns.IReturnSender>(sender)));
+        var client = app.CreateClient();
+        var id = await CreateReturn(await CreateProfile(Person()));
+        await Json(await client.PostAsync($"/api/tax-returns/{id}/send", null), HttpStatusCode.BadRequest);
+        sender.Sent.Should().Be(0, "ohne Lohn fehlt noch etwas");
+
+        var ready = await Json(await client.PutAsJsonAsync($"/api/tax-returns/{id}", new { areas = new[] { "Employment" }, inputs = new { grossWage = 40000, wageTax = 4300, solidarityTax = 0, churchTax = 0 } }));
+        ready.GetProperty("checks").EnumerateArray().Where(c => c.GetProperty("severity").GetString() == "Error").Should().BeEmpty();
+        var view = await Json(await client.PostAsync($"/api/tax-returns/{id}/send", null));
+        view.GetProperty("direct").GetProperty("receipt").GetProperty("ticket").GetString().Should().Be("erfunden-1");
+        view.GetProperty("submittedAtUtc").GetDateTimeOffset().Should().Be(new DateTimeOffset(2026, 6, 1, 10, 0, 0, TimeSpan.Zero));
+
+        await Json(await client.PostAsync($"/api/tax-returns/{id}/send", null), HttpStatusCode.Conflict);
+        await Json(await client.PostAsJsonAsync($"/api/tax-returns/{id}/submitted", new { submitted = false }), HttpStatusCode.Conflict);
+        sender.Sent.Should().Be(1);
     }
 
     [Fact]

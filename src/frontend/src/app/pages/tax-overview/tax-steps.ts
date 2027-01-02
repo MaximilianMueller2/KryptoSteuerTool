@@ -24,7 +24,7 @@ export function taxSteps(year: number, overview: Overview, filings: FilingListIt
 function dataStep(year: number, years: number[], accounts: number, transactions: number): TaxStep {
   const done = years.includes(year);
   return {
-    id: 'data', title: 'Konten vollständig machen', text: 'Alle Käufe und Verkäufe deiner Börsen und Broker, abgerufen oder als Datei.', done,
+    id: 'data', title: 'Konten vollständig machen', text: transactions === 0 ? 'Nur nötig, wenn du Coins, Aktien oder Fonds hast. Sonst fang gleich mit Schritt 3 an.' : 'Alle Käufe und Verkäufe deiner Börsen und Broker, abgerufen oder als Datei.', done,
     tone: done ? 'ok' : 'open',
     state: transactions === 0 ? 'Noch keine Daten'
       : done ? `${plural(accounts, 'Konto', 'Konten')}, ${plural(transactions, 'Buchung', 'Buchungen')}` : `Noch keine Buchungen für ${year}`,
@@ -53,7 +53,7 @@ function returnStep(year: number, overview: ProfileOverview): TaxStep {
   const base = { id: 'return' as const, title: 'Steuererklärung ausfüllen', text: 'Lohn und Ausgaben ergänzen, Erstattung sehen, Werte nach Mein ELSTER übertragen.' };
   if (returns.length === 0) {
     return persons.length === 0
-      ? { ...base, done: false, tone: 'open', state: 'Noch nicht begonnen', action: 'Profil anlegen', link: ['/steuererklaerung/profil/neu'] }
+      ? { ...base, done: false, tone: 'open', state: 'Noch nicht begonnen', action: 'Anfangen', link: ['/steuererklaerung'] }
       : { ...base, done: false, tone: 'open', state: 'Noch nicht begonnen', action: 'Starten', link: ['/steuererklaerung'] };
   }
   const done = returns.every((r) => r.submittedAtUtc);

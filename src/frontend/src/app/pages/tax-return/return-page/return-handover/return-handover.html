@@ -24,7 +24,15 @@
 @if (v.submittedAtUtc) {
   <details class="more values" data-testid="values"><summary i18n="@@return.values">Übertragene Werte noch einmal ansehen</summary><ng-container [ngTemplateOutlet]="elster" /></details>
 } @else {
-  <h2 i18n="@@return.elster">Nach Mein ELSTER übertragen</h2>
+  @if (v.direct; as d) {
+    <section class="direct" data-testid="direct">
+      <div><h2 i18n="@@return.direct">Direkt ans Finanzamt senden</h2>
+        @if (d.available) { <p class="muted" i18n="@@return.directReady">Die App schickt alles verschlüsselt ab, du musst nichts übertragen.</p> }
+        @else { <p class="muted" id="direct-why" data-testid="direct-why"><strong i18n="@@return.directNotYet">Noch nicht verfügbar.</strong> {{ d.reason }} <ng-container i18n="@@return.directInstead">Bis dahin gibst du über Mein ELSTER ab, so wie unten beschrieben.</ng-container></p> }</div>
+      <button [matButton]="d.available ? 'filled' : 'outlined'" type="button" [disabled]="!d.available || busy()" [attr.aria-describedby]="d.available ? null : 'direct-why'" (click)="sent.emit()" data-testid="send" i18n="@@return.send">Jetzt absenden</button>
+    </section>
+  }
+  <h2 i18n="@@return.elster">Über Mein ELSTER abgeben</h2>
   <ng-container [ngTemplateOutlet]="elster" />
 }
 <ng-template #elster>
@@ -37,7 +45,6 @@
     <a matButton="filled" href="https://www.elster.de/eportal/start" target="_blank" rel="noopener" data-testid="elster"><mat-icon>open_in_new</mat-icon> Mein ELSTER</a>
     <a matButton="outlined" [href]="'/api/tax-returns/' + v.id + '/pdf'" download data-testid="pdf"><mat-icon>picture_as_pdf</mat-icon> <ng-container i18n="@@return.pdf">Ausfüllhilfe als PDF</ng-container></a>
   </div>
-  <p class="muted small" data-testid="no-direct" i18n="@@return.noDirect">Direkt absenden kann die App noch nicht. Dafür verlangt ELSTER, dass sie als Steuersoftware mit eigener Hersteller-ID registriert ist.</p>
   @if (!v.linesVerified) {
     <div class="banner info" data-testid="no-lines"><mat-icon>info</mat-icon><span class="grow" i18n="@@return.noLines">Die Zeilennummern für {{ v.year }} fehlen noch. Suche in Mein ELSTER nach den Feldnamen.</span></div>
   }
@@ -73,9 +80,9 @@
   @if (!v.submittedAtUtc) { <button matButton type="button" (click)="restarted.emit()" [disabled]="busy()" data-testid="reset"><mat-icon>restart_alt</mat-icon> <ng-container i18n="@@return.reset">Von vorn anfangen</ng-container></button> }
   <span class="grow"></span>
   @if (v.submittedAtUtc) {
-    <span class="muted" data-testid="submitted"><ng-container i18n="@@return.submittedAt">Abgegeben am</ng-container> {{ v.submittedAtUtc | date: 'dd.MM.yyyy' }}</span>
-    <button matButton type="button" (click)="submitted.emit(false)" i18n="@@return.undo">Zurücknehmen</button>
+    <span class="muted" data-testid="submitted"><ng-container i18n="@@return.submittedAt">Abgegeben am</ng-container> {{ v.submittedAtUtc | date: 'dd.MM.yyyy' }}@if (v.direct?.receipt; as r) { <ng-container i18n="@@return.ticket">, Nachweis</ng-container> {{ r.ticket }} }</span>
+    @if (!v.direct?.receipt) { <button matButton type="button" (click)="submitted.emit(false)" data-testid="undo" i18n="@@return.undo">Zurücknehmen</button> }
   } @else {
-    <button matButton="filled" type="button" (click)="submitted.emit(true)" data-testid="submit"><mat-icon>check</mat-icon> <ng-container i18n="@@return.mark">Als abgegeben markieren</ng-container></button>
+    <button matButton="tonal" type="button" (click)="submitted.emit(true)" data-testid="submit"><mat-icon>check</mat-icon> <ng-container i18n="@@return.mark">Als abgegeben markieren</ng-container></button>
   }
 </div>

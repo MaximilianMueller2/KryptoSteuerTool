@@ -1,4 +1,9 @@
 .end { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; border-top: 1px solid var(--mat-sys-outline-variant); margin-top: 24px; padding-top: 16px; }
+.direct { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin: 24px 0; padding: 16px 0; border-block: 1px solid var(--mat-sys-outline-variant);
+  > div { flex: 1 1 320px; }
+  h2 { margin: 0 0 4px; }
+  p { margin: 0; }
+}
 .how { padding-left: 20px; display: grid; gap: 4px; }
 ks-elster-lines { display: block; margin-top: 16px; }
 .unproven { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 16px; }

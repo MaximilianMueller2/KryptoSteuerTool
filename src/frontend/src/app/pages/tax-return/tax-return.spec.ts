@@ -1,3 +1,4 @@
+import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { ProfilesPage } from './profiles-page/profiles-page';
@@ -356,7 +357,25 @@ describe('ReturnPage', () => {
     await part(fixture, 2);
     expect(text(fixture, 'deadline')).toContain('31.07.2026 abgelaufen');
     expect(text(fixture, 'form-Anlage SO')).toContain('Zeile 58');
-    expect(text(fixture, 'no-direct')).toContain('Hersteller-ID');
+  });
+
+  it('zeigt „Direkt senden“ gesperrt mit Grund, und mit Zulassung sendet der Knopf', async () => {
+    const { fixture } = await open(view({ direct: { available: false, reason: 'Diese App hat noch keine Hersteller-ID.', receipt: null } }));
+    await part(fixture, 2);
+    expect((el(fixture, 'send') as HTMLButtonElement).disabled).toBe(true);
+    expect(text(fixture, 'direct-why')).toMatch(/Noch nicht verfügbar\..*Hersteller-ID.*Mein ELSTER/);
+    TestBed.resetTestingModule();
+
+    const allowed = await open(view({ direct: { available: true, reason: null, receipt: null } }));
+    await part(allowed.fixture, 2);
+    vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    el(allowed.fixture, 'send')!.click();
+    allowed.http.expectNone('/api/tax-returns/r1/send');
+    el(allowed.fixture, 'send')!.click();
+    allowed.http.expectOne('/api/tax-returns/r1/send').flush(view({ submittedAtUtc: '2026-06-01T10:00:00Z', direct: { available: true, reason: null, receipt: { sentAtUtc: '2026-06-01T10:00:00Z', ticket: 'erfunden-1' } } }));
+    await allowed.fixture.whenStable();
+    expect(text(allowed.fixture, 'submitted')).toContain('erfunden-1');
+    expect(el(allowed.fixture, 'undo')).toBeNull();
   });
 
   it('blendet Angaben abgewählter Bereiche aus und behält mindestens einen Bereich', async () => {
@@ -390,13 +409,13 @@ describe('ReturnPage', () => {
   const at = (fixture: Awaited<ReturnType<typeof open>>['fixture'], id: string) => expect(el(fixture, 'question-' + id), id).not.toBeNull();
 
   it('stellt eine Frage nach der anderen und speichert jede Antwort sofort', async () => {
-    const { http, fixture } = await open(view({ inputs: { answers: { income: 'done', children: 'no', wages: 'later' } } }), complete);
+    const { http, fixture } = await open(view({ inputs: { answers: { income: 'done', children: 'no', wages: 'later', equipment: 'no', training: 'no', union: 'no', otherwork: 'no', savingsbonus: 'no', benefits: 'no' } } }), complete);
     // Bekanntes aus dem Profil und schon Gesehenes kommt nicht noch einmal.
     at(fixture, 'commute');
     expect(el(fixture, 'question-next')).toBeNull();
     el(fixture, 'answer-no')!.click();
     let request = put(http);
-    expect(request.request.body.inputs.answers).toEqual({ income: 'done', children: 'no', wages: 'later', commute: 'no' });
+    expect(request.request.body.inputs.answers).toMatchObject({ income: 'done', children: 'no', wages: 'later', commute: 'no' });
     expect(request.request.body.inputs.progress).toBeGreaterThan(0);
     // Private Ausgaben zählen immer mit, sobald jemand die Fragen beantwortet.
     expect(request.request.body.areas).toContain('Expenses');
@@ -412,6 +431,41 @@ describe('ReturnPage', () => {
     request.flush(view({ inputs: request.request.body.inputs }));
     await fixture.whenStable();
     at(fixture, 'homeoffice');
+  });
+
+  it('fragt ein Kapitel zuerst gesammelt und danach nur nach dem, was zutrifft', async () => {
+    const { http, fixture } = await open(view({ inputs: { answers: { income: 'done', children: 'no', wages: 'later' } } }), complete);
+    expect(text(fixture, 'bundle')).toContain('Was du nicht antippst, gilt als Nein.');
+    expect(text(fixture, 'question-next')).toBe('Nichts davon');
+    for (const id of ['commute', 'training', 'savingsbonus']) el(fixture, `tick-${id}`)!.click();
+    await fixture.whenStable();
+    expect(text(fixture, 'question-next')).toBe('Weiter');
+    el(fixture, 'question-next')!.click();
+    let request = put(http);
+    expect(request.request.body.inputs).toMatchObject({ savingsBonus: true, answers: { commute: 'later', homeoffice: 'no', equipment: 'no', training: 'later', union: 'no', savingsbonus: 'yes', benefits: 'no' } });
+    request.flush(view({ inputs: request.request.body.inputs }));
+    await fixture.whenStable();
+
+    // Das Ja steht schon, es fehlen nur die Angaben.
+    at(fixture, 'commute');
+    expect(el(fixture, 'answer-yes')!.getAttribute('aria-pressed')).toBe('true');
+    el(fixture, 'question-next')!.click();
+    request = put(http);
+    request.flush(view({ inputs: request.request.body.inputs }));
+    await fixture.whenStable();
+    at(fixture, 'training');
+  });
+
+  it('merkt die ganze Sammelfrage für später vor', async () => {
+    const { http, fixture } = await open(view({ inputs: { answers: { income: 'done', children: 'no', wages: 'later' } } }), complete);
+    el(fixture, 'later')!.click();
+    const request = put(http);
+    expect(request.request.body.inputs.answers).toMatchObject({ commute: 'later', benefits: 'later' });
+    request.flush(view({ inputs: request.request.body.inputs }));
+    await fixture.whenStable();
+    expect(el(fixture, 'bundle')).not.toBeNull();
+    expect(el(fixture, 'tick-commute')).toBeNull();
+    expect(el(fixture, 'tick-donations') ?? el(fixture, 'tick-basicpension')).not.toBeNull();
   });
 
   it('entfernt bei „Nein“ die Beträge und stellt sie bei „Ja“ wieder her', async () => {
@@ -437,7 +491,7 @@ describe('ReturnPage', () => {
   });
 
   it('merkt ein Ja ohne Betrag für später vor', async () => {
-    const { http, fixture } = await open(view({ inputs: { answers: { income: 'done', children: 'no', wages: 'later', commute: 'no', homeoffice: 'no' } } }), complete);
+    const { http, fixture } = await open(view({ inputs: { answers: { income: 'done', children: 'no', wages: 'later', commute: 'no', homeoffice: 'no', union: 'no', otherwork: 'no', savingsbonus: 'no', benefits: 'no' } } }), complete);
     at(fixture, 'equipment');
     el(fixture, 'answer-yes')!.click();
     await fixture.whenStable();

@@ -33,7 +33,7 @@ public interface ITaxReturnStore
 /// Ergebnis, Hinweise und Formularzeilen werden bei jedem Aufruf frisch gerechnet.
 /// </summary>
 public sealed class TaxReturnService(
-    ITaxReturnStore store, IAccountRepository accounts, TaxRunService taxRuns, WageDocumentService wageDocuments, SecurityService securities, LedgerService ledger, ProtectedJson json, TimeProvider clock)
+    ITaxReturnStore store, IAccountRepository accounts, TaxRunService taxRuns, WageDocumentService wageDocuments, SecurityService securities, LedgerService ledger, IReturnSender sender, ProtectedJson json, TimeProvider clock)
 {
     private static readonly CultureInfo De = CultureInfo.GetCultureInfo("de-DE");
 
@@ -41,9 +41,10 @@ public sealed class TaxReturnService(
 
     /// <param name="Submitted">Eigene Zahlen im Augenblick der Abgabe.</param>
     /// <param name="Transferred">Abgehakte Formulare mit der Prüfsumme ihrer Werte.</param>
+    /// <param name="Receipt">Bestätigung, wenn die App selbst gesendet hat.</param>
     private sealed record StoredInputs(
         IReadOnlyList<ReturnArea> Areas, ReturnInputs Inputs, bool Separate = false, SubmittedFigures? Submitted = null, AssessmentNotice? Notice = null,
-        IReadOnlyDictionary<string, string>? Transferred = null);
+        IReadOnlyDictionary<string, string>? Transferred = null, SendReceipt? Receipt = null);
 
     /// <summary>Alles, was für eine Person und ein Jahr gerechnet wird.</summary>
     private sealed record Case(
@@ -208,9 +209,28 @@ public sealed class TaxReturnService(
         var figures = submitted && (await ViewAsync(id, cancellationToken))?.Estimate is { } estimate ? SubmittedFigures.From(estimate) : null;
         return await ChangeSharedAsync(id, (r, s) =>
         {
+            if (!submitted && s.Receipt is not null) throw new TaxReturnException("Diese Steuererklärung liegt dem Finanzamt schon vor. Ändern geht nur mit einer berichtigten Erklärung.", conflict: true);
             r.SubmittedAtUtc = submitted ? clock.GetUtcNow() : null;
             return s with { Submitted = figures, Notice = submitted ? s.Notice : null };
         }, cancellationToken);
+    }
+
+    /// <summary>Sendet die Erklärung selbst ans Finanzamt, sobald die App das darf. Gesendet wird nur, was vollständig ist, und nie zweimal.</summary>
+    public async Task<bool> SendAsync(Guid id, CancellationToken cancellationToken)
+    {
+        if (await ViewAsync(id, cancellationToken) is not { } view) return false;
+        if (sender.Blocker is { } reason) throw new TaxReturnException(reason, conflict: true);
+        if (view.SubmittedAtUtc is not null) throw new TaxReturnException("Diese Steuererklärung ist schon abgegeben.", conflict: true);
+        if (view.Estimate is not { } estimate) throw new TaxReturnException(view.EstimateNote ?? "Es fehlen noch Angaben.");
+        if (view.Checks.FirstOrDefault(c => c.Severity == CheckSeverity.Error) is { } open) throw new TaxReturnException($"Vorher noch klären: {open.Text}");
+
+        var receipt = await sender.SendAsync(view, cancellationToken);
+        // Ab hier liegt die Erklärung beim Finanzamt: Das Festhalten bricht nicht mehr ab, auch wenn der Browser schließt.
+        return await ChangeSharedAsync(id, (r, s) =>
+        {
+            r.SubmittedAtUtc = receipt.SentAtUtc;
+            return s with { Submitted = SubmittedFigures.From(estimate), Receipt = receipt };
+        }, CancellationToken.None);
     }
 
     /// <summary>Zahlen des Steuerbescheids eintragen oder entfernen (<c>null</c>).</summary>
@@ -388,7 +408,7 @@ public sealed class TaxReturnService(
             areas.Contains(ReturnArea.Employment) && IncomeTaxRules.For(year) is { } rules
                 ? new WorkCostView(ReturnEstimate.WorkExpenses(year, inputs).Total + (rules.UnionFeesOnTop ? 0m : inputs.UnionFees ?? 0m), rules.WorkAllowance) : null,
             stored.Notice is { } notice ? AssessmentNotices.Compare(notice, stored.Submitted ?? now, Today) : null,
-            stored.Submitted is { } then && then != now);
+            stored.Submitted is { } then && then != now, new DirectSendView(sender.Blocker is null, sender.Blocker, stored.Receipt));
     }
 
     // ---- Bausteine ----

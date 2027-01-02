@@ -2,6 +2,7 @@ import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { finalize } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -238,6 +239,12 @@ export class ReturnPage {
         this.error.set(errorMessage(e));
       },
     });
+  }
+
+  protected send(): void {
+    if (!confirm('Diese Steuererklärung jetzt ans Finanzamt senden? Danach lässt sie sich nur noch mit einer berichtigten Erklärung ändern.')) return;
+    this.busy.set(true);
+    this.api.sendTaxReturn(this.id).pipe(finalize(() => this.busy.set(false))).subscribe({ next: (v) => this.view.set(v), error: (e: unknown) => this.error.set(errorMessage(e)) });
   }
 
   protected submitted(value: boolean): void {

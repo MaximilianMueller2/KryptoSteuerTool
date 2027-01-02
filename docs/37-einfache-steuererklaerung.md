@@ -11,6 +11,7 @@ führen. Grundlage ist eine Funktionsübersicht einer solchen App (Zasta, Web-Ve
 | Fachwörter statt Fragen | „Bist du 2025 zur Arbeit gefahren?“ statt „Entfernungspauschale“ |
 | Ein fehlender Beleg hält alles auf | „Später“ merkt die Frage vor, die App erinnert im Ergebnis daran |
 | Doppelt fragen | Was Konten, Belege oder Profil schon wissen, wird nicht gefragt |
+| Viele Ja-Nein-Fragen hintereinander | Je Kapitel einmal „Was davon trifft auf dich zu?“, danach nur Fragen zu dem, was angetippt ist |
 | Man weiß nicht, wie weit man ist | Prozent über jeder Frage und je Jahr in der Übersicht |
 | Man weiß nicht, ob sich ein Beleg auswirkt | Balken mit den eigenen Kosten für den Job und dem Pauschbetrag von 1.230 € |
 
@@ -37,7 +38,7 @@ führen. Grundlage ist eine Funktionsübersicht einer solchen App (Zasta, Web-Ve
 | Angaben aus dem Vorjahr übernehmen | nicht gesehen | umgesetzt | 3 |
 | Übersicht der Jahre mit offenen Punkten | ja | Fortschritt und voraussichtliche Erstattung je Jahr | 1 und 3 |
 | Registrierung, Vollmacht, Identifizierung, Chat, Auszahlung vorab | ja | gehört zu einem Dienst mit Steuerberatung und passt nicht zu einer App auf dem eigenen Rechner | nie |
-| Absenden ans Finanzamt | ja | nicht möglich ohne Hersteller-ID; die App nennt jede Zeile zum Übertragen | offen |
+| Absenden ans Finanzamt | ja | Ablauf gebaut, Knopf gesperrt bis zur Hersteller-ID ([08](08-steuererklaerung.md)); bis dahin nennt die App jede Zeile zum Übertragen | 4 |
 
 ## Etappe 2: Familie, Rente, Versicherungen
 
@@ -59,6 +60,16 @@ führen. Grundlage ist eine Funktionsübersicht einer solchen App (Zasta, Web-Ve
 - **Aus dem Vorjahr** (`LastYear`) kommen Kinder, Art der Einnahmen, Entfernung zur Arbeit, Rentenbeginn und Behinderung, nie Beträge oder Tage. Die Antwort heißt `carried` und bleibt offen, bis jemand sie bestätigt.
 - **Übersicht der Jahre:** Offene Jahre rechnet die Seite nacheinander nach, abgegebene zeigen die festgehaltene Zahl oder den Bescheid.
 
+## Etappe 4: Sammelfragen (#192)
+
+Ohne Besonderheiten waren es für einen Angestellten 26 Bildschirme, davon 18 nur mit Ja oder Nein. Stehen in einem Kapitel mindestens drei solche Fragen an, die noch niemand berührt hat (`bundleOf`), kommt zuerst eine
+Sammelfrage. Wer nichts Besonderes hat, tippt dreimal „Nichts davon“.
+
+- Nicht Angetipptes gilt als Nein. Das steht sichtbar über der Auswahl, und in der Übersicht lässt sich jede Antwort ändern.
+- Angetipptes wird als „Später“ gespeichert, bis die Angaben da sind. Bricht jemand ab, bleibt es offen statt verloren. Das „Ja“ ist bei der Einzelfrage schon gesetzt.
+- „Geldanlage und Krypto“ fragt weiter einzeln: Dort hängt viel Geld an einer Antwort, und die Fragen brauchen ihre Erklärung.
+- Wer eine Frage aus der Übersicht oder einem Hinweis öffnet, landet immer genau dort.
+
 ## Regeln für neue Fragen (`questions.ts`)
 
 1. Eine Frage steht in `CHAPTERS` und hat eine feste Kennung. Gespeicherte Antworten hängen daran, die Kennung ändert sich deshalb nie.
@@ -69,4 +80,5 @@ führen. Grundlage ist eine Funktionsübersicht einer solchen App (Zasta, Web-Ve
 6. Jeder Hinweis des Ergebnisses, den eine Frage klärt, nennt ihre Kennung (`ReturnCheck.Question`) und führt genau dorthin.
 7. Einnahmen, die die App nicht rechnet (Vermietung, Gewerbe, freie Berufe), fragt sie trotzdem ab und nennt die fehlende Anlage. Sonst sähe die Schätzung vollständig aus.
 8. Eine Auswahl mit festen Werten steht in `PICKS`, ein bloßes Ja in `flag`. Alles, was eine Frage erfasst, nennt `keysOf`, damit „Nein“ es vollständig leert. Neue Felder gehören auch in `GROUPS` („Alle Felder“).
-9. Bleibt eine Angabe von Jahr zu Jahr gleich, gehört sie in `LastYear`. Gibt es zu einer Frage keinen Beleg, gehört ihre Kennung in `WITHOUT_PROOF`.
+9. Eine einfache Ja-Nein-Frage bekommt eine kurze Aussage für die Sammelfrage (`tick`). Braucht sie eine Erklärung, um richtig beantwortet zu werden, bleibt sie ohne.
+10. Bleibt eine Angabe von Jahr zu Jahr gleich, gehört sie in `LastYear`. Gibt es zu einer Frage keinen Beleg, gehört ihre Kennung in `WITHOUT_PROOF`.

@@ -169,9 +169,25 @@ gegen eine Quelle geprüft. Ein Test prüft für alle Jahre, dass die Tarifzonen
 
 ## Direkt ans Finanzamt senden
 
-Nicht möglich, solange die App nicht als Steuersoftware registriert ist: Nötig sind eine Registrierung als Hersteller bei ELSTER, die Bibliothek ERiC
-und eine Hersteller-ID (<https://www.elster.de/eportal/infoseite/entwickler>), dazu gelten Pflichten aus § 87c AO
-(<https://www.elster.de/eportal/infoseite/rechtliches>). Bis dahin werden die Werte in Mein ELSTER übertragen und dort abgesendet.
+**Darf die App das einfach so? Nein.** Der Ablauf ist gebaut, der Knopf bleibt gesperrt und nennt den Grund (#192, ausdrücklicher Wunsch). Stand der Prüfung: 01.01.2027.
+
+| Was nötig ist | Woher |
+| --- | --- |
+| Zugang zum Entwicklerbereich von ELSTER. Das Bayerische Landesamt für Steuern prüft, ob wirklich Software entwickelt werden soll. Einen Anspruch darauf gibt es nicht; das Formular verlangt Firma und Begründung | <https://www.elster.de/eportal/infoseite/entwickler>, <https://www.elster.de/elsterweb/registrierung-entwickler> |
+| Die amtliche Bibliothek ERiC. Sie ist kostenlos, prüft die Erklärung, verschlüsselt und sendet | ebenda |
+| Eine eigene Hersteller-ID, ohne die der Server nichts annimmt | ebenda |
+| Pflichten des Herstellers: richtig und vollständig verarbeiten, Haftung bei Verstößen | § 87c AO (<https://www.buzer.de/87c_AO.htm>) |
+| Identität des Absenders sichern, bei Übermittlung für andere | § 72a, § 87d AO (<https://lexmea.de/de/gesetz/ao/72a>) |
+
+**Nicht gefunden:** ob Privatpersonen zugelassen werden, wie lange es dauert, ob ERiC einem öffentlichen Repository beiliegen darf (bis zur Klärung: nein). Den Antrag kann nur der Herausgeber der App stellen.
+
+**Was schon steht** (`DirectSending.cs`):
+
+- `IReturnSender` ist die eine Stelle für den Anschluss. Heute antwortet dort `NotYetRegistered` mit dem Grund, den die Seite „Abgabe“ zeigt.
+- `TaxReturnService.SendAsync` (`POST /api/tax-returns/{id}/send`) prüft vorher: noch nicht abgegeben, Ergebnis vorhanden, kein roter Punkt offen. Nach dem Senden hält es Zeitpunkt, Transferticket und die eigenen Zahlen fest.
+- Gesendetes lässt sich nicht zurücknehmen, dafür gibt es die berichtigte Erklärung.
+
+**Was nach der Zulassung noch fehlt:** ein `IReturnSender` mit ERiC, der aus den Formularen den amtlichen Datensatz baut; die Anmeldung mit dem ELSTER-Zertifikat des Nutzers (Datei und PIN nur für diesen Vorgang, nie gespeichert); eine Sperre gegen zwei gleichzeitige Klicks über mehrere Fenster; Tests gegen den Testserver. Geprüft ist der Ablauf nur mit einem nachgestellten Sender.
 
 ## Fristen
 

@@ -12,7 +12,7 @@ import { Answer, OtherIncomeKind, ProfileData, ProfileDetail, Receipt, ReturnAre
 import { InputField, InputKey, PICKS, PickKey, field, pickValue, wageField } from '../../catalog';
 import { ProfileFieldBox } from '../../profile-field/profile-field';
 import { ProfileField, profileField } from '../../profile-fields';
-import { Question, Situation, Step, WORK_WEEKS, answerOf, hasEnough, hasValues, inYear, isOpen, keysOf, knownFrom, profileComplete, progressOf, stepsFor, takesReceipts } from '../../questions';
+import { Question, Situation, Step, WORK_WEEKS, answerOf, bundleOf, hasEnough, hasValues, inYear, isOpen, keysOf, knownFrom, profileComplete, progressOf, stepsFor, takesReceipts } from '../../questions';
 import { AmountField } from '../amount-field/amount-field';
 import { ChildList } from '../child-list/child-list';
 import { IncomeChoice } from '../income-choice/income-choice';
@@ -72,6 +72,14 @@ export class Interview implements OnInit {
   protected readonly openText = computed(() => (this.openCount() === 0 ? 'Alle Fragen sind beantwortet' : this.openCount() === 1 ? 'Eine Frage ist noch offen' : `${this.openCount()} Fragen sind noch offen`));
   protected readonly openCount = computed(() => this.steps().filter((s) => isOpen(s.question, this.situation())).length);
 
+  /** Sammelfrage eines Kapitels: die Fragen, um die es geht. Leer heißt, es wird einzeln gefragt. */
+  protected readonly bundle = signal<Step[]>([]);
+  protected readonly ticks = signal<readonly string[]>([]);
+  protected readonly tickOptions = computed<ChoiceOption[]>(() => this.bundle().map(({ question: q }) => ({ id: q.id, label: q.tick!.label, text: q.tick!.text })));
+  protected readonly bundleLead = computed(() => `Tippe an, was ${this.view().year} auf dich zutrifft. Nur danach fragt die App genauer.`);
+  /** Dort angetippt: Das Ja steht schon, es fehlen nur noch die Angaben. */
+  private readonly ticked = signal<ReadonlySet<string>>(new Set());
+
   /** „Ja“ ist angetippt, aber noch nicht mit „Weiter“ bestätigt. */
   private readonly saidYes = signal<string | null>(null);
   protected readonly answer = computed(() => {
@@ -79,7 +87,7 @@ export class Interview implements OnInit {
     if (!q) return null;
     if (this.saidYes() === q.id) return 'yes';
     const saved = answerOf(q, this.situation());
-    return (saved === 'later' || saved === 'carried') && hasValues(q, this.situation()) ? 'yes' : saved;
+    return ((saved === 'later' || saved === 'carried') && hasValues(q, this.situation())) || (saved === 'later' && this.ticked().has(q.id)) ? 'yes' : saved;
   });
   /** Aus dem Vorjahr übernommen: „Weiter“ bestätigt es. */
   protected readonly carried = computed(() => !!this.step() && this.inputs().answers?.[this.step()!.question.id] === 'carried');
@@ -124,6 +132,40 @@ export class Interview implements OnInit {
     this.known.set(knownFrom(this.person().data));
     // Weiter geht es bei der ersten Frage, die noch niemand gesehen hat.
     this.current.set(this.steps().find((s) => [null, 'carried'].includes(answerOf(s.question, this.situation())))?.question.id ?? null);
+    this.gather(this.steps());
+  }
+
+  /** Steht hier eine Reihe unberührter Ja-Nein-Fragen an, kommt zuerst die Sammelfrage. */
+  private gather(rest: Step[]): void {
+    this.ticks.set([]);
+    const id = this.current();
+    // Gerade Angetipptes ist noch unterwegs zum Speichern und gilt trotzdem als gefragt.
+    this.bundle.set(id && !this.ticked().has(id) ? bundleOf(rest, id, this.situation()) : []);
+  }
+
+  protected tick(id: string): void {
+    this.ticks.update((all) => (all.includes(id) ? all.filter((x) => x !== id) : [...all, id]));
+  }
+
+  /** Nicht Angetipptes gilt als Nein, das steht über der Auswahl. Angetipptes bleibt offen, bis die Angaben da sind. */
+  protected confirmBundle(): void {
+    const chosen = new Set(this.ticks());
+    this.ticked.update((all) => new Set([...all, ...chosen]));
+    const flags = this.bundle().filter((s) => s.question.flag && chosen.has(s.question.id));
+    this.leaveBundle((q) => (!chosen.has(q.id) ? 'no' : q.flag ? 'yes' : 'later'), Object.fromEntries(flags.map((s) => [s.question.flag!, true])));
+  }
+
+  protected laterBundle(): void {
+    this.leaveBundle(() => 'later');
+  }
+
+  private leaveBundle(answerFor: (q: Question) => Answer, values: Partial<ReturnInputs> = {}): void {
+    const bundle = this.bundle();
+    const answers = Object.fromEntries(bundle.map(({ question: q }) => [q.id, answerFor(q)]));
+    const asked = new Set(bundle.filter((s) => answers[s.question.id] !== 'later' || !this.ticked().has(s.question.id)).map((s) => s.question.id));
+    this.recordAll(answers, values);
+    const from = this.steps().findIndex((s) => s.question.id === bundle[0].question.id);
+    this.advance(this.steps().slice(from).filter((s) => !asked.has(s.question.id)));
   }
 
   /** Öffnet eine bestimmte Frage, etwa von einem Hinweis im Ergebnis aus. */
@@ -131,6 +173,7 @@ export class Interview implements OnInit {
     this.moved.set(true);
     this.saidYes.set(null);
     this.error.set(null);
+    this.bundle.set([]);
     this.current.set(id && this.steps().some((s) => s.question.id === id) ? id : null);
   }
 
@@ -241,7 +284,11 @@ export class Interview implements OnInit {
   }
 
   private record(q: Question, answer: Answer, values: Partial<ReturnInputs> = {}): void {
-    const inputs = { ...this.inputs(), ...values, answers: { ...this.inputs().answers, [q.id]: answer } };
+    this.recordAll({ [q.id]: answer }, values);
+  }
+
+  private recordAll(given: Record<string, Answer>, values: Partial<ReturnInputs>): void {
+    const inputs = { ...this.inputs(), ...values, answers: { ...this.inputs().answers, ...given } };
     const after = { ...this.situation(), inputs };
     this.changed.emit({ ...values, answers: inputs.answers, progress: progressOf(stepsFor(after, this.known()), after) });
   }
@@ -249,6 +296,11 @@ export class Interview implements OnInit {
   /** Weiter zur nächsten Frage, die noch offen ist; danach folgt die Übersicht. */
   private next(q: Question): void {
     const at = this.steps().findIndex((s) => s.question.id === q.id);
-    this.open(this.steps().slice(at + 1).find((s) => isOpen(s.question, this.situation()))?.question.id ?? null);
+    this.advance(this.steps().slice(at + 1));
+  }
+
+  private advance(rest: Step[]): void {
+    this.open(rest.find((s) => isOpen(s.question, this.situation()))?.question.id ?? null);
+    this.gather(rest);
   }
 }
