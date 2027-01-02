@@ -20,7 +20,7 @@ describe('Prüftermine in Worten', () => {
   });
 
   it('spricht nie von einem Versäumnis', () => {
-    expect(slotOf(slot('Month')).state).toBe('Noch nicht angesehen');
+    expect(slotOf(slot('Month')).state).toBe('Noch offen');
     expect(slotOf(slot('Month', { last: '2026-12-03', next: '2027-01-01', due: false }))).toMatchObject({ state: 'Wieder ab 01.01.2027', last: 'Zuletzt am 03.12.2026' });
     expect(slotOf(slot('Month', { last: '2026-10-03', next: '2026-11-01' })).state).toBe('Jetzt dran');
   });

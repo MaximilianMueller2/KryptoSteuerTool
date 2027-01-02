@@ -2,9 +2,7 @@
   <div class="title"><h1 i18n="@@accounts.title">Konten</h1><ks-page-info [views]="true"><ng-container i18n="@@accounts.lead">Hier fügst du deine Banken, Börsen und Broker hinzu. Daraus entstehen Vermögen, Finanzplan und Steuer.</ng-container></ks-page-info></div>
   <a matButton routerLink="/konten/finden" data-testid="find-venue"><mat-icon>travel_explore</mat-icon> <ng-container i18n="@@accounts.find">Passende Börse finden</ng-container></a>
   <a matButton routerLink="/konten/hilfe" data-testid="help"><mat-icon>help_outline</mat-icon> <ng-container i18n="@@accounts.help">Hilfe</ng-container></a>
-  <button [matButton]="accounts().length ? 'tonal' : 'filled'" type="button" (click)="add()" data-testid="add-account">
-    <mat-icon>add</mat-icon> <ng-container i18n="@@accounts.add">Konto hinzufügen</ng-container>
-  </button>
+  @if (!empty()) { <button matButton="tonal" type="button" (click)="add()" data-testid="add-account"><mat-icon>add</mat-icon> <ng-container i18n="@@accounts.add">Konto hinzufügen</ng-container></button> }
 </div>
 
 @if (error() ?? loadError(); as e) {
@@ -12,6 +10,14 @@
 }
 
 <ks-stale-notice [button]="false" />
+@if (empty()) {
+  <section class="panel" data-testid="first-account">
+    <h2 i18n="@@accounts.firstTitle">Wo liegt dein Geld?</h2>
+    <p class="muted" i18n="@@accounts.firstText">Tippe den Namen deiner Bank, deiner Börse oder deines Brokers ein. Die App zeigt dir Schritt für Schritt, wie deine Zahlen hereinkommen.</p>
+    <button matButton="filled" type="button" (click)="add()" data-testid="add-account"><mat-icon>add</mat-icon> <ng-container i18n="@@accounts.add">Konto hinzufügen</ng-container></button>
+  </section>
+  <h2 class="or" i18n="@@accounts.orFile">Oder hast du schon eine Datei?</h2>
+}
 <section class="card" id="hochladen" data-testid="upload-card">
     @if (none() || first()) {
       <ks-batch-import [accounts]="uploadable()" (changed)="first.set(true); reload()" />
@@ -21,7 +27,7 @@
         <button matButton="filled" type="button" (click)="upload.open()" data-testid="upload" i18n="@@accounts.upload">Datei hochladen</button>
       </div>
     }
-    <ks-folder-watch />
+    @if (!empty()) { <ks-folder-watch /> }
   </section>
 
 <div class="list" id="konten">

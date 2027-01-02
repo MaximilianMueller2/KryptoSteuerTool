@@ -39,7 +39,7 @@ Geprüft wurden alle Klappfelder der App. Seitdem gilt:
 | Einzelheiten zu einer Zeile, die selbst schon antwortet (Konto, Position, Laden) | Bleibt aufklappbar |
 | Lange Listen und Seltenes | Bleibt zugeklappt, mit Zahl in der Überschrift |
 
-Offen stehen seitdem: alle Abschnitte des Finanzplans, die sechs Fragen des Fahrplans, Konten ohne Bestand, Zusatzangaben im Krypto-Report, Track Record, Cycle, Einflüsse und Checkliste unter „Markt“. Ein Konto mit nur einem Posten führt direkt zum Konto. „Alle Seiten zum Markt“ auf dem Überblick ist entfallen, weil Menü und Suche dasselbe zeigen.
+Offen stehen seitdem: alle Abschnitte des Finanzplans, die sechs Fragen unter „Deine Finanzen im Check“, Konten ohne Bestand, Zusatzangaben im Krypto-Report, Track Record, Cycle, Einflüsse und Checkliste unter „Markt“. Ein Konto mit nur einem Posten führt direkt zum Konto. „Alle Seiten zum Markt“ auf dem Überblick ist entfallen, weil Menü und Suche dasselbe zeigen.
 
 Bewusst geblieben: die Kategorien unter „Konten“ (ausdrücklicher Wunsch), die Bereiche der Marktlage mit ihrer Skala in der Zeile und die Schritte der Steuererklärung.
 

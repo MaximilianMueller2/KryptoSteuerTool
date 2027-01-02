@@ -15,7 +15,7 @@ export const wordOf = (level: SavingLevel, running: boolean): { word: string; cs
 /** Dieselben Grenzen wie auf dem Server, als Teil des Ziels. Der Tacho reicht bis zum Anderthalbfachen. */
 const [UNDER, CLOSE, KEPT, END] = [0.25, 0.75, 0.98, 1.5];
 export const levelOf = (left: number, target: number): SavingLevel => (left >= KEPT * target ? 'Kept' : left >= CLOSE * target ? 'Close' : left >= UNDER * target ? 'Under' : 'Missed');
-export const ZONES = [{ color: 'var(--ks-low)', to: UNDER / END }, { color: 'var(--ks-c2)', to: CLOSE / END }, { color: 'var(--ks-mid)', to: KEPT / END }, { color: 'var(--ks-ok)', to: 1 }];
+export const ZONES = [{ color: 'var(--ks-low)', to: UNDER / END }, { color: 'color-mix(in srgb, var(--ks-low) 45%, var(--ks-mid))', to: CLOSE / END }, { color: 'var(--ks-mid)', to: KEPT / END }, { color: 'var(--ks-ok)', to: 1 }];
 export const positionOf = (left: number, target: number): number => Math.max(0, Math.min(1, left / target / END));
 
 export interface SavingReading {

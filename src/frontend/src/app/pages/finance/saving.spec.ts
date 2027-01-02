@@ -151,7 +151,7 @@ describe('Ausgaben und Sparrate', () => {
     const { fixture } = await show(SavingRate, saving());
     expect([text(fixture, 'saving-value'), text(fixture, 'saving-word')]).toEqual(['40 %', 'Auf Kurs']);
     expect(text(fixture, 'saving-rate')).toContain('Sparrate im Juni 2026');
-    expect(text(fixture, 'saving-room')).toContain('800 € kannst du bis Monatsende noch ausgeben, das sind 40 € am Tag.');
+    expect(text(fixture, 'saving-room')).toContain('800 € kannst du bis Monatsende noch ausgeben und hältst dein Ziel, das sind 40 € am Tag.');
     expect(text(fixture, 'saving-before')).toBe('Bis zum 10. hast du 690 € ausgegeben, im Mai waren es bis dahin 650 €.');
     fixture.componentRef.setInput('view', saving({ now: null }));
     await fixture.whenStable();

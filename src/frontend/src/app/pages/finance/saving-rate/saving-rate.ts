@@ -1,5 +1,6 @@
 import { Component, computed, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { PageInfo } from '../../../core/navigation/page-info/page-info';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -13,7 +14,7 @@ import { ZONES, agreedText, choicesOf, driftOf, euros, monthOf, percentOf, posit
 /** Barometer der Sparrate: von Rot (weit verfehlt) bis Grün (Ziel gehalten). */
 @Component({
   selector: 'ks-saving-rate',
-  imports: [Dial, FormsModule, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule],
+  imports: [PageInfo, Dial, FormsModule, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule],
   templateUrl: './saving-rate.html',
   styleUrl: './saving-rate.scss',
 })

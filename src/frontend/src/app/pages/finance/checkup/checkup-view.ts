@@ -23,7 +23,7 @@ export function textOf(c: Check): string {
     case 'NothingLeft': return c.topic === 'Routine' ? 'Erst muss im Monat etwas übrig bleiben.' : v > 0 ? `In einem üblichen Monat fehlen ${euros(v)}. Das ist der wichtigste Punkt: Alles Weitere braucht Geld, das übrig bleibt.` : 'In einem üblichen Monat bleibt nichts übrig. Alles Weitere braucht Geld, das übrig bleibt.';
     case 'BelowAgreement': return `Übrig bleiben ${share(v)} deines Einkommens, dein Sparziel sind ${share(t)}.`;
     case 'FromSavings': return `Du legst regelmäßig ${euros(t)} im Monat zurück, ${v > 0 ? `übrig bleiben im Schnitt aber nur ${euros(v)}. Der Rest` : 'im Schnitt bleibt aber nichts übrig. Es'} kommt aus Geld, das schon da war.`;
-    case 'LowRate': return `Übrig bleiben ${share(v)} deines Einkommens. Bis deine Reserve voll ist, dauert es damit noch etwa ${monthsText(t)}. Unter „Was wäre möglich?“ siehst du, was sich daran ändern ließe.`;
+    case 'LowRate': return `Übrig bleiben ${share(v)} deines Einkommens. Bis deine Reserve voll ist, dauert es damit noch etwa ${monthsText(t)}. Unter „Wo kann ich weniger ausgeben?“ siehst du, was sich daran ändern ließe.`;
     case 'HighFixed': return `${share(v)} deines Einkommens gehen für feste Kosten weg, und deine Reserve ist noch nicht voll. Fällt Einkommen aus, lässt sich daran wenig kürzen. Bei Verträgen zu kürzen wirkt jeden Monat, ohne dass du verzichten musst.`;
     case 'NoCushion': return 'Deine Reserve reicht keinen Monat. Ein kleines Polster schützt davor, für eine Reparatur Schulden zu machen.';
     case 'DearDebt': return `„${c.name}“ kostet ${v.toLocaleString('de-DE')} % Zinsen, ${euros(t)} sind offen. Jeder zusätzlich getilgte Euro spart dir diese Zinsen.`;

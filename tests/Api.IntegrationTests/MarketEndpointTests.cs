@@ -18,7 +18,8 @@ namespace KryptoSteuer.Api.IntegrationTests;
 /// <summary>Markt-Bereich von der Quelle bis zur Schnittstelle, mit nachgestellten Antworten statt Internet.</summary>
 public sealed class MarketEndpointTests : IAsyncLifetime
 {
-    private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.UtcNow);
+    /// <summary>Jedes Mal neu: Läuft die Testreihe über Mitternacht, gilt sonst noch gestern.</summary>
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
     private readonly FakeWeb _web = new();

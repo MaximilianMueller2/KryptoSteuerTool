@@ -13,7 +13,7 @@ import { Place, Step, placesOf } from './places';
 
 /** So viele Positionen stehen je Ort da; alle zusammen zeigt die Ansicht „Bestand“. */
 const SHOWN = 8;
-const STEPS: Record<Step, string> = { check: 'Abruf prüfen', upload: 'Neuen Export hochladen', connect: 'Live verbinden', start: 'Buchungen holen', review: 'Wert prüfen' };
+const STEPS: Record<Step, string> = { check: 'Abruf prüfen', upload: 'Datei hochladen', connect: 'Verbinden', review: 'Wert prüfen' };
 
 /** Wo das Vermögen liegt: jedes Konto und jeder eigene Eintrag mit Anteil, Stand und dem nächsten Schritt. */
 @Component({

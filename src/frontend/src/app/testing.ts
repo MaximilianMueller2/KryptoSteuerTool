@@ -43,7 +43,8 @@ export async function stepWindow() {
     if (!found || found.disabled) throw new Error(`Fehlt im Fenster: ${id}`);
     return found;
   });
-  await vi.waitFor(() => expect(window()).not.toBeNull());
+  // Das Fenster steht schon da, bevor sein Inhalt gezeichnet ist.
+  await vi.waitFor(() => expect(window()?.querySelector('ks-step-frame')?.textContent?.trim()).toBeTruthy());
   return {
     window,
     press: async (id: string) => (await find(id)).click(),

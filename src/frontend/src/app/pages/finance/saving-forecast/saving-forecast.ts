@@ -18,7 +18,7 @@ export class SavingForecastPanel {
   readonly plan = input.required<BudgetView>();
   readonly saving = input<SavingView | null>(null);
   readonly ideas = input<IdeasView | null>(null);
-  /** Abgewählte Vorschläge; die übrigen zählen unter „Nach Optimierungen“. */
+  /** Abgewählte Vorschläge; die übrigen zählen unter „Mit den Vorschlägen“. */
   readonly off = input<readonly string[]>([]);
 
   protected readonly euros = euros;
@@ -45,7 +45,7 @@ export class SavingForecastPanel {
   protected readonly spread = computed(() => { const m = this.forecast()!.months[0]; return euros(m.high - m.left); });
   /** Frühere Vorhersagen trafen zu selten: Das stellt das Ergebnis in Frage und bleibt sichtbar. */
   protected readonly doubtful = computed(() => { const c = this.forecast()?.checks; return !!c && c.count >= 5 && c.hits / c.count < 0.6; });
-  protected readonly axis = (v: number): string => percentOf(v);
+  protected readonly axis = (v: number): string => euros(v);
   protected readonly table = computed(() => this.forecast()!.months.map((m) => ({ month: monthOf(m.month), before: percentOf(m.left / m.income), after: percentOf((m.left + this.more()) / m.income), left: euros(m.left), leftAfter: euros(m.left + this.more()), due: euros(m.due) })));
 
   protected pick(key: string): void {

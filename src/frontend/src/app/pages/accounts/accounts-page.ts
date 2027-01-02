@@ -69,6 +69,8 @@ export class AccountsPage {
   /** Ohne Buchungen steht das große Feld auf der Seite; nach dem ersten Upload bleibt es, sonst verschwände das Ergebnis. */
   protected readonly first = signal(false);
   protected readonly uploadable = computed(() => this.accounts().filter(keepsBookings));
+  /** Noch gar nichts da: Dann steht der erste Schritt vorn, nicht das Hochladen. */
+  protected readonly empty = computed(() => this.known()?.length === 0 && !this.first());
   protected readonly none = computed(() => this.store.overview()?.transactions === 0);
   protected readonly hasData = computed(() => (this.store.overview()?.transactions ?? 0) > 0);
 

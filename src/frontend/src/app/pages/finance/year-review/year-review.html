@@ -1,0 +1,44 @@
+@if (review(); as r) {
+  <section class="panel" data-testid="year">
+    <div class="head">
+      <h3 aria-live="polite" data-testid="year-name">{{ r.year }}</h3>
+      <button matIconButton type="button" [disabled]="!older()" (click)="own.set(older())" aria-label="Ein Jahr früher" i18n-aria-label="@@year.older" data-testid="year-older"><mat-icon>chevron_left</mat-icon></button>
+      <button matIconButton type="button" [disabled]="!newer()" (click)="own.set(newer())" aria-label="Ein Jahr später" i18n-aria-label="@@year.newer" data-testid="year-newer"><mat-icon>chevron_right</mat-icon></button>
+    </div>
+    <p class="headline" data-testid="year-headline">{{ headline()!.main }}@if (headline()!.why; as w) {&ngsp;<span class="muted">{{ w }}</span>}</p>
+    <dl class="figures" data-testid="year-figures">
+      @for (f of figures(); track f.id) {
+        <div [attr.data-testid]="'year-' + f.id"><dt>{{ f.label }}</dt><dd><strong>{{ f.value }}</strong><span class="small">{{ f.average }}</span>@if (f.compare) { <span class="small" [class]="f.tone">{{ f.compare }}</span> }</dd></div>
+      }
+    </dl>
+    @if (r.months.length > 1) {
+      <p class="ends" data-testid="year-ends"><span><ng-container i18n="@@year.best">Bester Monat</ng-container>: <strong>{{ nameOf(r.best.month) }}</strong>, {{ euros(r.best.left) }}</span><span><ng-container i18n="@@year.worst">Schwächster Monat</ng-container>: <strong>{{ nameOf(r.worst.month) }}</strong>, {{ euros(r.worst.left) }}</span></p>
+    }
+    <h4 i18n="@@year.what">Wofür das Geld ging</h4>
+    <ul data-testid="year-categories">@for (c of top(); track c.id) { <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: c }" /> }</ul>
+    @if (rest().length) {
+      <details class="more"><summary>Weitere Kategorien ({{ rest().length }})</summary><ul>@for (c of rest(); track c.id) { <ng-container [ngTemplateOutlet]="row" [ngTemplateOutletContext]="{ $implicit: c }" /> }</ul></details>
+    }
+    @if (years().length > 1) {
+      <h4 i18n="@@year.all">Alle Jahre</h4>
+      <div class="scroll"><table data-testid="year-table">
+        <thead><tr><th scope="col" i18n="@@year.year">Jahr</th><th scope="col" i18n="@@year.months">Volle Monate</th><th scope="col" i18n="@@year.income">Eingenommen</th><th scope="col" i18n="@@year.spent">Ausgegeben</th><th scope="col" i18n="@@year.left">Übrig</th></tr></thead>
+        <tbody>@for (y of years(); track y.year) { <tr [class.on]="y.year === r.year"><th scope="row">{{ y.year }}</th><td>{{ y.months.length }}</td><td>{{ euros(y.income) }}</td><td>{{ euros(y.spent) }}</td><td>{{ euros(y.left) }}</td></tr> }</tbody>
+      </table></div>
+    }
+    <details class="more"><summary i18n="@@year.how">So gerechnet</summary>
+      <div class="muted small">
+        <p i18n="@@year.how1">Es zählen nur Monate, die ganz bekannt sind, seit deine Bank verbunden ist. Der laufende Monat und der erste mit Umsätzen fehlen deshalb.</p>
+        @if (r.compared; as c) { <p>Verglichen mit {{ c.year }} werden nur gleiche Monate{{ c.all ? '' : ', hier ' + c.now.months.length + ' von ' + r.months.length }}. Als verändert gilt eine Kategorie ab 15 € und 20 % Unterschied.</p> }
+      </div>
+    </details>
+  </section>
+}
+<ng-template #row let-c>
+  <li class="category" [attr.data-testid]="'year-cat-' + c.id">
+    <span class="name">{{ c.label }}</span><span class="num">{{ euros(c.total) }}</span>
+    <span class="share" aria-hidden="true"><span [style.width.%]="c.share * 100"></span></span>
+    <span class="muted small">{{ euros(c.perMonth) }} im Monat</span>
+    @if (c.change !== null) { <span class="small diff" [class]="c.change > 0 ? 'down' : 'up'">{{ euros(c.change < 0 ? -c.change : c.change) }} {{ c.change > 0 ? 'mehr' : 'weniger' }} als {{ review()!.compared!.year }}</span> }
+  </li>
+</ng-template>

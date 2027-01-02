@@ -34,7 +34,7 @@
     @if (a.empty.length > 0) {
       <div data-testid="places-empty">
         <h3>{{ a.empty.length === 1 ? '1 Konto ohne Bestand' : a.empty.length + ' Konten ohne Bestand' }}</h3>
-        <ul class="places steps">
+        <ul class="places steps blank">
           @for (p of a.empty; track p.key) {
             <li [attr.data-testid]="'place-' + p.name"><div class="flat"><ks-provider-logo [name]="p.provider" [logo]="p.logo" /><span class="who"><b>{{ p.name }}</b><span class="small stand" [class]="p.tone">{{ p.stand }}</span></span></div>
               <ng-container [ngTemplateOutlet]="next" [ngTemplateOutletContext]="{ $implicit: p }" />
@@ -52,11 +52,11 @@
 
 <ng-template #next let-p>
   @if (p.step === 'upload') {
-    <button matButton="tonal" type="button" (click)="upload.open()" data-testid="place-step">{{ steps.upload }}</button>
+    <button matButton type="button" (click)="upload.open()" data-testid="place-step">{{ steps.upload }}</button>
   } @else if (p.step === 'review') {
-    <button matButton="tonal" type="button" (click)="reviewed.emit(p.positions[0])" data-testid="place-step">{{ steps.review }}</button>
+    <button matButton type="button" (click)="reviewed.emit(p.positions[0])" data-testid="place-step">{{ steps.review }}</button>
   } @else if (p.step) {
-    <a [matButton]="p.step === 'connect' ? 'text' : 'tonal'" routerLink="/konten" [queryParams]="{ konto: p.accountId }" data-testid="place-step">{{ stepText(p) }}</a>
+    <a matButton routerLink="/konten" [queryParams]="{ konto: p.accountId, verbinden: p.step === 'connect' ? 'ja' : null }" data-testid="place-step">{{ stepText(p) }}</a>
   }
 </ng-template>
 

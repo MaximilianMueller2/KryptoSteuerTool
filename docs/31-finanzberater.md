@@ -1,8 +1,8 @@
 # 31 – Finanzberater
 
-Der Finanzberater (im Programm „Dein Fahrplan“) ist der rote Faden des Finanzplans (`/finanzplan`). Konzept, Messungen und Etappen: [30](30-finanzberater-konzept.md). **Seit #142 sagt er nichts mehr darüber, wie jemand sein Geld anlegen, sich versichern oder Steuern sparen soll** ([32](32-konformitaet.md)); er kümmert sich um Einnahmen, Ausgaben, Sparen, Reserve, Schulden und Ziele. Alles ist Anzeige: Nichts geht in Steuer oder Report ein, die App bewegt kein Geld, und jede Angabe ist freiwillig. Grundlage sind Umsätze eines verbundenen Bankkontos; ohne sie führt die Seite zuerst dorthin.
+Der Finanzberater (im Programm „Deine Finanzen im Check“, bis #190 „Dein Fahrplan“) ist der rote Faden des Finanzplans (`/finanzplan`). Konzept, Messungen und Etappen: [30](30-finanzberater-konzept.md). **Seit #142 sagt er nichts mehr darüber, wie jemand sein Geld anlegen, sich versichern oder Steuern sparen soll** ([32](32-konformitaet.md)); er kümmert sich um Einnahmen, Ausgaben, Sparen, Reserve, Schulden und Ziele. Alles ist Anzeige: Nichts geht in Steuer oder Report ein, die App bewegt kein Geld, und jede Angabe ist freiwillig. Grundlage sind Umsätze eines verbundenen Bankkontos; ohne sie führt die Seite zuerst dorthin.
 
-## 1. Dein Fahrplan
+## 1. Deine Finanzen im Check
 
 Unter „Dein Stand“ steht der eine nächste Schritt, darunter die übrigen Fragen mit ihrem Stand als Wort: in Ordnung, noch offen, ausbaufähig, zuerst angehen (`Checkup`).
 
@@ -50,7 +50,7 @@ Steht unter „Rückblick“ als „Komme ich voran?“.
 
 ## 6. Wie viel kann ich sparen?
 
-Die Vorausschau „Vorher / Nach Optimierungen“ steht in [28](28-finanzplan.md), Abschnitt 7. Sie ersetzt die früheren „Wege im Vergleich“.
+Die Vorausschau „Wie bisher / Mit den Vorschlägen“ steht in [28](28-finanzplan.md), Abschnitt 7. Sie ersetzt die früheren „Wege im Vergleich“.
 
 ## 7. Sparsam bei gleichem Ergebnis
 

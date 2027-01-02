@@ -9,8 +9,8 @@ const DAY_MS = 86_400_000;
 
 /** `live`: hält sich selbst aktuell; `warn`: hier fehlt etwas; `plain`: Stand aus Datei oder eigener Angabe. */
 export type Tone = 'live' | 'warn' | 'plain';
-/** Was den Stand verbessert: Abruf prüfen, neuen Export holen, Konto live verbinden, überhaupt erst Buchungen holen, eigene Angabe erneuern. */
-export type Step = 'check' | 'upload' | 'connect' | 'start' | 'review';
+/** Was den Stand verbessert: Abruf prüfen, neuen Export holen, Konto verbinden, eigene Angabe erneuern. */
+export type Step = 'check' | 'upload' | 'connect' | 'review';
 
 export interface Place {
   key: string;
@@ -92,13 +92,14 @@ function standOf(p: WealthPlace, ledger: AccountLedgerStatus | undefined, stale:
   const file = fresh ? `laut Export ${ago((now - Date.parse(fresh)) / DAY_MS)}` : p.lastBookingUtc ? `laut Buchungen bis ${germanDay(p.lastBookingUtc)}` : 'noch keine Daten';
   if (connection?.error) return { tone: 'warn', stand: `${connection.provider === 'scalable' ? 'Abruf gestört' : 'gerade nicht erreichbar'}, Stand ${p.atUtc ? momentText(p.atUtc, now) : file}`, step: 'check' };
   if (p.type === 'Bank' && p.source === 'Bookings') return { tone: 'plain', stand: connection ? 'noch nicht abgerufen' : 'noch nicht verbunden', step: connection ? 'check' : 'connect' };
+  const able = readableWallet || !!apiOf(p.platform) || !!providerOf(p.platform, p.type).script;
   const upload = stale && stale.reason !== 'failed';
   switch (p.source) {
     case 'Live': return { tone: 'live', stand: 'live', step: null };
     case 'Stored': return { tone: 'plain', stand: `Stand ${momentText(p.atUtc!, now)}`, step: null };
     case 'CashLive': return { tone: upload ? 'warn' : 'plain', stand: `Guthaben ${momentText(p.atUtc!, now)}${p.lastBookingUtc ? `, Depot ${file}` : ''}`, step: upload ? 'upload' : null };
     default:
-      if (!p.lastBookingUtc) return { tone: 'plain', stand: file, step: readableWallet ? 'connect' : 'start' };
+      if (!p.lastBookingUtc) return { tone: 'plain', stand: file, step: able ? 'connect' : 'upload' };
       return { tone: upload ? 'warn' : 'plain', stand: file, step: connection ? (upload ? 'upload' : null) : apiOf(p.platform) || readableWallet ? 'connect' : upload ? 'upload' : providerOf(p.platform, p.type).script ? 'connect' : null };
   }
 }

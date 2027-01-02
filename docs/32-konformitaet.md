@@ -22,7 +22,7 @@ Zwei Prüfungen halten das fest: Ein Architekturtest verbietet den Marktbereiche
 
 | Vorher | Jetzt |
 |---|---|
-| Vermögen in 5 bis 30 Jahren, „Wege im Vergleich“ | Sparrate der nächsten Monate, „Vorher“ und „Nach Optimierungen“ ([28](28-finanzplan.md), Abschnitt 7) |
+| Vermögen in 5 bis 30 Jahren, „Wege im Vergleich“ | Sparrate der nächsten Monate, „Wie bisher“ und „Mit den Vorschlägen“ ([28](28-finanzplan.md), Abschnitt 7) |
 | fünf Fragen zum Risiko, Stufe, Aufteilung mit Beträgen | entfernt |
 | Marktlage und Prognosen neben den eigenen Beträgen | entfernt |
 | „Verluste verrechnen“, „Freigrenze ausnutzen“ | entfernt |

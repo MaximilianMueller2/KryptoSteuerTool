@@ -7,7 +7,7 @@ import { formatEur } from '../../../core/charts/scales';
 import { FreshnessStore } from '../../../core/freshness/freshness-store';
 import { ago, freshAt, isLive } from '../../../core/freshness/stale-accounts';
 import { ConnectionStore } from '../../../core/stores/connection-store';
-import { providerOf } from '../../accounts/account-catalog';
+import { platformLabel, providerOf } from '../../accounts/account-catalog';
 import { ProviderLogo } from '../../accounts/provider-logo/provider-logo';
 import { Tile } from '../tile/tile';
 
@@ -37,7 +37,7 @@ export class AccountsTile {
       const connection = this.connections.of(a.id);
       const live = !!connection && isLive(connection) && !connection.error;
       return {
-        id: a.id, name: a.name, logo: providerOf(a.platform, a.type).logo, value, valueText: value === null ? '' : formatEur(value),
+        id: a.id, name: a.name, provider: platformLabel(a.platform, a.type) || a.name, logo: providerOf(a.platform, a.type).logo, value, valueText: value === null ? '' : formatEur(value),
         tone: old ? 'warn' : live ? 'live' : 'file', state: live ? 'live' : a.type === 'Bank' || connection?.provider === 'wallet' ? bankState(connection?.lastSyncAtUtc) : a.transactions === 0 ? 'noch keine Daten' : at ? `Stand ${ago((Date.now() - Date.parse(at)) / 86_400_000)}` : '',
       };
     }).sort((a, b) => (b.value ?? -1) - (a.value ?? -1) || a.name.localeCompare(b.name));

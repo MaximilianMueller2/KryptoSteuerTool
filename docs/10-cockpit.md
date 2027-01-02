@@ -52,21 +52,22 @@ Alle Besitztümer an einer Stelle (Bereich „Vermögen“, `/cockpit`). **Reine
 - **Alte Schätzwerte** (`isOutdated`): Ist ein eigener Eintrag lange nicht bestätigt (Geld, Krypto und Wertpapiere 60 Tage, Schulden ohne Rate 90, Edelmetall mit festem Wert 180, Immobilien und Sonstiges 365), fragt die Seite nach. „Stimmt noch“ übernimmt denselben Wert mit dem heutigen Tag. Die Fristen sind gesetzt.
 - **Guthaben beim Broker** wird nicht aus Buchungen berechnet, weil z. B. Kartenzahlungen bei Trade Republic nicht als Buchung zählen. Die Seite bittet stattdessen um den Betrag. Ist Trade Republic verbunden (`docs/04-importe.md`), kommt er von dort und ersetzt den Eintrag von Hand.
 
-## Größenordnung
+## Wie lange reicht dein Geld?
 
-`pages/wealth/wealth-equivalent` (`#gegenwert`, Seite „Gesamtwert“, ganz unten) zeigt das Gesamtvermögen als Balken zwischen drei bekannten Preisen in Deutschland, etwa Gebrauchtwagen, Neuwagen und Eigentumswohnung. Nur Frontend, ohne KI, ohne Abruf: Preise und Quellen stehen fest in `equivalents.ts`.
+`pages/wealth/wealth-reach` (`#reicht`, Seite „Gesamtwert“, #191) beantwortet die Frage hinter der Summe: Ist das viel? Eine Zahl wie 30.000 € sagt jedem etwas anderes. Deshalb misst die Karte das Vermögen am eigenen Leben: So lange ließen sich davon die üblichen Ausgaben bezahlen, wenn kein Euro mehr hereinkäme. Das gilt gleich für die Studentin mit 800 € im Monat wie für die Familie mit 5.000 €.
 
-Bis #163 war das eine Karte mit großem Foto, Luxusgütern (Sportwagen, Yacht, Flug ins Weltall) und einem Knopf „Anderer Vergleich“. Auf ausdrücklichen Wunsch ist sie ersetzt, weil sie verspielt und unseriös wirkte. Fotos, Luxusmarken und Weiterblättern kommen nicht zurück.
+**Warum neu?** Bis #190 stand hier „Größenordnung“: erst Fotos von Yachten, seit #163 ein Balken zwischen Gebrauchtwagen und Eigentumswohnung. Beides wirkte verspielt und half bei keiner Entscheidung (ausdrücklicher Wunsch). Vergleiche mit Dingen, die man kaufen könnte, kommen nicht zurück.
 
-- **Keine eigene Rechnung.** Es zählt `totalEur` der Seite. Ist die Summe nicht bekannt, kleiner als der halbe Preis des günstigsten Eintrags oder mehr als das Fünffache des teuersten, fehlt die Karte.
-- **Welche Preise?** Der nächste, gemessen in Vielfachen (`pick-equivalent.ts`), dazu der darunter und der darüber (`around`); am Rand der Liste rückt das Fenster nach innen. Die Grenze zwischen zwei Nachbarn liegt bei der Wurzel aus dem Produkt ihrer Preise. Kein Eintrag kostet mehr als das Sechsfache des vorigen (Test).
-- **Eine Skala.** Alle Balken beginnen bei null und teilen sich eine Skala (`barsOf`), geordnet nach Größe. Nur das eigene Vermögen ist blau, und sein Name steht daneben.
-- **Bleibt bei Schwankungen.** Gewechselt wird erst, wenn der Wert 10 % über die Grenze hinaus ist. Damit nach dem Neuladen dieselben Preise erscheinen, spielt die Auswahl die letzten 30 Tage des Verlaufs nach. Solange noch Kurse fehlen (`refreshing`), wechselt nichts. 10 % und 30 Tage sind gesetzt, nicht gemessen.
-- **Nichts verrät den Betrag.** Der Browser merkt sich nur, ob die Karte ausgeblendet ist, nie die Auswahl.
-- **Preise** sind möglichst amtliche oder von Verbänden erhobene Durchschnitte (DAT-Report, Zweirad-Industrie-Verband, Hauspreisindex von Europace), gerundet, mit Stand je Eintrag. Drehleiter und Stadtbahn sind einzelne Beschaffungen, das steht dabei. Smartphone, Motorroller und Gold sind auf der genannten Seite nachgelesen; die übrigen Werte stammen vom 30.12.2026 aus Auszügen der Websuche, weil die Seiten aus der Entwicklungsumgebung nicht erreichbar waren. **Einmal im Jahr prüfen**, dann auf den Seiten selbst.
-- **Neuer Eintrag:** an der richtigen Stelle der Liste, mit Quelle und Stand. Etwas, das jeder einordnen kann, kein Luxusgut.
+- **Zwei Zahlen, beide schon da:** verfügbares Vermögen der Seite geteilt durch die Ausgaben aus dem Finanzplan (`costs`). Nichts davon wird neu gemessen.
+- **Was zählt:** Geld, Aktien und Fonds, Edelmetalle, Krypto, in der Reihenfolge, in der man es anfassen würde. Jede Zeile nennt den Betrag und bis zu welchem Monat es damit reicht. Ein überzogenes Konto wird zuerst ausgeglichen.
+- **Was nicht zählt und trotzdem dasteht:** Immobilien und Sonstiges, weil man darin wohnt oder es nicht schnell verkauft. Schulden sind nicht abgezogen; die Raten stecken schon in den gemessenen Ausgaben.
+- **Zeitleiste mit festen Stufen** (1, 2, 5, 10, 20, 50 Jahre): So sieht ein kurzer Balken auch kurz aus. Über 50 Jahre heißt es nur „länger als 50 Jahre“.
+- **Immer abgerundet, nur mit heutigen Werten:** ohne Erträge, steigende Preise und Steuern auf Verkäufe. Das steht am Info-Zeichen. Eine Rendite anzunehmen wäre eine Vorhersage über das Vermögen ([32](32-konformitaet.md)).
+- **Vor einem Jahr** rechnet mit den Ausgaben von heute und erscheint nur, wenn damals schon jeder Bereich erfasst war. Sonst sähe ein neu eingetragenes Depot wie Fortschritt aus.
+- **Ohne Bankkonto** fragt die Karte nach den ungefähren Ausgaben im Monat und rechnet sofort. Die Angabe bleibt nur, solange die App offen ist.
+- **Kein Urteil und kein Rat:** keine Farbe für gut oder schlecht, kein Zielwert.
 
-Bewusst weggelassen: ein Fortschrittsbalken bis zum nächsten Preis (wirkt wie ein Spiel und legt einen Kauf nahe) und erzeugte Bilder oder Texte einer KI.
+**Abgrenzung zur Reserve** im Finanzplan: Dort geht es um das Geld, das sofort da ist, und ob das Polster so groß ist wie gewünscht. Hier geht es um alles, was sich verkaufen ließe.
 
 ## Was steckt wirklich in deinem Depot?
 

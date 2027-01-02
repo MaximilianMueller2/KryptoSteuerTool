@@ -448,14 +448,17 @@ describe('Finanzplan', () => {
     expect(text(fixture, 'title')).toBe('Finanzplan');
     expect(sections()).toEqual(['Bin ich abgesichert?']);
     expect([seen('bank-known'), seen('budget-bar'), seen('covers')]).toEqual([true, true, true]);
+    // Zuerst die Antwort, dann, wie man mit dem Plan arbeitet.
+    expect(el(fixture, 'budget')!.compareDocumentPosition(el(fixture, 'plan-path')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await showView(fixture, 'ausgaben');
+    expect(el(fixture, 'bank-known')).toBeNull();
     expect([seen('spending'), seen('budget-bar'), seen('saving-rate')]).toEqual([true, false, false]);
     // Alte Adressen finden ihren Abschnitt an der neuen Stelle.
     await showView(fixture, 'reihenfolge');
     expect(text(fixture, 'title')).toBe('Sparen und Ziele');
-    expect(sections().slice(0, 3)).toEqual(['Was lege ich zurück?', 'Was wäre möglich?', 'Wofür spare ich?']);
+    expect(sections().slice(0, 3)).toEqual(['Was lege ich zurück?', 'Wo kann ich weniger ausgeben?', 'Wofür spare ich?']);
     expect([seen('goals'), seen('budget-bar'), seen('covers')]).toEqual([true, false, false]);
-    // Welche Banken zählen, steht nur dort, wo es um die Zahlen selbst geht.
+    // Welche Banken zählen, steht nur einmal, unter „Dein Stand“.
     expect(el(fixture, 'bank-known')).toBeNull();
     expect(el(fixture, 'next-page')!.getAttribute('href')).toBe('/finanzplan?ansicht=monat');
     await showView(fixture, 'bilanz');
@@ -478,6 +481,7 @@ describe('Finanzplan', () => {
     const { fixture } = await open(viewOf(steady(), MONTHS, { bankSince: '2025-01-01' }));
     await showView(fixture, 'monat');
     expect(text(fixture, 'review-month')).toBe('Mai 2026');
+    expect(text(fixture, 'year-name')).toBe('2026');
     TestBed.resetTestingModule();
     const early = (await open(viewOf(steady(), MONTHS, { bankSince: '2026-05-20' }))).fixture;
     await showView(early, 'monat');

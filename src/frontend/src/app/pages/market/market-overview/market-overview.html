@@ -8,7 +8,7 @@
   @if (current() === 'meldungen') {
     <ks-social-feed /><ks-news-list [view]="v" />
   } @else if (ready()) {
-    <div class="cards">@for (c of classes; track c.id) { <ks-class-card [kind]="c" [worlds]="v.worlds" /> }</div>
+    <div class="cards">@for (c of classes; track c.id) { <ks-class-card [kind]="c" [worlds]="v.worlds" [loading]="v.refreshing" /> }</div>
     <ks-market-bars [worlds]="v.worlds" />
     <details class="panel">
       <summary i18n="@@overview.how">Wie entsteht die Einschätzung?</summary>

@@ -32,6 +32,11 @@ describe('Marktlage über alle Märkte', () => {
     expect(text(fixture, 'class-card-commodities')).toContain('Rohstoffe gesamt');
   });
 
+  it('sagt „wird geladen“, solange die Daten noch unterwegs sind', () => {
+    const { fixture } = open({ refreshing: true, worlds: worldsOf().map((w) => (w.id === 'stocks' ? { ...w, score: null, index: null, assets: [] } : w)) });
+    expect(text(fixture, 'class-card-stocks')).toContain('Wird geladen');
+  });
+
   it('vergleicht die Märkte über den gewählten Zeitraum', () => {
     const { fixture } = open();
     const names = () => [...(fixture.nativeElement as HTMLElement).querySelectorAll('ks-market-bars .name')].map((n) => n.textContent);

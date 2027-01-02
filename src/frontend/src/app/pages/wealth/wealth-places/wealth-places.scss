@@ -2,7 +2,7 @@ h2 { margin-bottom: 4px; }
 .lead { margin: 0 0 8px; }
 .places { list-style: none; margin: 0; padding: 0; }
 li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 12px; align-items: start; }
-.steps > li { grid-template-columns: minmax(0, 1fr) 210px; --ks-row: none; }
+.steps > li { grid-template-columns: minmax(0, 1fr) 140px; --ks-row: none; }
 li + li { border-top: 1px solid var(--mat-sys-outline-variant); }
 li > a:not(.line), li > button { margin: 10px 0; justify-self: end; }
 summary, .flat, .line { display: grid; grid-template-columns: 32px minmax(0, 1.2fr) minmax(60px, 1fr) 110px 12px; gap: 14px; align-items: center; padding: 12px 0; }
@@ -31,6 +31,9 @@ details[open] > summary > .caret { transform: rotate(180deg); }
 @media (max-width: 800px) {
   .steps > li { grid-template-columns: minmax(0, 1fr); }
   li > a:not(.line), li > button { justify-self: start; margin: 0 0 10px 46px; }
+  .blank > li { grid-template-columns: minmax(0, 1fr) auto; }
+  .blank > li > a:not(.line), .blank > li > button { margin: 10px 0; }
+  .blank .flat { grid-template-columns: 32px minmax(0, 1fr); }
   summary, .flat, .line { grid-template-columns: 32px minmax(0, 1fr) auto 12px; }
   .bar { grid-column: 2 / -1; grid-row: 2; }
   .inside { padding-left: 46px; }

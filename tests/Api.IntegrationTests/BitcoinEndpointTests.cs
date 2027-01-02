@@ -16,7 +16,8 @@ namespace KryptoSteuer.Api.IntegrationTests;
 public sealed class BitcoinEndpointTests : IAsyncLifetime
 {
     private static readonly DateOnly First = new(2010, 7, 18);
-    private static readonly DateOnly Today = DateOnly.FromDateTime(DateTime.UtcNow);
+    /// <summary>Jedes Mal neu: Läuft die Testreihe über Mitternacht, gilt sonst noch gestern.</summary>
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.UtcNow);
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
     private readonly FakeWeb _web = new();

@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -10,7 +11,7 @@ import { PageInfo } from '../../../core/navigation/page-info/page-info';
 import { ConnectionStore } from '../../../core/stores/connection-store';
 
 /** Erster Schritt des Finanzplans: Ohne die Bankkonten kennt die App weder Einnahmen noch feste Kosten und kann nicht beraten. Danach nur noch ein Hinweis, wenn eine Verbindung hängt oder ein Konto fehlt. */
-@Component({ selector: 'ks-bank-step', imports: [PageInfo, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, RouterLink], templateUrl: './bank-step.html', styleUrl: './bank-step.scss' })
+@Component({ selector: 'ks-bank-step', imports: [NgTemplateOutlet, PageInfo, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, RouterLink], templateUrl: './bank-step.html', styleUrl: './bank-step.scss' })
 export class BankStep {
   /** Alle Konten der App. */
   readonly accounts = input.required<AccountStats[]>();
@@ -18,8 +19,8 @@ export class BankStep {
   readonly known = input.required<boolean>();
   /** Konto, von dem aus gespart wird. */
   readonly main = input<MainAccount | null>(null);
-  /** Nur Störungen melden; welche Konten zählen, steht auf einer anderen Seite. */
-  readonly brief = input(false);
+  /** `notice`: oben auf jeder Seite, nur erster Schritt und Störungen; `basis`: welche Konten zählen, einmal am Ende von „Dein Stand“. */
+  readonly part = input<'notice' | 'basis'>('notice');
   readonly busy = input(false);
   /** `null`: Die App soll es selbst erkennen. */
   readonly mainChosen = output<string | null>();
@@ -37,6 +38,7 @@ export class BankStep {
   /** Verbunden, der erste Abruf steht noch aus oder brachte nichts. */
   protected readonly waiting = computed(() => !this.known() && this.banks().some((b) => b.connection && !b.connection.error));
   protected readonly broken = computed(() => this.banks().filter((b) => b.connection?.error));
+  protected readonly joined = (list: { name: string }[]): string => list.map((b) => b.name).join(' und ');
   /** Auch eine getrennte Bank zählt weiter mit, solange ihre Umsätze da sind. */
   protected readonly names = computed(() => this.banks().filter((b) => b.connection || this.main()?.banks.includes(b.id)).map((b) => b.name).join(', '));
 }

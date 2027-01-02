@@ -6,10 +6,10 @@ Bereich „Finanzplan“ (`/finanzplan`). Konzept und Etappen: `docs/27-finanzpl
 
 | Unterseite | Frage | Abschnitte |
 |---|---|---|
-| Dein Stand | Wo stehe ich? | Hinweise, Fahrplan, Dein Monat, Reserve, Bin ich abgesichert? |
-| Ausgaben | Wohin geht mein Geld? | Was war das?, Jahr und Monat, Was läuft regelmäßig? |
-| Sparen und Ziele | Was lege ich zurück, was ginge noch, wofür? | Was lege ich zurück?, Was wäre möglich?, Wofür spare ich? (Ziele, Reihenfolge, Schulden), Kann ich mir das leisten?, Eigene Frage an eine KI |
-| Rückblick | Wie war der Monat, komme ich voran? | Wie war der Monat?, Komme ich voran? |
+| Dein Stand | Wo stehe ich? | Dein Monat, So arbeitest du mit dem Finanzplan, Reserve, Hinweise, Deine Finanzen im Check, Bankkonten, Bin ich abgesichert? |
+| Ausgaben | Wohin geht mein Geld? | Jahr und Monat, Was war das?, Was läuft regelmäßig? |
+| Sparen und Ziele | Was lege ich zurück, was ginge noch, wofür? | Was lege ich zurück?, Wo kann ich weniger ausgeben?, Wofür spare ich? (Ziele, Reihenfolge, Schulden), Kann ich mir das leisten?, Eigene Frage an eine KI |
+| Rückblick | Wie waren Monat und Jahr, komme ich voran? | Wie war der Monat?, Wie war das Jahr?, Komme ich voran? |
 
 **Jede Auswertung steht nur an einer Stelle:**
 
@@ -18,10 +18,19 @@ Bereich „Finanzplan“ (`/finanzplan`). Konzept und Etappen: `docs/27-finanzpl
 | Aufteilung des Einkommens | „Dein Monat“ unter „Dein Stand“ |
 | Kategorien eines Monats mit Anteil | „Ausgaben“ |
 | Sparrate mit Tacho, Ziel, Zurückgelegtes | „Sparen und Ziele“ |
-| Vergleich mit dem Üblichen | „Rückblick“ |
+| Vergleich mit dem Üblichen und mit dem Vorjahr | „Rückblick“ |
 | Besitz und Schulden nach Art | „Vermögen“, nicht mehr im Finanzplan |
 
 Alte Adressen (`sparen`, `ziele`, `reihenfolge`, `absichern`, `frage`, `bilanz` …) führen weiter an die richtige Stelle. Festgelegt in `core/navigation/areas.ts`, Gründe in `docs/34-bedienkonzept.md`. Fehlt etwas noch, sagt die Unterseite, warum.
+
+**Auf Anhieb verständlich (#190, ausdrücklicher Wunsch).** Beim ersten Öffnen war unklar, was welche Zahl bedeutet, womit man anfängt und ob „Optimierung“ das Sparen oder das Anlegen meint. Seitdem gilt:
+
+- **Erst die Antwort, dann der Weg.** „Dein Monat“ steht oben, direkt darunter `plan-path`: Ansehen, Ändern, Nachsehen, je mit Frage, einer Zahl und dem Verweis auf die Seite dazu. Die Zahl ist nur ein Vorgeschmack, ausgewertet wird dahinter.
+- **Kein „Optimierung“, kein „Vorher“.** Es heißt „Wie bisher“ und „Mit den Vorschlägen“, und daneben steht, dass es nur um Ausgaben geht, nicht ums Anlegen.
+- **Euro vor Prozent.** Die Vorausschau zeigt Euro im Monat, der Anteil vom Einkommen steht klein darunter. Was die Sparrate ist, erklärt das Info-Zeichen mit einem Beispiel.
+- **Antwort vor Rückfrage.** Unter „Ausgaben“ kommt zuerst, wohin das Geld ging, danach erst „Was war das?“.
+- **Eine Störung, eine Zeile.** Mehrere getrennte Banken stehen in einem Hinweis. Welche Konten zählen, steht einmal unten auf „Dein Stand“ (`bank-step`, `part`).
+- **Farben meinen etwas.** Im Rückblick ist mehr ausgegeben Ocker, weniger Grün, immer mit dem Wort daneben.
 
 ## Für jeden Haushalt aus seinen eigenen Daten (#174)
 
@@ -203,7 +212,7 @@ Der Tacho steht seit #177 unter „Sparen und Ziele“, immer für den laufenden
 | Ein höheres Ziel (`raiseOf`) | in den letzten drei vollen Monaten war es gehalten, und es blieben immer mindestens 3 Prozentpunkte mehr übrig |
 | Mehr Einkommen, mehr Ausgaben (`driftOf`) | Vergleich der letzten sechs vollen Monate mit den sechs davor: Wie viel vom Mehr blieb? |
 
-Ob das Sparen gleich nach dem Gehalt geschieht, sagt der Fahrplan; wie viel gebunden ist, zeigt „Dein Monat“.
+Ob das Sparen gleich nach dem Gehalt geschieht, sagt „Deine Finanzen im Check“; wie viel gebunden ist, zeigt „Dein Monat“.
 
 Bewusst weggelassen: Durchschnitte fremder Haushalte und Faustregeln wie 50/30/20 (sagen nichts über den eigenen Fall), ein Hebel „viele kleine Beträge“ (träfe auch den Wocheneinkauf) und „In wie vielen Jahren bin ich finanziell unabhängig?“ (bräuchte eine angenommene Rendite).
 
@@ -338,7 +347,7 @@ Alle Grenzen sind gesetzt, nicht gemessen. Ablaufende Haltefristen zeigt schon d
 
 ## 7. Wie viel kann ich sparen?
 
-Unterseite „Sparen und Ziele“, „Was wäre möglich?“ (`SavingForecasts`, `forecast` in `/api/finance/plan`, `pages/finance/saving-forecast`). Er beantwortet: Was bleibt in den nächsten Monaten übrig, wenn alles so weitergeht, und was, wenn ich etwas ändere? Vorausgesagt wird nur das eigene Sparen. **Wie viel daraus angelegt würde, sagt die App nicht:** Das kann niemand vorhersagen, und auf eine Person bezogen wäre es ein Schritt zur Anlageberatung ([32](32-konformitaet.md)).
+Unterseite „Sparen und Ziele“, „Wo kann ich weniger ausgeben?“ (`SavingForecasts`, `forecast` in `/api/finance/plan`, `pages/finance/saving-forecast`). Er beantwortet: Was bleibt in den nächsten Monaten übrig, wenn alles so weitergeht, und was, wenn ich etwas ändere? Vorausgesagt wird nur das eigene Sparen. **Wie viel daraus angelegt würde, sagt die App nicht:** Das kann niemand vorhersagen, und auf eine Person bezogen wäre es ein Schritt zur Anlageberatung ([32](32-konformitaet.md)).
 
 ### Was du heute zurücklegst (#169)
 
@@ -366,11 +375,11 @@ Alle Grenzen sind gesetzt. Kursgewinne, Zinsen und Dividenden stehen bewusst nic
 
 ### Vorausschau
 
-**„Vorher“** schreibt fort, was die App aus den vollen Monaten gelernt hat (mindestens drei): übliches Einkommen, Verträge in dem Monat, in dem sie fällig werden, üblicher Alltag und ein gleichmäßiger Anteil für Seltenes. Gelerntes heißt gemessene Mitte, kein lernendes Modell.
+**„Wie bisher“** schreibt fort, was die App aus den vollen Monaten gelernt hat (mindestens drei): übliches Einkommen, Verträge in dem Monat, in dem sie fällig werden, üblicher Alltag und ein gleichmäßiger Anteil für Seltenes. Gelerntes heißt gemessene Mitte, kein lernendes Modell.
 
-**„Nach Optimierungen“** zieht ab, was angehakt ist (`leversOf` in `pages/finance/ideas/levers-view.ts`): Gewohnheiten zur Hälfte, weil kaum jemand ganz verzichten will, Abos und Bankgebühren ganz, Verteuerungen zurück auf den Stand davor. Verträge zum Vergleichen fehlen, weil niemand weiß, was ein Wechsel bringt. Schon Vorgenommenes zählt bis zu 90 Tage als „schon vorgenommen“; danach steckt es in den Zahlungen selbst. Welche Häkchen gesetzt sind, merkt sich der Browser.
+**„Mit den Vorschlägen“** zieht ab, was angehakt ist (`leversOf` in `pages/finance/ideas/levers-view.ts`): Gewohnheiten zur Hälfte, weil kaum jemand ganz verzichten will, Abos und Bankgebühren ganz, Verteuerungen zurück auf den Stand davor. Verträge zum Vergleichen fehlen, weil niemand weiß, was ein Wechsel bringt. Schon Vorgenommenes zählt bis zu 90 Tage als „schon vorgenommen“; danach steckt es in den Zahlungen selbst. Welche Häkchen gesetzt sind, merkt sich der Browser.
 
-- **Bild:** oben „Vorher → Nach Optimierungen“ und der Unterschied im Jahr. Darunter Balken (`core/charts/group-bars`): grau die gemessenen Monate, gestreift der laufende, dann je Monat zwei Balken nebeneinander. Gestrichelt ist die vereinbarte Sparrate. Antippen nennt die Zahlen, eine Tabelle steht aufgeklappt darunter.
+- **Bild:** oben „Wie bisher → Mit den Vorschlägen“ in Euro im Monat und der Unterschied im Jahr. Darunter Balken (`core/charts/group-bars`): grau die gemessenen Monate, gestreift der laufende, dann je Monat zwei Balken nebeneinander. Gestrichelt ist das Sparziel in Euro. Antippen nennt die Zahlen, eine Tabelle steht aufgeklappt darunter.
 - **Farben:** Blau und Grün sind auch bei Farbfehlsichtigkeit getrennt (OKLab-Abstand ab 12, gerechnet mit der Simulation nach Machado); im Dunklen ist das Grün dafür heller als sonst. Reihenfolge und Legende sagen dasselbe ohne Farbe.
 - **Spanne:** Je Monat acht von zehn Fällen, aus den eigenen Schwankungen. Nachgerechnet wird an früheren Monaten nur mit damals Bekanntem. Liegt weniger als erwartet darin, steht das sichtbar da.
 - **Teure Monate:** Werden irgendwo Verträge für deutlich mehr fällig als sonst, sagt ein Satz, warum der Balken dort kürzer ist.
@@ -409,6 +418,14 @@ Ausblenden gilt dauerhaft und an allen Stellen, an denen derselbe Hinweis steht;
 5. **Größte einzelne Ausgaben** ohne Verträge, mit dem Weg zu allen Ausgaben dieses Monats.
 
 Üblich ist die Mitte von bis zu zwölf vollen Monaten davor, mindestens drei. Als anders gilt eine Kategorie ab 15 € und 20 %. „Neu“ heißt ein Vertrag nur, wenn eine frühere Zahlung in den Umsätzen zu sehen gewesen wäre. Der Rückblick rechnet allein aus `/api/finance/spending` und speichert nichts.
+
+### Wie war das Jahr? (#190)
+
+`pages/finance/year-review`, `?ansicht=jahr`, gerechnet im Browser aus den Monaten, die ohnehin geladen sind: ein Satz, eingenommen, ausgegeben und übrig (mit Schnitt im Monat), bester und schwächster Monat, die Kategorien und ab zwei Jahren eine Tabelle aller Jahre. Die Pfeile blättern.
+
+- Es zählen nur volle Monate mit verbundener Bank. Wie viele es sind, steht im Satz.
+- **Verglichen werden nur gleiche Monate** beider Jahre, mindestens drei. Ein angefangenes Jahr sähe sonst sparsam aus, und ein teurer Dezember verschöbe das Bild.
+- „Nicht zugeordnet“ steht am Ende und gilt nie als Veränderung: Es sagt nichts darüber, wofür mehr ausgegeben wurde.
 
 ## 9. Eigene Frage an eine KI
 

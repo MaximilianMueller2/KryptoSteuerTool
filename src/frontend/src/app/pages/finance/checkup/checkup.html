@@ -1,6 +1,6 @@
 @let r = rows();
 <section class="panel" data-testid="checkup">
-  <div class="head"><h2 i18n="@@checkup.title">Dein Fahrplan</h2><span class="muted" data-testid="checkup-count">{{ r.good }} von {{ r.all.length }} in Ordnung</span></div>
+  <div class="head"><h2 i18n="@@checkup.title">Deine Finanzen im Check</h2><span class="muted" data-testid="checkup-count">{{ r.good }} von {{ r.all.length }} in Ordnung</span></div>
   @if (r.next[0]; as n) {
     <div class="next" data-testid="checkup-next">
       <div><p class="small muted" i18n="@@checkup.next">Als Nächstes</p><h3>{{ n.question }}</h3><p>{{ n.text }}</p></div>

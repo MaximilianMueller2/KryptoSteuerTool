@@ -1,2 +1,6 @@
 .section { font: var(--mat-sys-title-large); margin: 32px 0 12px; }
 .row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.cash h2 { margin: 0 0 4px; }
+.cash p { max-width: 75ch; margin: 0 0 8px; }
+.cash ul { margin: 0; padding: 0; list-style: none; }
+.cash li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; padding: 4px 0; border-top: 1px solid var(--mat-sys-outline-variant); }

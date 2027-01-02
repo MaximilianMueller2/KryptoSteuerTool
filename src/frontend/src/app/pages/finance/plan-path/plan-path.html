@@ -1,0 +1,14 @@
+<section class="panel" data-testid="plan-path">
+  <h2 i18n="@@path.title">So arbeitest du mit dem Finanzplan</h2>
+  <ol>
+    @for (s of steps(); track s.view) {
+      <li><a routerLink="/finanzplan" [queryParams]="{ ansicht: s.view }" [attr.data-testid]="'path-' + s.view">
+        <span class="verb">{{ $index + 1 }}. {{ s.verb }}</span>
+        <strong>{{ s.question }}</strong>
+        @if (s.value) { <span class="value">{{ s.value }}</span> }
+        <span class="muted">{{ s.note }}</span>
+        <mat-icon aria-hidden="true">chevron_right</mat-icon>
+      </a></li>
+    }
+  </ol>
+</section>

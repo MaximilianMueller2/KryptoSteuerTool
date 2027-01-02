@@ -2,6 +2,7 @@ dl { margin: 0 0 12px; }
 dt { font: var(--mat-sys-body-small); color: var(--mat-sys-on-surface-variant); }
 dd { margin: 0; font: var(--mat-sys-headline-small); font-variant-numeric: tabular-nums; }
 h3 { margin: 20px 0 4px; font: var(--mat-sys-title-medium); }
+.lead { margin: 0 0 12px; }
 h3.title { margin: 0 0 4px; font: var(--mat-sys-title-large); }
 .row { display: flex; align-items: flex-start; scroll-margin-top: calc(var(--ks-bar, 0px) + 16px); }
 .row + .row { border-top: 1px solid var(--mat-sys-outline-variant); }

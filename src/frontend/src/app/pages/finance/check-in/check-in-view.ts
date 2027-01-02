@@ -36,7 +36,7 @@ export const pointOf = (p: ReviewPoint): PointRow => ({
 
 /** Noch nie angesehen ist kein Versäumnis, deshalb steht dort kein „überfällig“. */
 export const slotOf = (s: ReviewSlot): SlotRow => ({
-  span: s.span, ...SPANS[s.span], due: s.due, state: s.next === null ? 'Noch nicht angesehen' : s.due ? 'Jetzt dran' : `Wieder ab ${formatDay(s.next)}`, last: s.last === null ? null : `Zuletzt am ${formatDay(s.last)}`, points: s.points.map(pointOf),
+  span: s.span, ...SPANS[s.span], due: s.due, state: s.next === null ? 'Noch offen' : s.due ? 'Jetzt dran' : `Wieder ab ${formatDay(s.next)}`, last: s.last === null ? null : `Zuletzt am ${formatDay(s.last)}`, points: s.points.map(pointOf),
 });
 
 export function worthOf(w: WorthChange, span: ReviewSpan): WorthRow {
