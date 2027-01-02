@@ -22,7 +22,7 @@ Alles bleibt auf dem eigenen Rechner. Die App liest nur: Sie bewegt kein Geld un
 
 ## Stand
 
-Alle fünf Bereiche sind umgesetzt. Offen sind vor allem die steuerliche Auswertung von Wertpapieren, das direkte Senden an ELSTER und eine Anmeldung an der App.
+Alle fünf Bereiche sind umgesetzt. Das direkte Senden an ELSTER ist gebaut, aber gesperrt, bis die App als Steuersoftware zugelassen ist. Offen ist vor allem eine Anmeldung an der App.
 Viele Anbindungen sind bisher nur mit nachgestellten Antworten geprüft, nicht mit echten Zugängen. Projektziel, Stand und Lücken im Einzelnen: `CLAUDE.md`, Abschnitte 1, 10 und 11; **Bedienung Schritt für Schritt: `docs/01-anleitung.md`**.
 
 ## Voraussetzungen
@@ -84,7 +84,7 @@ npm install --save-dev @hey-api/openapi-ts
 npm run generate:api
 ```
 
-Bis dahin nutzt die Startseite den handgeschriebenen Dienst `src/app/core/api/health-api.ts`.
+Bis dahin nutzt die Oberfläche handgeschriebene Dienste unter `src/app/core/api`.
 
 ## Aufbau
 

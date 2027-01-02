@@ -22,7 +22,7 @@ export const FACTORS: FactorGroup[] = [
   ] },
   { name: 'Chart & Handel', factors: [
     ...list('counts', '50- und 200-Tage-Schnitt', '200-Wochen-Schnitt', 'Trend über 90 Tage'),
-    ...list('shape', ['Support & Resistance', 'formen die Pfeile'], 'Trendlinien & Kanäle', 'Higher Highs / Higher Lows', 'Elliott-Wellen', ['Open Interest & Liquidationen', 'geschätzte Bereiche unter „Günstige Zonen“']),
+    ...list('shape', ['Support & Resistance', 'formen die Pfeile'], 'Trendlinien & Kanäle', 'Steigende Hochs und Tiefs', 'Elliott-Wellen', ['Open Interest & Liquidationen', 'geschätzte Bereiche unter „Günstige Zonen“']),
     ...list('tested', 'RSI', 'MACD', '100-Tage-Schnitt', 'Handelsvolumen', 'Death Cross allein'),
     ...list('ai', 'Funding Rates'),
     ...list('missing', ['Orderbook', 'keine frei verfügbare Vergangenheit'], ['Volumenprofil', 'braucht Handelsdaten je Kurs']),
@@ -32,7 +32,7 @@ export const FACTORS: FactorGroup[] = [
     ...list('tested', 'Aktive Adressen', 'Transaktionen & Gebühren', 'Hashrate & Difficulty', 'Bestand auf Börsen', 'Zu- und Abflüsse der Börsen'),
     ...list('ai', ['Zuflüsse aller Bitcoin-Fonds', 'die App zeigt nur den größten Fonds, IBIT']),
   ] },
-  { name: 'Altcoins', factors: [
+  { name: 'Andere Coins', factors: [
     ...list('counts', 'Bitcoin-Prognose', 'Empfindlichkeit gegenüber Bitcoin', 'Korrekturphasen von Bitcoin'),
     ...list('tested', 'Eigenes MVRV', 'Aktive Nutzer', 'Transaktionen & Gebühren', 'Umlaufmenge & Inflation', 'Bitcoin-Dominanz', 'Altcoin Season'),
     ...list('ai', 'Token Unlocks', 'Angelegtes Kapital (TVL)', 'Upgrades & Entwickler', 'Konkurrenz'),

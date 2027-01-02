@@ -24,7 +24,7 @@ describe('PriceBoxes', () => {
     http.expectOne('/api/forecast/BTC/candles').flush(weeks());
     fixture.detectChanges();
     expect(plain(fixture)).toContain('Nach dem Vierjahreszyklus liegt das Tief im Zeitraum Dez. 2023 bis März 2024, das nächste Hoch Apr. 2025 bis Jan. 2026. Der Kurs liegt gerade im roten Bereich für das Tief.');
-    expect(text(fixture, 'boxes-buy')).toMatch(/Dez\. 2023 bis März 2024.*190 – 210 \$ ?am ehesten ?erreicht ?am 03\.01\.2024.*Best Case ?55 % Chance ?binnen eines Jahres; bis März 2024 21 %/);
+    expect(text(fixture, 'boxes-buy')).toMatch(/Dez\. 2023 bis März 2024.*190 – 210 \$ ?am ehesten ?erreicht ?am 03\.01\.2024.*im besten Fall ?55 % Chance ?binnen eines Jahres; bis März 2024 21 %/);
     expect(text(fixture, 'boxes-sell')).toMatch(/Apr\. 2025 bis Jan\. 2026.*400 – 500 \$.*78 % Chance ?bis Jan\. 2026/);
     expect(text(fixture, 'box-tip')).toContain('Rot und Gelb wurden seit 2018');
     expect(text(fixture, 'box-tops')).toContain('2023: 480 $ erwartet, 500 $ erreicht');

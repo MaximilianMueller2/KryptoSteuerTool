@@ -17,7 +17,7 @@ describe('ChartOutlook', () => {
     await fixture.whenStable();
     expect(text(fixture, 'turn-summary')).toContain('eine mögliche Bodenzone auf 1 Woche');
     const rows = [...fixture.nativeElement.querySelectorAll('[data-testid="turn-row"]')].map((r: Element) => r.textContent);
-    expect(rows[0]).toContain('Uptrend');
+    expect(rows[0]).toContain('Aufwärtstrend');
     expect(rows[1]!.replaceAll('\u00a0', ' ')).toContain('Boden 99,00 $ bis 104 $: noch nicht bestätigt');
     expect(fixture.nativeElement.querySelectorAll('.count.reached').length).toBe(1);
     expect(text(fixture, 'open-pattern')).toContain('Double Bottom');

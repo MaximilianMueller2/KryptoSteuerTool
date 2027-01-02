@@ -26,7 +26,7 @@ export class ForecastGlance {
       year && { view: 'spannen', title: 'In einem Jahr', value: longChance(year.upShare), about: `Chance auf mehr als heute, Mitte der Prognose ${roughUsd(this.model().bands.p50[365])}`, bar: year.upShare },
       outlook.cycle && { view: 'zyklus', title: `${outlook.cycle.current.isTop ? 'Hoch' : 'Tief'} dieses Zyklus`, value: roughUsd(outlook.cycle.current.price), about: `${chance(outlook.cycle.current.holds.mix)} Chance, dass es hält`, bar: outlook.cycle.current.holds.mix },
       grind?.phase === 'Correction'
-        ? { id: 'grind', view: 'zyklus', title: 'Zermürbende Phase', value: 'läuft', about: `Bitcoin steht ${formatNumber(-grind.fromHigh * 100)} % unter seinem Hoch; Altcoins fielen dabei meist tiefer` }
+        ? { id: 'grind', view: 'zyklus', title: 'Zermürbende Phase', value: 'läuft', about: `Bitcoin steht ${formatNumber(-grind.fromHigh * 100)} % unter seinem Hoch; andere Coins fielen dabei meist tiefer` }
         : !!grind?.next && { id: 'grind', view: 'zyklus', title: 'Zermürbende Phase', value: `${chance(grind.next.chance)} Chance`, about: `binnen zwei Jahren; ${coin.name} fiele dann meist um ${formatNumber(-grind.next.coin[1] * 100)} %`, bar: grind.next.chance },
       !!signals && {
         view: 'signale', title: 'Signale', value: '', about: '',

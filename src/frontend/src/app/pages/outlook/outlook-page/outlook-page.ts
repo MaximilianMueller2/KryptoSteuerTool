@@ -77,7 +77,7 @@ export class OutlookPage {
     { id: 'ueberblick', label: 'Überblick' },
     ...grouped('Kursspannen', [
       { id: 'spannen', label: 'Wo könnte der Kurs wann stehen?' },
-      { id: 'chart', label: 'Chartanalyse', question: 'Wo liegen Support und Resistance, und welche Muster laufen gerade?' },
+      { id: 'chart', label: 'Chartanalyse', question: 'Wo liegen Unterstützung und Widerstand, und welche Muster laufen gerade?' },
       { id: 'gruende', label: 'Einflüsse', question: 'Was steckt in der Rechnung, und was half früher nicht?' },
       { id: 'bilanz', label: 'Trefferquote', question: 'Wie oft stimmte das früher?' },
     ]),

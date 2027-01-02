@@ -103,7 +103,7 @@ describe('ForecastPage', () => {
   it('nennt nur günstige Kurse als günstige Zone, mit Chance, früherem Ergebnis und Abstand', async () => {
     await show('kaufen');
     expect(at('buy-today')).toMatch(/Gerade in keiner günstigen Zone.*200 \$.*10 % tiefer/);
-    expect(at('buy-zones')).toMatch(/170 – 180 \$.*79 %.*\+103 %.*62 % Chance binnen 3 Monaten.*98 % gestiegen, 4 Phasen.*−13 %.*Hoch: ?\+233 %.*immer gestiegen, 1 Phase.*unter 160 \$.*Best Case.*noch kein früherer Fall.*noch nie lange genug her/);
+    expect(at('buy-zones')).toMatch(/170 – 180 \$.*79 %.*\+103 %.*62 % Chance binnen 3 Monaten.*98 % gestiegen, 4 Phasen.*−13 %.*Hoch: ?\+233 %.*immer gestiegen, 1 Phase.*unter 160 \$.*im besten Fall.*noch kein früherer Fall.*noch nie lange genug her/);
     expect(at('buy-tip')).toContain('als wöchentlich gleich viel zu kaufen');
     expect(at('buy-dips')).toMatch(/1 Monat.*190 \$.*−5 %.*3 Monate.*120 \$/);
     expect(at('buy-check')).toMatch(/immer höher, im Mittel \+131 % \(2 Phasen\)/);

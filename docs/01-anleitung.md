@@ -1,4 +1,4 @@
-# 01 – Anleitung: von den Rohdaten zum Steuerreport
+# 01 – Anleitung: Schritt für Schritt durch die App
 
 **Benouly Financial Assistant** (kurz Benouly FA) – Total Financial Control. Bis Dezember 2026 hieß die App „Krypto-Steuer“.
 
@@ -28,6 +28,8 @@ Die Startseite zeigt das Wichtigste auf einen Blick: dein **Vermögen** mit Verl
 - **Der Markt:** getrennt nach **Krypto** (Marktlage, Indikatoren, Kursprognose, Coin-Check), **Aktien** (dazu der Aktien-Check) und **Rohstoffe** (jeweils Marktlage, Indikatoren, Kursprognose). Dafür brauchst du keine eigenen Daten, und nichts davon fließt in die Steuer ein.
 
 **Schrift zu klein?** Das Zahnrad oben rechts stellt die ganze App auf „Groß“ oder „Sehr groß“. Die Wahl gilt für alle Seiten und bleibt in diesem Browser gemerkt.
+
+**Ein Wort ist unklar?** „Begriffe“ unten auf jeder Seite erklärt alle Fachwörter in ein, zwei Sätzen.
 
 **Suchen** (oben rechts oder Strg+K) findet Seiten, Themen und Coins, auch über andere Begriffe: „Haltefrist“, „Gold“, „DAX“ oder „SOL“.
 Die Leiste oben bleibt beim Scrollen stehen und hebt den Bereich hervor, in dem du gerade bist. Das Logo links und „Überblick“ führen zur Startseite.
@@ -196,7 +198,7 @@ Die folgenden Hinweise sind allgemeine Orientierung aus öffentlichen Quellen, *
 - **Aktien, ETF und andere Wertpapiere:** Die Seite „Aktien und Fonds“ unter „Steuer“ zeigt je Jahr und Depot Gewinne, Dividenden, Zinsen und die schon abgeführte Steuer. Beantworte die Fragen unter „Fragen an dich“; freiwillige sind eingeklappt.
   Führt dein Broker keine deutsche Steuer ab, trägt die App die Werte selbst in die Steuererklärung ein. Regeln und Grenzen: [36](36-wertpapiere.md).
 - **Trade Republic (Wertpapiere):** Die Jahressteuerbescheinigung des Brokers ist maßgeblich; Krypto bei Trade Republic ist dort nicht enthalten und gehört in die Anlage SO.
-- **Belege:** Einzelaufstellung (PDF/Excel) bereithalten oder beifügen. Eine automatische Übermittlung an ELSTER gibt es nicht.
+- **Belege:** Einzelaufstellung (PDF/Excel) bereithalten oder beifügen. Eine automatische Übermittlung an ELSTER gibt es noch nicht.
 
 Quellen für Zeilenangaben und Hintergründe (Stand Recherche 20.10.2026, bitte aktuell gegenprüfen): [Blockpit: Krypto in WISO eintragen](https://www.blockpit.io/de-de/steuer-guides/krypto-wiso-steuer-eintragen-anleitung),
 [Waltio: Krypto-Steuererklärung 2026](https://www.waltio.com/de/krypto-steuererklaerung-2026/),
@@ -223,25 +225,25 @@ wenn das Finanzamt fragt. **Nächstes Jahr** übernimmt die App, was meist gleic
 **Kinder, Rente, Versicherungen:** Bei „Hast du Kinder?“ genügen Vorname, Geburtstag und Steuer-ID; ob Kindergeld oder Freibetrag mehr bringt, rechnet die App aus. Nach der Rente fragt sie, wenn du „Rente“ bei den
 Einnahmen antippst. Nach Haftpflicht und ähnlichen Versicherungen fragt sie nur, wenn sie bei dir noch zählen würden.
 
-Direkt senden kann die App nicht (siehe `docs/08-steuererklaerung.md`).
+**Direkt ans Finanzamt senden** ist vorbereitet, aber gesperrt: Dafür muss die Finanzverwaltung die App erst als Steuersoftware zulassen. Bis dahin überträgst du die Werte nach Mein ELSTER (siehe `docs/08-steuererklaerung.md`).
 
 ## 9. Indikatoren
 
 Unter **Markt** hat jede Klasse (Krypto, Aktien, Rohstoffe) eine Seite „Indikatoren“. Oben rechts wählst du den Coin, das Land oder den Rohstoff; die App merkt sich deine Wahl. Der **Überblick** zeigt zuerst, welche bekannten Signale gerade anschlagen, und **ob sie früher halfen**: „Half in beiden Zeiträumen“, „Uneinheitlich“, „Half nicht“ oder „Zu wenig Geschichte“. Ein Klick auf eine Zeile zeigt den Beleg.
-**Trend**, **Schwung** und **Bewertung und Risiko** enthalten die Schaubilder, **Monate im Vergleich** die Monate im Vergleich, **Trefferquote** alle Signale nach Verlässlichkeit. Auch ein bewährtes Signal ist keine Garantie, weil alle Märkte oft gemeinsam fallen. Rechenweg: `docs/20-indikatoren.md`.
+**Trend**, **Schwung** und **Bewertung und Risiko** enthalten die Schaubilder, **Monate im Vergleich** zeigt gute und schwache Monate, **Trefferquote** alle Signale nach Verlässlichkeit. Auch ein bewährtes Signal ist keine Garantie, weil alle Märkte oft gemeinsam fallen. Rechenweg: `docs/20-indikatoren.md`.
 
 ### Bitcoin
 
 Alle Indikatoren sind gleich geordnet: **Überblick**, **Bewertung**, **Trend** und, außer bei anderen Coins als Bitcoin, **Stimmung & Umfeld**. Hat eine Ansicht viele Teile, klappst du sie einzeln auf. Bei Aktien und Rohstoffen gibt es zusätzlich:
 
 - **Bewertung und Risiko:** Ist der Markt teuer? Bei Aktien Buffett Indicator, CAPE, Equity Risk Premium und Dividend Yield, bei Rohstoffen der Preis nach Abzug der Inflation. Die Balken „Was in den folgenden Jahren kam“ zeigen, wie es nach günstigen und teuren Zeiten weiterging. Für das nächste Jahr sagt die Bewertung fast nichts.
-- **Sentiment:** Wie ängstlich oder gierig sind die Anleger, und worauf setzen große Spekulanten?
-- **Macro:** Zinsen, Inflation, US-Dollar und Arbeitsmarkt.
-- **Seasonality:** Welche Monate früher gut liefen, und ob das verlässlich war (meist nicht).
+- **Stimmung:** Wie ängstlich oder gierig sind die Anleger, und worauf setzen große Spekulanten?
+- **Wirtschaft:** Zinsen, Inflation, US-Dollar und Arbeitsmarkt.
+- **Monate im Vergleich:** Welche Monate früher gut liefen, und ob das verlässlich war (meist nicht).
 
 Steht an einem Signal **„hier umgekehrt“**, half es zwar bei den meisten, beim gewählten Wert aber nie. Die meisten dieser Zahlen kommen aus den USA, auch wenn du ein anderes Land gewählt hast; das steht unter dem Schaubild.
 
-Für Bitcoin zeigt die Seite zusätzlich, wo er im Zyklus steht: oben Kurs und Zyklus-Barometer, darunter dieselben vier Ansichten. Der **Überblick** zeigt alle Indikatoren mit ihrer Lesart nebeneinander, ein Klick führt zum Schaubild. Die Teile zum Aufklappen: **Cycle** (Spirale, frühere Zyklen, Monate), **Valuation** (teuer oder günstig?), **Trend**, **Sentiment & Fed**, **Chartmuster** (Kerzenchart mit Mustern) und **Liquidations**. Das Menü läuft beim Scrollen oben mit. Alles aktualisiert sich von selbst, solange die Seite offen ist.
+Für Bitcoin zeigt die Seite zusätzlich, wo er im Zyklus steht: oben Kurs und Zyklus-Barometer, darunter dieselben vier Ansichten. Der **Überblick** zeigt alle Indikatoren mit ihrer Lesart nebeneinander, ein Klick führt zum Schaubild. Die Teile zum Aufklappen: **Bewertung** (teuer oder günstig?), **Zyklus** (Spirale, frühere Zyklen, Monate), **Trend**, **Schwung**, **Chartmuster** (Kerzenchart mit Mustern), **Stimmung und Notenbank** und **Gehebelte Wetten**. Das Menü läuft beim Scrollen oben mit. Alles aktualisiert sich von selbst, solange die Seite offen ist.
 „Wie lese ich das?“ erklärt jedes Schaubild. In jedem Schaubild kannst du:
 
 - **filtern:** Klick auf einen Namen in der Legende blendet die Linie aus oder wieder ein.
@@ -255,10 +257,10 @@ In der Spirale hebt ein Klick auf einen Zeitraum diesen Zyklus hervor.
 
 **Moving Averages einstellen:** Unter „Moving Averages“ entfernst du Linien mit dem Kreuz und fügst eigene hinzu: Länge, Tage oder Wochen, einfach oder exponentiell. Die App merkt sich deine Auswahl in diesem Browser.
 
-**Monthly Returns:** Die Tabelle zeigt je Jahr und Monat, wie viel Prozent Bitcoin, der Nasdaq 100 oder ein großer ETF gewann oder verlor. Unter „Jahre“ wählst du zum Beispiel nur „Midterm Years“.
+**Monthly Returns:** Die Tabelle zeigt je Jahr und Monat, wie viel Prozent Bitcoin, der Nasdaq 100 oder ein großer ETF gewann oder verlor. Unter „Jahre“ wählst du zum Beispiel nur Jahre mit US-Kongresswahl.
 
 Unter **Chartmuster** steht der Kerzenchart. Wähle Coin und Kerzendauer: Ein Wort sagt dir, ob die Lage eher positiv, eher negativ oder unklar ist, und bis zu welchem Kurs das gilt. Pfeile zeigen bis zu vier mögliche Fortsetzungen, gestrichelt heißt: gilt erst ab einem bestimmten Kurs.
-Ein Klick auf eine Karte darunter zeigt nur diese Theorie, mit Ziel, Stopp und der Quote, mit der sie früher aufging. Alles Weitere steht unter **Details**: jedes Muster, Trends (Higher Highs, Lower Lows …), Unterstützungen, die Anzeichen für Böden und Hochs und die Rückrechnung. „Vorteil nicht belegt“ heißt dort: Verlass dich nicht darauf. Einzelheiten: `docs/14-chartanalyse.md`.
+Ein Klick auf eine Karte darunter zeigt nur diese Theorie, mit Ziel, Stopp und der Quote, mit der sie früher aufging. Alles Weitere steht unter **Details**: jedes Muster, Trends (steigende oder fallende Hochs und Tiefs), Unterstützungen, die Anzeichen für Böden und Hochs und die Rückrechnung. „Vorteil nicht belegt“ heißt dort: Verlass dich nicht darauf. Einzelheiten: `docs/14-chartanalyse.md`.
 
 Bei **Aktien und Rohstoffen** liegt derselbe Chart unter „Trend“ → „Chartmuster“, in der Kursprognose unter „Kursspannen“ → „Chartanalyse“ und bei einzelnen Aktien im Aktien-Check. Er zeigt nur Zeiten, zu denen die Börse offen hat. Für manche Märkte, etwa den DAX, gibt es frei keine Kerzen, dann steht der Grund da. Kein Muster hatte hier früher einen belegten Vorteil.
 
@@ -338,7 +340,7 @@ Ohne Bankkonto stehen hier nur Kartenzahlungen aus dem Export von Trade Republic
 Bei **Aktien** steht darunter ein zweiter Tacho, das **Krisen-Barometer**: Wie wahrscheinlich ist ein großer Absturz wie 2008 in den nächsten zwölf Monaten? Vier Warnzeichen aus Wirtschaft, Zinsen, Kursen und Ölpreis bestimmen die Zahl, gemessen an allen Abstürzen seit 1961. **„So kommt die Zahl zustande“** öffnet sechs Ansichten: Der **Überblick** zeigt den Frühwarn-Score von 0 bis 100 (normal, erhöht, kritisch) und welcher von acht Bereichen auffällt. **Krisen** stellt heute neben die Zeit vor 2000, 2008 und 2020. **Kombinationen** zeigt, ob mehrere Warnungen zusammentreffen. In **Weltlage** prüft eine KI Kriege, Drohungen und Politik (eigener Schlüssel, auf Wunsch jede Woche). Der **Stresstest** rechnet einen gedachten Schock durch, und die **Checkliste** sagt, was gemessen wird und was fehlt. Einen echten Black Swan kann niemand vorhersagen; nimm die Zahl als Hinweis, nicht als Warnsystem.
 **Krypto** ist geteilt in **Bitcoin**, **Ältere Coins** (die ersten nach Bitcoin, wie Ethereum) und **Neuere Coins** (wie Solana).
 
-Die Seite **Bitcoin** sammelt, was gerade auf Bitcoin wirkt: Käufe großer Anleger, wie viele Bitcoin Wale und Kleinanleger halten, Zinsen und Geldmenge, US-Wirtschaft, Aktienmarkt, und Altcoins. Ein Barometer zeigt die Gesamtlage, darunter wählst du einen Bereich; der Punkt davor zeigt, ob er hilft (grün) oder bremst (rot). Dort hat jede Kennzahl ihren Wert und eine Skala: von bearish (links, spricht für fallende Kurse) bis bullish (rechts, spricht für steigende).
+Die Seite **Bitcoin** sammelt, was gerade auf Bitcoin wirkt: Käufe großer Anleger, wie viele Bitcoin Wale und Kleinanleger halten, Zinsen und Geldmenge, US-Wirtschaft, Aktienmarkt und andere Coins. Ein Barometer zeigt die Gesamtlage, darunter wählst du einen Bereich; der Punkt davor zeigt, ob er hilft (grün) oder bremst (rot). Dort hat jede Kennzahl ihren Wert und eine Skala: von negativ (links, spricht für fallende Kurse) bis positiv (rechts, spricht für steigende).
 Das ist die übliche Lesart eines Werts, keine Vorhersage. Ein Klick auf eine Karte erklärt ihn und sagt, wie es Bitcoin früher in ähnlicher Lage erging.
 „Schaubilder anzeigen“ öffnet die Verläufe. Beim ersten Öffnen lädt die App viele Jahre an Daten, das dauert etwa eine Minute. Quellen, Grenzwerte und Rechenweg: `docs/11-markt.md`.
 
@@ -348,21 +350,21 @@ Die **Kursprognose für Aktien und Rohstoffe** zeigt, wo der Kurs nach einem Mon
 
 Die **Kursprognose für Krypto** hat drei Ansichten: **Überblick**, **Kursspannen** (samt Einflüssen) und **Zonen & Zyklus** (günstige Zonen, Zyklus, Signale). Hat eine Ansicht viele Teile, klappst du auf, was dich interessiert.
 
-**„Wohin könnte es laufen?“** (Überblick) zeigt mögliche Wege als Pfeile. Der dicke Pfeil ist das **Primärszenario**, gestrichelt sind die anderen. Am Zielkasten stehen Chance und Kursbereich, seine Breite ist der Zeitraum. Oben wechselst du zwischen Wochen, Monaten und Jahren.
-Kreuzt der Kurs die Linie „Hinfällig“, gilt das Primärszenario nicht mehr. „Rückblick“ sagt, wie oft solche Szenarien früher eintraten.
+**„Wohin könnte es laufen?“** (Überblick) zeigt mögliche Wege als Pfeile. Der dicke Pfeil ist der **wahrscheinlichste** Weg, gestrichelt sind die anderen. Am Zielkasten stehen Chance und Kursbereich, seine Breite ist der Zeitraum. Oben wechselst du zwischen Wochen, Monaten und Jahren.
+Kreuzt der Kurs die Linie „Hinfällig“, gilt der wahrscheinlichste Weg nicht mehr. „Rückblick“ sagt, wie oft solche Wege früher eintraten.
 **„Nachrichten und die nächsten Tage“** (Überblick) zeigt, was zum gewählten Coin gemeldet wird, wie sich der Kurs seither bewegt hat und wie es früher nach ähnlich starken Bewegungen weiterging. So siehst du, ob sich eine schnelle Reaktion lohnen dürfte.
 Die Meldungen selbst rechnet die Prognose erst ein, wenn ein Jahr gesammelt ist und sie sich bewährt haben.
 
 Oben wählst du den **Coin**: Neben Bitcoin gibt es die Prognose für 18 weitere etablierte Coins. Sie folgen in der Rechnung der Bitcoin-Prognose, so stark wie bisher. Zyklus, KI-Prüfung und einzelne Marktkennzahlen gelten nur für Bitcoin.
 
-**„Wo lägen das nächste Tief und Hoch?“** (Zyklus) zeigt Bitcoin als Wochenkerzen mit farbigen Kästen am Tief und am Hoch des Zyklus: Rot wird am ehesten erreicht, Gelb ist besser, Grün ist der Best Case.
+**„Wo lägen das nächste Tief und Hoch?“** (Zyklus) zeigt Bitcoin als Wochenkerzen mit farbigen Kästen am Tief und am Hoch des Zyklus: Rot wird am ehesten erreicht, Gelb ist besser, Grün ist der beste Fall.
 Die Breite ist der Zeitraum, in dem der Zyklus das Tief oder Hoch erwarten lässt. Die Liste darunter nennt die Chance oder den Tag, an dem der Kurs dort war.
 Die blassen Kästen dahinter sind Bärenmarkt, Übergang und Bullenmarkt des Vierjahreszyklus. „Moving Averages“ blendet deine Linien ein.
 
 **„Was schiebt den Kurs?“** (Einflüsse) zeigt, was die Prognose nach oben oder unten zieht: Bewertung, Trend, Geldpolitik der Fed, Aktienmarkt, Wale, öffentliches Interesse, Fear & Greed und Halving. Das ist in den Spannen schon enthalten.
-**Signale** hakt bei Bitcoin ab, welche bewährten Kennzahlen gerade auf einen Boden oder ein Top des Zyklus deuten, und sagt, wie oft der Kurs ein Jahr danach höher stand. Darunter steht, ob gerade viel Geld in Altcoins fließt und was das früher für Bitcoin hieß. „Was zeigt der Kerzenchart?“ fasst für jeden Coin Trend, mögliche Böden und Hochs und laufende Muster zusammen.
+**Signale** hakt bei Bitcoin ab, welche bewährten Kennzahlen gerade auf einen Boden oder ein Top des Zyklus deuten, und sagt, wie oft der Kurs ein Jahr danach höher stand. Darunter steht, ob gerade viel Geld in andere Coins fließt und was das früher für Bitcoin hieß. „Was zeigt der Kerzenchart?“ fasst für jeden Coin Trend, mögliche Böden und Hochs und laufende Muster zusammen.
 
-**Günstige Zonen** nennt nur Kurse, die gemessen an der Geschichte wirklich günstig waren: rot am ehesten erreichbar, gelb sehr günstig, grün der Best Case. Je Zone siehst du die Chance, dass der Kurs dorthin kommt, und was früher ein Jahr nach dem Kauf herauskam.
+**Günstige Zonen** nennt nur Kurse, die gemessen an der Geschichte wirklich günstig waren: rot am ehesten erreichbar, gelb sehr günstig, grün der beste Fall. Je Zone siehst du die Chance, dass der Kurs dorthin kommt, und was früher ein Jahr nach dem Kauf herauskam.
 Waren günstige Kurse bei einem Coin früher eine Falle, nennt die App keine Zonen. Unter „Wie tief könnte es zwischendurch gehen?“ stehen Kurse für Limit-Käufe.
 Niemand kennt den künftigen Kurs; die Seite ersetzt keine eigene Entscheidung. Rechenweg: `docs/12-prognose.md`.
 

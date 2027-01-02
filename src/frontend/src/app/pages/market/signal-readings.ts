@@ -12,7 +12,7 @@ export const SIGNALS: Record<SignalId, { name: string; about: string }> = {
   'trend-break': { name: 'Unter dem 20-Week MA nach Überhitzung', about: 'Der MVRV stand kürzlich sehr hoch, jetzt fällt der Kurs unter seinen 20-Wochen-Schnitt.' },
   'puell-high': { name: 'Puell Multiple sehr hoch', about: 'Die Miner nehmen so viel ein wie selten in den letzten vier Jahren.' },
   rhodl: { name: 'RHODL Ratio sehr hoch', about: 'Ungewöhnlich viel Vermögen steckt in frisch gekauften Coins.' },
-  rotation: { name: 'Altcoin Rotation', about: 'Große Altcoins liefen in 90 Tagen viel besser als Bitcoin.' },
+  rotation: { name: 'Altcoin Rotation', about: 'Große andere Coins liefen in 90 Tagen viel besser als Bitcoin.' },
 };
 
 const percent = (share: number): string => formatNumber(share * 100);

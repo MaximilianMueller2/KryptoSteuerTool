@@ -8,6 +8,14 @@ So sieht ein Eintrag aus: Datum, Aufgabe mit Nummer, Zahl der Tests je Suite, Li
 
 ## Einträge
 
+### 02.01.2027: Testpakete, QuestPDF, Anleitung und letzte englische Wörter (#195)
+
+- **Pakete:** Microsoft.NET.Test.Sdk 18, xunit.runner.visualstudio 4, coverlet 10, QuestPDF 2026.9.2, alle älter als drei Wochen. FsCheck 3 wartet: wenige Tage alt und mit anderer Schnittstelle.
+- **Anleitung und README** Satz für Satz mit der heutigen Oberfläche verglichen: alte Namen der Ansichten, der Steuerteil zum Senden und die Liste der Lücken stimmten nicht mehr.
+- **Oberfläche:** „Uptrend“, „Best Case“, „Midterm Years“, „Win Rate“ und „Altcoins“ in Sätzen sind jetzt deutsch.
+- **Abschlusstest als neuer Nutzer:** sechs Hauptseiten mit leerer Datenbank (1280 und 390 px), 29 Seiten mit erfundenen Daten (1280 und 320 px). Jede leere Seite nennt genau einen ersten Schritt. Gefunden und behoben: Die Jahresauswahl der Monatsrenditen war auf schmalen Handys breiter als der Bildschirm.
+- **Nicht geprüft:** ob ein echter Mensch ohne Vorwissen mit der Anleitung allein zurechtkommt.
+
 ### 02.01.2027: Rundgang als neuer Nutzer, Marktlage in einfachen Worten, Pakete (#194)
 
 - **Anlass:** Ausdrücklicher Wunsch: die App mit den Augen eines Menschen prüfen, der sie noch nie gesehen hat.
