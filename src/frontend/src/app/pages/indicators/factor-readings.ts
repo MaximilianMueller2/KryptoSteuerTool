@@ -17,7 +17,7 @@ export const FACTORS: Record<FactorId, FactorInfo> = {
   dividend: { name: 'Dividend Yield', area: 'bewertung', text: percent(1), meter: 'falling' },
   realPrice: { name: 'Real Price', area: 'bewertung', text: (v) => signedPercent(v)!, meter: 'rising' },
   goldSilver: { name: 'Gold/Silver Ratio', area: 'bewertung', text: plain(0) },
-  mood: { name: 'Sentiment', area: 'stimmung', text: plain(0), word: (v) => (v < 20 ? 'Angst' : v > 80 ? 'Gier' : v < 40 ? 'eher ängstlich' : v > 60 ? 'eher gierig' : 'ausgeglichen') },
+  mood: { name: 'Stimmung', area: 'stimmung', text: plain(0), word: (v) => (v < 20 ? 'Angst' : v > 80 ? 'Gier' : v < 40 ? 'eher ängstlich' : v > 60 ? 'eher gierig' : 'ausgeglichen') },
   vix: { name: 'VIX', area: 'stimmung', text: plain(1), word: (v) => (v > 30 ? 'Panik' : v > 20 ? 'unruhig' : v < 13 ? 'sehr ruhig' : 'ruhig'), meter: 'falling' },
   spread: { name: 'Credit Spread', area: 'stimmung', text: percent(1), meter: 'falling' },
   cot: { name: 'COT', area: 'stimmung', text: (v) => signedPercent(v)!, meter: 'rising' },

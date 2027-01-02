@@ -24,3 +24,6 @@ td .muted { display: block; }
 .how p { max-width: 80ch; }
 .actions { margin: 24px 0; }
 @media (max-width: 600px) { .rows { padding: 4px 16px; } .rows mat-form-field { flex: 1 1 100%; } .table-wrap { padding: 8px; } }
+.parts { white-space: nowrap; margin-left: -12px; }
+.part td { color: var(--mat-sys-on-surface-variant); background: var(--ks-row); }
+@media (max-width: 400px) { .paper { min-width: 84px; } }

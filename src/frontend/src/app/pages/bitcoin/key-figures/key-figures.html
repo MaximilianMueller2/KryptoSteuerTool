@@ -11,10 +11,10 @@
     </div>
     @if (gauge(); as g) {
       <div class="gauge" data-testid="btc-gauge">
-        <p class="muted label" i18n="@@btc.gauge">Cycle Gauge</p>
+        <p class="muted label" i18n="@@btc.gauge">Stand im Zyklus</p>
         <p class="gauge-value"><strong>{{ g.value }}</strong>&ngsp;<span class="muted" i18n="@@btc.of100">von 100</span>&ngsp;· {{ g.label }}</p>
-        <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="g.value" aria-label="Cycle Gauge"><span class="pin" [style.left.%]="g.value"></span></div>
-        <div class="ends muted small"><span i18n="@@btc.calm">Cold</span><span i18n="@@btc.hot">Overheated</span></div>
+        <div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="g.value" aria-label="Stand im Zyklus"><span class="pin" [style.left.%]="g.value"></span></div>
+        <div class="ends muted small"><span i18n="@@btc.calm">kalt</span><span i18n="@@btc.hot">überhitzt</span></div>
         <p class="muted small" i18n="@@btc.gaugeNote">Mittel aus Rainbow Chart, 2-Year MA Multiplier und Fear &amp; Greed (Quelle: alternative.me). Eine Einordnung, keine Empfehlung.</p>
       </div>
     }

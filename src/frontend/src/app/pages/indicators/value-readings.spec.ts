@@ -10,7 +10,7 @@ describe('Indikatoren eines Werts', () => {
   it('fasst jeden Indikator in einer Zeile zusammen', () => {
     expect(rows('trend')).toEqual({ '50-Day MA': '+5,3 %', '200-Day MA': '+25,0 %', 'Golden Cross': 'seit 10.08.2026', '12-Month Momentum': '+25,0 %', 'Relative Strength': '−3,4 %' });
     expect(rows('momentum')).toEqual({ RSI: '74 · überkauft', 'Weekly RSI': '28 · überverkauft', MACD: 'lässt nach', 'Bollinger Bands': 'Mitte' });
-    expect(rows('bewertung')).toEqual({ 'Mayer Multiple': '1,25', Drawdown: '−12,0 %', Volatility: '14 %' });
+    expect(rows('bewertung')).toEqual({ 'Mayer Multiple': '1,25', 'Abstand zum Jahreshoch': '−12,0 %', 'Schwankung (Volatility)': '14 %' });
     expect(rows('monate')).toEqual({ 'Dezember bisher': '+2,0 %', 'Dezember im Schnitt': '+5,0 %' });
     expect(rows('bilanz')).toEqual({ 'Half in beiden Zeiträumen': '1 von 4', Uneinheitlich: '1 von 4', 'Half nicht': '1 von 4' });
   });

@@ -43,7 +43,7 @@ describe('Aussagen des Markt-Bereichs', () => {
   });
 
   it('nennt die stärksten Kennzahlen je Richtung zuerst', () => {
-    const named = (name: string, tone: -1 | 0 | 1, position: number) => signalOf({ name, tone, scale: { position, bad: null, good: null } });
+    const named = (name: string, tone: -1 | 0 | 1, position: number) => signalOf({ id: name, name, tone, scale: { position, bad: null, good: null } });
     expect(drivers([named('A', 1, 0.4), named('B', 1, 0.9), named('C', -1, -0.5), named('D', 0, 0.1)])).toEqual({ helps: ['B', 'A'], hurts: ['C'] });
   });
 

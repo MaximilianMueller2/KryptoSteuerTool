@@ -41,20 +41,20 @@ const PRICE_MS = 2_000;
 const VIEWS: PageView[] = [
   ...grouped('Überblick', [
     { id: 'ueberblick', label: 'Überblick' },
-    { id: 'bilanz', label: 'Track Record', question: 'Welche bekannten Signale halfen früher wirklich, und welche nicht?' },
+    { id: 'bilanz', label: 'Trefferquote', question: 'Welche bekannten Signale halfen früher wirklich, und welche nicht?' },
   ]),
   ...grouped('Bewertung', [
-    { id: 'bewertung', label: 'Valuation', question: 'Ist Bitcoin gemessen an seiner Geschichte teuer oder günstig?' },
-    { id: 'zyklus', label: 'Cycle', question: 'Wo steht Bitcoin in seinem Vierjahreszyklus, und wie liefen die früheren?' },
+    { id: 'bewertung', label: 'Bewertung', question: 'Ist Bitcoin gemessen an seiner Geschichte teuer oder günstig?' },
+    { id: 'zyklus', label: 'Zyklus', question: 'Wo steht Bitcoin in seinem Vierjahreszyklus, und wie liefen die früheren?' },
   ]),
   ...grouped('Trend', [
     { id: 'trend', label: 'Trend', question: 'Zeigt die Richtung nach oben oder unten, und dreht sie gerade?' },
-    { id: 'momentum', label: 'Momentum', question: 'Wie viel Schwung steckt gerade darin, und ist er übertrieben? RSI, MACD und Bollinger Bands.' },
-    { id: 'muster', label: 'Patterns & Structure', question: 'Welche Muster erkennt die App gerade in den Kerzen? Auch für andere Coins.' },
+    { id: 'momentum', label: 'Schwung', question: 'Wie viel Schwung steckt gerade darin, und ist er übertrieben? RSI, MACD und Bollinger Bands.' },
+    { id: 'muster', label: 'Chartmuster', question: 'Welche Muster erkennt die App gerade in den Kerzen? Auch für andere Coins.' },
   ]),
   ...grouped('Stimmung & Umfeld', [
-    { id: 'stimmung', label: 'Sentiment & Fed', question: 'Wie gierig sind die Anleger, und was macht die US-Notenbank?' },
-    { id: 'hebel', label: 'Liquidations', question: 'Bei welchen Kursen würden viele gehebelte Wetten zwangsweise geschlossen?' },
+    { id: 'stimmung', label: 'Stimmung und Notenbank', question: 'Wie gierig sind die Anleger, und was macht die US-Notenbank?' },
+    { id: 'hebel', label: 'Gehebelte Wetten', question: 'Bei welchen Kursen würden viele gehebelte Wetten zwangsweise geschlossen?' },
   ]),
 ];
 

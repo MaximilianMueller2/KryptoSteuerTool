@@ -9,7 +9,7 @@ Welche Faktoren bewegen Aktien, Fonds und traditionelle Märkte, was davon macht
 3. Die vorgeschlagenen Gewichte sind nur **zum Teil prüfbar**. Der Makro-Teil von 60/25/15 machte Prognosen für drei und sechs Monate ungenauer; 70/20/10 änderte fast nichts. Deshalb haben die Faktoren in der Mitte der Spannen das Gewicht 0, und die Seite zeigt das samt Messwert.
 4. Bei **Einzelaktien** kommt der größte Teil der Bewegung von der Firma selbst. Deshalb zeigt der Aktien-Check diesen Anteil, und eine KI kann auf Wunsch nachsehen, was dahintersteckt.
 
-Das passt zur „goldenen Regel“ der Liste: Makro und Geopolitik gehören ins Risikobild, nicht ins Timing. Fürs Risiko gibt es das Black-Swan-Barometer ([22](22-black-swan.md)).
+Das passt zur „goldenen Regel“ der Liste: Makro und Geopolitik gehören ins Risikobild, nicht ins Timing. Fürs Risiko gibt es das Krisen-Barometer ([22](22-black-swan.md)).
 
 ## Abgleich mit der Liste
 

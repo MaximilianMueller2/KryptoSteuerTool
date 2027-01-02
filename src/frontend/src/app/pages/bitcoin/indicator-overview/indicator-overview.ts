@@ -1,4 +1,5 @@
 import { Component, computed, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { BitcoinView } from '../../../core/api/bitcoin-api';
 import { PageView } from '../../../core/navigation/current-view';
 import type { ClassId } from '../../../core/navigation/areas';
@@ -11,7 +12,7 @@ import { cyclePhases, glances } from '../indicator-glance';
 /** Alle Bitcoin-Indikatoren auf einen Blick. */
 @Component({
   selector: 'ks-indicator-overview',
-  imports: [ActiveSignals, GlanceCards],
+  imports: [ActiveSignals, GlanceCards, RouterLink],
   templateUrl: './indicator-overview.html',
 })
 export class IndicatorOverview {

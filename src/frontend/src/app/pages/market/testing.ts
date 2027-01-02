@@ -35,7 +35,7 @@ export const storyOf = (change: Partial<AssetStory> = {}): AssetStory => ({
 /** Bitcoin gemischt, OG-Coins fallen, Altcoins ohne Daten, Aktien steigen, Rohstoffe fallen. */
 export const worldsOf = (): MarketWorld[] => [
   { id: 'bitcoin', score: 0.05, index: assetOf({ id: 'bitcoin', name: 'Bitcoin', symbol: 'BTC', series: 'btc-usd', month: -16.7, tone: -1 }), assets: [], signals: [], missing: [], drivers: [] },
-  { id: 'og', score: -0.9, index: assetOf({ id: 'og', name: 'OG-Coins', series: 'og-index', month: -7.2 }), assets: [assetOf({ id: 'eth', name: 'Ethereum', symbol: 'ETH', series: null }), assetOf({ id: 'xrp', name: 'XRP', symbol: 'XRP', series: null, average: 3, tone: 0 })], signals: [worldSignal('ahead', -0.3, 'Vorsprung vor Bitcoin'), worldSignal('parked', -1, 'Geparktes Geld')], missing: [], drivers: [] },
+  { id: 'og', score: -0.9, index: assetOf({ id: 'og', name: 'Ältere Coins', series: 'og-index', month: -7.2 }), assets: [assetOf({ id: 'eth', name: 'Ethereum', symbol: 'ETH', series: null }), assetOf({ id: 'xrp', name: 'XRP', symbol: 'XRP', series: null, average: 3, tone: 0 })], signals: [worldSignal('ahead', -0.3, 'Vorsprung vor Bitcoin'), worldSignal('parked', -1, 'Geparktes Geld')], missing: [], drivers: [] },
   { id: 'alts', score: null, index: null, assets: [], signals: [], missing: [], drivers: [] },
   {
     id: 'stocks', score: 0.6, signals: [], missing: ['Nasdaq 100'], drivers: [driverOf()], index: euroAsset({ id: 'world', name: 'Aktien weltweit', group: null, month: 2.7, average: 4, tone: 1 }),

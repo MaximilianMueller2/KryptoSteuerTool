@@ -4,6 +4,7 @@
       <details>
         <summary>
           <span class="name">{{ s.name }}<mat-icon class="open" aria-hidden="true">expand_more</mat-icon></span>
+          @if (s.known) { <span class="known">{{ s.known }}</span> }
           <span class="figure">
             @if (s.value) { <strong>{{ s.value }}</strong> }
             <span class="tone {{ s.toneName }}"><mat-icon aria-hidden="true">{{ s.icon }}</mat-icon>{{ s.word }}</span>

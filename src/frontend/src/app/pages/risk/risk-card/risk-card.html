@@ -2,7 +2,7 @@
   <section class="panel risk" data-testid="risk-card">
     <ks-risk-dial [chance]="view().chance!" [usual]="a.usual" [level]="view().level!" />
     <div class="facts">
-      @if (linked()) { <h2 i18n="@@risk.title">Wie groß ist die Gefahr eines Black Swan?</h2> }
+      @if (linked()) { <h2 i18n="@@risk.title">Wie groß ist die Gefahr eines Absturzes?</h2> }
       <p class="headline" data-testid="risk-headline">{{ headline() }}</p>
       <p class="muted small" i18n="@@risk.meaning">Absturz heißt hier: US-Aktien fallen in den nächsten zwölf Monaten um mindestens 20 %, wie 2008 oder 2020.</p>
       <ul>
@@ -13,9 +13,9 @@
         @if (score(); as s) { <li data-testid="risk-card-score"><mat-icon [class]="s.css" aria-hidden="true">{{ s.icon }}</mat-icon><span><ng-container i18n="@@risk.cardScore">Frühwarn-Score aus acht Bereichen:</ng-container>&ngsp;<strong>{{ s.value }} <ng-container i18n="@@risk.of100">von 100</ng-container>, {{ s.word }}</strong></span></li> }
         <li data-testid="risk-ai"><mat-icon class="off" aria-hidden="true">{{ ai().icon }}</mat-icon><span>{{ ai().text }}</span></li>
       </ul>
-      @if (linked()) { <a matButton="outlined" routerLink="/markt/aktien/lage/black-swan" data-testid="risk-link"><ng-container i18n="@@risk.how">So kommt die Zahl zustande</ng-container> <mat-icon iconPositionEnd>arrow_forward</mat-icon></a> }
+      @if (linked()) { <a matButton="outlined" routerLink="/markt/aktien/lage/krisen" data-testid="risk-link"><ng-container i18n="@@risk.how">So kommt die Zahl zustande</ng-container> <mat-icon iconPositionEnd>arrow_forward</mat-icon></a> }
     </div>
   </section>
 } @else if (!view().refreshing) {
-  <p class="banner info" data-testid="risk-missing"><mat-icon>hourglass_empty</mat-icon><span class="grow" i18n="@@risk.missing">Für das Black-Swan-Barometer fehlen noch lange Messreihen von FRED. Sobald die Quelle antwortet, erscheint es hier.</span></p>
+  <p class="banner info" data-testid="risk-missing"><mat-icon>hourglass_empty</mat-icon><span class="grow" i18n="@@risk.missing">Für das Krisen-Barometer fehlen noch lange Messreihen der US-Notenbank (FRED). Sobald sie antwortet, erscheint es hier.</span></p>
 }

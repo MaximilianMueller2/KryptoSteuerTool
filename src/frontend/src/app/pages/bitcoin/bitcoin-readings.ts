@@ -8,15 +8,15 @@ export const START_DAYS = 4 * 365;
 
 /** Bänder des Rainbow Charts von unten nach oben. */
 export const RAINBOW_BANDS = [
-  { name: 'Fire Sale', color: 'var(--ks-r0)' },
-  { name: 'Very Cheap', color: 'var(--ks-r1)' },
-  { name: 'Accumulate', color: 'var(--ks-r2)' },
-  { name: 'Still Cheap', color: 'var(--ks-r3)' },
-  { name: 'HODL', color: 'var(--ks-r4)' },
-  { name: 'Is This a Bubble?', color: 'var(--ks-r5)' },
-  { name: 'FOMO', color: 'var(--ks-r6)' },
-  { name: 'Overheated', color: 'var(--ks-r7)' },
-  { name: 'Maximum Bubble', color: 'var(--ks-r8)' },
+  { name: 'Ausverkauf', color: 'var(--ks-r0)' },
+  { name: 'sehr günstig', color: 'var(--ks-r1)' },
+  { name: 'günstig', color: 'var(--ks-r2)' },
+  { name: 'noch günstig', color: 'var(--ks-r3)' },
+  { name: 'mittel', color: 'var(--ks-r4)' },
+  { name: 'eher teuer', color: 'var(--ks-r5)' },
+  { name: 'teuer', color: 'var(--ks-r6)' },
+  { name: 'überhitzt', color: 'var(--ks-r7)' },
+  { name: 'Blase', color: 'var(--ks-r8)' },
 ] as const;
 
 const GENESIS = dayNumber('2009-01-09');
@@ -70,7 +70,7 @@ export interface CycleYears { title: string; years: { year: number; change: numb
 /** Kursveränderung je Kalenderjahr, geordnet nach der Stelle im Vierjahreszyklus (beginnend mit 2009, 2013, …). */
 export function cycleYears(v: BitcoinView): CycleYears[] {
   const now = Number(today(v).slice(0, 4));
-  return ['Top Year', 'Bear Year', 'Recovery Year', 'Halving Year'].map((title, i) => {
+  return ['Jahr des Hochs', 'Jahr des Abstiegs', 'Jahr der Erholung', 'Jahr des Halvings'].map((title, i) => {
     const years = [];
     for (let year = 2009 + i; year <= now; year += 4) {
       const before = v.closes[indexOf(v, `${year - 1}-12-31`)];
@@ -82,24 +82,24 @@ export function cycleYears(v: BitcoinView): CycleYears[] {
 }
 
 export function fearLabel(value: number): string {
-  if (value < 25) return 'Extreme Fear';
-  if (value < 46) return 'Fear';
-  if (value < 55) return 'Neutral';
-  return value < 75 ? 'Greed' : 'Extreme Greed';
+  if (value < 25) return 'große Angst';
+  if (value < 46) return 'Angst';
+  if (value < 55) return 'neutral';
+  return value < 75 ? 'Gier' : 'große Gier';
 }
 
 export function gaugeLabel(value: number): string {
-  if (value < 20) return 'Cold';
-  if (value < 40) return 'Cool';
-  if (value < 60) return 'Neutral';
-  return value < 80 ? 'Hot' : 'Overheated';
+  if (value < 20) return 'kalt';
+  if (value < 40) return 'kühl';
+  if (value < 60) return 'neutral';
+  return value < 80 ? 'heiß' : 'überhitzt';
 }
 
 export function strengthLabel(value: number): string {
-  if (value <= -1) return 'Bearish';
-  if (value < -0.25) return 'Slightly Bearish';
-  if (value <= 0.25) return 'Neutral';
-  return value < 1 ? 'Slightly Bullish' : 'Bullish';
+  if (value <= -1) return 'fällt';
+  if (value < -0.25) return 'fällt leicht';
+  if (value <= 0.25) return 'seitwärts';
+  return value < 1 ? 'steigt leicht' : 'steigt';
 }
 
 export function allTimeHigh(v: BitcoinView): { index: number; price: number; drop: number } {
@@ -202,7 +202,7 @@ export function theoryReading(v: BitcoinView): string {
   return nextTop ? `Nach dem Muster bisheriger Zyklen läge das nächste Cycle Top von ${formatRange(nextTop)}.` : 'Noch zu wenige Zyklen für ein Muster.';
 }
 
-export const extremeLabel = (e: CycleExtreme): string => `${e.isTop ? 'Top' : 'Low'} ${e.day.slice(0, 4)}${e.confirmed ? '' : ' (bisher)'}`;
+export const extremeLabel = (e: CycleExtreme): string => `${e.isTop ? 'Hoch' : 'Tief'} ${e.day.slice(0, 4)}${e.confirmed ? '' : ' (bisher)'}`;
 
 /** Größte zusammenhängende Ansammlung auf einer Seite: die stärkste Stufe samt Nachbarn. */
 export function biggestCluster(levels: LiquidationLevel[], side: 'longUsd' | 'shortUsd'): { from: number; to: number; usd: number } | null {

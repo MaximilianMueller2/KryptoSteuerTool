@@ -1,0 +1,19 @@
+<header class="page-head">
+  <div class="title"><h1 i18n="@@words.title">Begriffe einfach erklärt</h1><ks-page-info><ng-container i18n="@@words.about">Die englischen Namen der Kennzahlen bleiben stehen, weil du sie überall so findest. Hier steht, was sie bedeuten.</ng-container></ks-page-info></div>
+  <mat-form-field subscriptSizing="dynamic"><mat-label i18n="@@words.find">Begriff suchen</mat-label><mat-icon matPrefix aria-hidden="true">search</mat-icon>
+    <input matInput type="search" autocomplete="off" [value]="typed()" (input)="typed.set($any($event.target).value)" data-testid="word-search" /></mat-form-field>
+</header>
+
+@for (g of groups(); track g.title) {
+  <section class="panel" data-testid="word-group">
+    <h2>{{ g.title }}</h2>
+    <dl>
+      @for (x of g.words; track x.id) {
+        <div [attr.data-word]="x.id" [class.found]="x.id === wort()"><dt>{{ x.term }}</dt>
+          <dd>{{ x.text }}@if (x.link) { &ngsp;<a [routerLink]="x.link" [queryParams]="x.query" [attr.aria-label]="x.term + ' in der App ansehen'" i18n="@@words.see">Ansehen</a> }</dd></div>
+      }
+    </dl>
+  </section>
+} @empty {
+  <p class="muted" data-testid="no-word" i18n="@@words.none">Diesen Begriff kennt die Liste noch nicht.</p>
+}

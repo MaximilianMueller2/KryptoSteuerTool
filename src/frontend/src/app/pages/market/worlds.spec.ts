@@ -42,7 +42,7 @@ describe('Märkte der Übersicht', () => {
     const series = { days: [0, 365], values: [50, 60] };
     const view = marketView({ series: { 'og-index': series, 'btc-usd': { days: [0, 365], values: [10, 5] } } });
     const lines = chartOf(og, view).lines(view);
-    expect(lines.map((l) => [l.name, l.values[0], l.values[365]])).toEqual([['OG-Coins', 100, 120], ['Bitcoin', 100, 50]]);
+    expect(lines.map((l) => [l.name, l.values[0], l.values[365]])).toEqual([['Ältere Coins', 100, 120], ['Bitcoin', 100, 50]]);
   });
 
   it('zeigt Dominanz und Altcoin-Season bei den Altcoins', () => {

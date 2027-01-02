@@ -59,10 +59,18 @@
         <div class="table-wrap panel"><table class="data narrow">
           <thead><tr><th i18n="@@sec.hPaper">Papier</th><th class="optional" i18n="@@sec.hBought">Gekauft</th><th i18n="@@sec.hSold">Verkauft</th><th class="num optional" i18n="@@sec.hCount">Stück</th><th class="num optional" i18n="@@sec.hCost">Kaufpreis</th><th class="num optional" i18n="@@sec.hProceeds">Erlös</th><th class="num" i18n="@@sec.hGain">Gewinn</th></tr></thead>
           <tbody>
-            @for (r of v.sales; track $index) {
-              <tr><td class="paper">{{ r.paper }}<span class="muted small">{{ r.account }}</span></td><td class="optional">{{ r.acquiredOn ? day(r.acquiredOn) : 'unbekannt' }}</td><td>{{ day(r.disposedOn) }}</td><td class="num optional">{{ pieces(r.quantity) }}</td>
-                <td class="num optional">{{ r.costEur === null ? 'unbekannt' : euros(r.costEur) }}</td><td class="num optional">{{ euros(r.proceedsEur) }}</td>
-                <td class="num">{{ r.gainEur === null ? 'unbekannt' : euros(r.gainEur) }}@if (r.taxFree) { <span class="muted small" i18n="@@sec.free">steuerfrei</span> } @else if (r.advanceMissing) { <span class="muted small" i18n="@@sec.advanceMissing">ohne Vorabpauschalen</span> }</td></tr>
+            @for (g of sales(); track g.key) {
+              <tr data-testid="sale"><td class="paper">{{ g.paper }}<span class="muted small">{{ g.account }}</span></td>
+                <td class="optional">@if (g.parts.length > 1) { <button matButton type="button" class="parts" [attr.aria-expanded]="opened().has(g.key)" (click)="toggle(g.key)" data-testid="parts">{{ g.parts.length }} Käufe<mat-icon iconPositionEnd aria-hidden="true">{{ opened().has(g.key) ? 'expand_less' : 'expand_more' }}</mat-icon></button> } @else { {{ g.parts[0].acquiredOn ? day(g.parts[0].acquiredOn) : 'unbekannt' }} }</td>
+                <td>{{ day(g.disposedOn) }}</td><td class="num optional">{{ pieces(g.quantity) }}</td>
+                <td class="num optional">{{ g.costEur === null ? 'unbekannt' : euros(g.costEur) }}</td><td class="num optional">{{ euros(g.proceedsEur) }}</td>
+                <td class="num">{{ g.gainEur === null ? 'unbekannt' : euros(g.gainEur) }}@if (g.free !== 'none') { <span class="muted small">{{ g.free === 'all' ? 'steuerfrei' : 'zum Teil steuerfrei' }}</span> } @else if (g.advanceMissing) { <span class="muted small" i18n="@@sec.advanceMissing">ohne Vorab&shy;pauschalen</span> }</td></tr>
+              @if (opened().has(g.key)) {
+                @for (r of g.parts; track $index) {
+                  <tr class="part optional" data-testid="part"><td></td><td>{{ r.acquiredOn ? day(r.acquiredOn) : 'unbekannt' }}</td><td></td><td class="num">{{ pieces(r.quantity) }}</td><td class="num">{{ r.costEur === null ? 'unbekannt' : euros(r.costEur) }}</td><td class="num">{{ euros(r.proceedsEur) }}</td>
+                    <td class="num">{{ r.gainEur === null ? 'unbekannt' : euros(r.gainEur) }}@if (r.taxFree && g.free === 'some') { <span class="muted small" i18n="@@sec.free">steuerfrei</span> }</td></tr>
+                }
+              }
             }
           </tbody>
         </table></div>

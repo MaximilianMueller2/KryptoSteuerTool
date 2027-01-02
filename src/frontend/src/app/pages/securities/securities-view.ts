@@ -1,4 +1,4 @@
-import { SecurityAction, SecurityDepot, SecurityKind, SecurityPaper, SecurityQuestion, SecurityQuestionView, SecurityYear } from '../../core/api/securities-api';
+import { SecurityAction, SecurityDepot, SecurityKind, SecurityPaper, SecurityQuestion, SecurityQuestionView, SecuritySale, SecurityYear } from '../../core/api/securities-api';
 
 export const KINDS: Record<SecurityKind, { name: string; note: string }> = {
   Stock: { name: 'Aktie', note: 'Anteil an einer einzelnen Firma' },
@@ -32,6 +32,23 @@ export const ACTIONS: Record<SecurityAction, { name: string; note: string }> = {
   GivenAway: { name: 'Verschenkt oder an jemand anderen übertragen', note: 'Kein Verkauf. Der Kaufpreis geht auf die andere Person über.' },
   NoEffect: { name: 'Ändert nichts', note: 'Etwa die zweite Zeile eines Vorgangs, der schon gezählt ist.' },
 };
+
+/** Ein Verkauf, wie ihn der Nutzer kennt: Die Steuer trennt ihn nach den Käufen, aus denen die Stücke stammen. `null` heißt unbekannt, sobald ein Teil unbekannt ist. */
+export interface SaleGroup { key: string; paper: string; account: string; disposedOn: string; quantity: number; costEur: number | null; proceedsEur: number; gainEur: number | null; free: 'all' | 'some' | 'none'; advanceMissing: boolean; parts: SecuritySale[] }
+
+/** Fasst die Teile eines Verkaufs zusammen, in der Reihenfolge der Liste. */
+export function salesOf(sales: readonly SecuritySale[]): SaleGroup[] {
+  const groups = new Map<string, SecuritySale[]>();
+  for (const s of sales) groups.set(s.bookingId, [...(groups.get(s.bookingId) ?? []), s]);
+  const sum = (parts: SecuritySale[], of: (s: SecuritySale) => number | null): number | null => parts.reduce<number | null>((a, s) => { const v = of(s); return a === null || v === null ? null : a + v; }, 0);
+  return [...groups].map(([key, parts]) => {
+    const free = parts.filter((s) => s.taxFree).length;
+    return {
+      key, parts, paper: parts[0].paper, account: parts[0].account, disposedOn: parts[0].disposedOn, quantity: sum(parts, (s) => s.quantity)!, costEur: sum(parts, (s) => s.costEur),
+      proceedsEur: sum(parts, (s) => s.proceedsEur)!, gainEur: sum(parts, (s) => s.gainEur), free: free === 0 ? 'none' : free === parts.length ? 'all' : 'some', advanceMissing: parts.some((s) => s.advanceMissing),
+    };
+  });
+}
 
 export const euros = (v: number): string => `${v < 0 && Math.abs(v) >= 0.005 ? '−' : ''}${Math.abs(v).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
 export const pieces = (v: number): string => Math.abs(v).toLocaleString('de-DE', { maximumFractionDigits: 6 });

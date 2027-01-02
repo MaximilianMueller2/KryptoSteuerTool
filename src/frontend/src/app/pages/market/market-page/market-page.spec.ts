@@ -27,7 +27,7 @@ describe('MarketPage', () => {
     fixture.detectChanges();
 
     expect(element().querySelector('[data-testid="verdict"]')?.textContent).toBe('gemischt');
-    expect(element().querySelector('.drivers')?.textContent?.replace(/\s+/g, ' ')).toMatch(/Hilft: MVRV.*Bremst: VIX/);
+    expect(element().querySelector('.drivers')?.textContent?.replace(/\s+/g, ' ')).toMatch(/Hilft: Bewertung.*Bremst: Nervosität/);
     expect(element().querySelector('[data-testid="area-valuation"]')?.textContent).toContain('eher positiv');
     expect(element().querySelector('[data-testid="area-economy"]')).toBeNull();
     const shown = () => [...element().querySelectorAll('.area')].map((h) => h.id);

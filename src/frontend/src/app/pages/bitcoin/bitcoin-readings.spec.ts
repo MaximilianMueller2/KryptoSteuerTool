@@ -38,10 +38,10 @@ describe('Bitcoin in Worten', () => {
   it('findet Band, Hoch und Stimmung', () => {
     const i = view.closes.length - 1;
     expect(rainbowEdge(view, 0, i + 1)[i]).toBeLessThan(rainbowEdge(view, 9, i + 1)[i]);
-    expect(rainbowBand(bitcoinView({ closes: [1e-9] }), 0)).toBe('Fire Sale');
-    expect(rainbowBand(bitcoinView({ closes: [1e9] }), 0)).toBe('Maximum Bubble');
+    expect(rainbowBand(bitcoinView({ closes: [1e-9] }), 0)).toBe('Ausverkauf');
+    expect(rainbowBand(bitcoinView({ closes: [1e9] }), 0)).toBe('Blase');
     expect(allTimeHigh(bitcoinView({ closes: [1, 200000, 100000] })).drop).toBe(-50);
-    expect([10, 30, 50, 60, 90].map(fearLabel)).toEqual(['Extreme Fear', 'Fear', 'Neutral', 'Greed', 'Extreme Greed']);
+    expect([10, 30, 50, 60, 90].map(fearLabel)).toEqual(['große Angst', 'Angst', 'neutral', 'Gier', 'große Gier']);
   });
 
   it('legt Tageswerte auf den gemeinsamen Index', () => {

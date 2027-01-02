@@ -22,11 +22,11 @@ text { font-size: var(--ks-axis); font-variant-numeric: tabular-nums; fill: var(
 .middle strong { font: var(--mat-sys-title-large); font-variant-numeric: tabular-nums; }
 .who { font: var(--mat-sys-label-large); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .row {
-  display: grid; grid-template-columns: 12px minmax(0, 1fr) auto 84px; gap: 12px; align-items: center; width: 100%; box-sizing: border-box; padding: 8px; border: 0; border-radius: 8px;
+  display: grid; grid-template-columns: 12px minmax(0, 1fr) auto 84px; gap: 12px; align-items: center; width: 100%; box-sizing: border-box; min-height: 40px; padding: 8px; border: 0; border-radius: 8px;
   background: none; color: inherit; font: var(--mat-sys-body-medium); font-variant-numeric: tabular-nums; text-align: left; cursor: pointer;
 }
 .row:hover, .row.on { background: var(--mat-sys-surface-container-high); }
-.sub { cursor: default; padding-block: 4px; }
+.sub { cursor: default; min-height: 0; padding-block: 4px; }
 .sub:hover { background: none; }
 .dot { width: 10px; height: 10px; border-radius: 2px; }
 .value { text-align: right; color: var(--mat-sys-on-surface-variant); }

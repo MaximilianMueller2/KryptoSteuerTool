@@ -10,7 +10,7 @@ export const SCALES: Record<ScaleId, { name: string; until: string }> = {
   years: { name: 'Jahre', until: 'in 4 Jahren' },
 };
 
-const RANKS = ['Primär', 'Sekundär', 'Alternative'];
+const RANKS = ['Am wahrscheinlichsten', 'Auch möglich', 'Weniger wahrscheinlich'];
 /** Unwahrscheinlichere Szenarien zählen zu „offen“. */
 const SHOWN = 0.05;
 
@@ -68,4 +68,4 @@ export function scenarioReading(view: ScenarioView): string {
   return `Am ehesten (${first.chance}): ${first.title.toLowerCase()} auf ${goal.range}, ${view.id === 'weeks' ? 'etwa' : 'im Zeitraum'} ${goal.when}`.replace(/\.?$/, '.');
 }
 
-export const recordReading = (r: ScenarioRecord): string => `Rückblick: Das Primärszenario bekam in ${r.cases} früheren Fällen im Schnitt ${chance(r.named)} und trat in ${chance(r.happened)} ein.${r.inside ? ` Trat es ein, lag der Kurs an ${chance(r.inside)} der Tage im Korridor.` : ''}`;
+export const recordReading = (r: ScenarioRecord): string => `Rückblick: Der wahrscheinlichste Weg bekam in ${r.cases} früheren Fällen im Schnitt ${chance(r.named)} und trat in ${chance(r.happened)} ein.${r.inside ? ` Trat er ein, lag der Kurs an ${chance(r.inside)} der Tage im Korridor.` : ''}`;

@@ -11,7 +11,7 @@ import { SecuritiesApi, SecurityAnswer, SecurityKind, SecurityPaper, SecurityYea
 import { StaleNotice } from '../../../core/freshness/stale-notice/stale-notice';
 import { NextPage } from '../../../core/navigation/next-page/next-page';
 import { DepotCard } from '../depot-card/depot-card';
-import { ACTIONS, KINDS, day, euros, kindsOf, pieces, questionKey, summaryOf } from '../securities-view';
+import { ACTIONS, KINDS, day, euros, kindsOf, pieces, questionKey, salesOf, summaryOf } from '../securities-view';
 import { SecurityQuestionForm } from '../security-question/security-question';
 import { PageInfo } from '../../../core/navigation/page-info/page-info';
 
@@ -30,6 +30,8 @@ export class SecuritiesPage {
   protected readonly error = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected readonly summary = computed(() => summaryOf(this.view()!));
+  protected readonly sales = computed(() => salesOf(this.view()?.sales ?? []));
+  protected readonly opened = signal<ReadonlySet<string>>(new Set());
   protected readonly needed = computed(() => this.view()?.questions.filter((q) => q.needed) ?? []);
   protected readonly optional = computed(() => this.view()?.questions.filter((q) => !q.needed) ?? []);
   protected readonly csv = computed(() => SecuritiesApi.csvUrl(this.view()!.year));
@@ -71,6 +73,10 @@ export class SecuritiesPage {
 
   protected kind(paper: SecurityPaper, kind: SecurityKind): void {
     this.answer({ type: 'Kind', assetId: paper.id, value: { kind } });
+  }
+
+  protected toggle(key: string): void {
+    this.opened.update((all) => new Set(all.has(key) ? [...all].filter((k) => k !== key) : [...all, key]));
   }
 
   protected asks(accountId: string): boolean {

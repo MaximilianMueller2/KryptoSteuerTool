@@ -1,0 +1,9 @@
+.panel + .panel { margin-top: 16px; }
+h2 { margin: 0 0 4px; font: var(--mat-sys-title-large); }
+dl { margin: 0; }
+dl > div { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr); gap: 4px 24px; padding: 12px 0; scroll-margin-top: 120px; }
+dl > div + div { border-top: 1px solid var(--mat-sys-outline-variant); }
+dt { font-weight: 500; }
+dd { margin: 0; max-width: 75ch; }
+.found { background: var(--ks-row); }
+@media (max-width: 600px) { dl > div { grid-template-columns: 1fr; } }

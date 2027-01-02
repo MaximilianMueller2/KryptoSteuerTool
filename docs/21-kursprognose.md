@@ -9,7 +9,7 @@ Der Grundsatz: Ein Zeitraum erscheint nur, wenn dieselbe Rechnung früher verlä
 ## Aufbau
 
 - **Auswahl:** `?wert=`, geteilt mit Marktlage und Indikatoren.
-- **Ansichten** (`?ansicht=`): Überblick (Kacheln, Trichter, alle Werte im Vergleich), Kursspannen (darin aufklappbar Einflüsse und Track Record), günstige Zonen.
+- **Ansichten** (`?ansicht=`): Überblick (Kacheln, Trichter, alle Werte im Vergleich), Kursspannen (darin aufklappbar Einflüsse und Trefferquote), günstige Zonen.
 - **KI:** Über allen Ansichten steht der Kasten „Prognose mit KI abgleichen“ ([13](13-ki-analyse.md)). Zählt eine Analyse, schaltest du in Überblick und Kursspannen zwischen „Mit KI“ und „App“ um. Alle Trefferquoten auf dieser Seite gelten nur für die App.
 - **Aktienmärkte** stehen als Fonds mit Ausschüttungen in den Daten. Ihr Preis je Anteil sagt nichts, deshalb nennt die Seite Prozente gegenüber heute. Rohstoffe haben einen Preis in Euro je üblicher Einheit.
 - **Hinweis bei Energie, Industriemetallen und Ernten:** Ein Fonds auf den Rohstoff kann deutlich schlechter laufen als sein Preis.

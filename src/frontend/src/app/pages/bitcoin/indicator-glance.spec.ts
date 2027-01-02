@@ -4,15 +4,15 @@ import { bitcoinView } from './testing';
 describe('Indikatoren auf einen Blick', () => {
   const rows = (view = bitcoinView()) => new Map(glances(view).flatMap((g) => g.rows).map((r) => [r.name, r]));
 
-  it('kürzt jeden Indikator auf Wert, Richtung und Stelle zwischen Cold und Overheated', () => {
+  it('kürzt jeden Indikator auf Wert, Richtung und Stelle zwischen kalt und überhitzt', () => {
     const r = rows();
     expect(glances(bitcoinView()).map((g) => g.id)).toEqual(['zyklus', 'bewertung', 'trend', 'stimmung']);
-    expect(r.get('Distance to ATH')?.value).toBe('At ATH');
+    expect(r.get('Abstand zum Höchststand')?.value).toBe('am Höchststand');
     expect(r.get('Balanced Price')).toMatchObject({ value: '1,25-fach' });
     expect(r.get('200-Day MA')).toMatchObject({ value: '+25,1 %', arrow: 'up', tone: 'good' });
     expect(r.get('Bull Market Support Band')).toMatchObject({ value: 'darüber', tone: 'good' });
     expect(r.get('Pi Cycle Top')).toMatchObject({ value: 'kein Signal', meter: 80 });
-    expect(r.get('Fear & Greed (alternative.me)')).toMatchObject({ value: '22 · Extreme Fear', meter: 22 });
+    expect(r.get('Fear & Greed (alternative.me)')).toMatchObject({ value: '22 · große Angst', meter: 22 });
   });
 
   it('wertet steigende Zinsen als Bremse', () => {
@@ -27,6 +27,6 @@ describe('Indikatoren auf einen Blick', () => {
   });
 
   it('ordnet die Jahre des Zyklus ab dem Halving', () => {
-    expect(cyclePhases(bitcoinView())).toEqual([{ name: 'Halving', current: false }, { name: 'Top', current: false }, { name: 'Bear', current: true }, { name: 'Recovery', current: false }]);
+    expect(cyclePhases(bitcoinView())).toEqual([{ name: 'Halving', current: false }, { name: 'Hoch', current: false }, { name: 'Abstieg', current: true }, { name: 'Erholung', current: false }]);
   });
 });

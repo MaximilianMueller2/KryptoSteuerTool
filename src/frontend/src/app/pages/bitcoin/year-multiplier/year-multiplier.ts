@@ -26,6 +26,6 @@ export class YearMultiplier {
   ]);
   protected readonly overlay = computed<Overlay>(() => ({
     name: 'Kurs als Vielfaches des 2-Year MA', values: ratioTo(this.view(), this.view().lines.year2), start: this.view().start!, marks: this.view(),
-    format: (v) => `${formatNumber(v, 2)}-fach`, log: true, guides: [{ name: 'Overheated', value: 5 }, { name: 'Cheap', value: 1 }],
+    format: (v) => `${formatNumber(v, 2)}-fach`, log: true, guides: [{ name: 'überhitzt', value: 5 }, { name: 'günstig', value: 1 }],
   }));
 }

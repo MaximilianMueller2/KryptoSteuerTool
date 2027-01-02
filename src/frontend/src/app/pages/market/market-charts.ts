@@ -89,7 +89,7 @@ export const CHARTS: ChartDef[] = [
     help: 'Veränderung des gesamten Bestands beider Gruppen in 30 Tagen. Über null kommen Bitcoin hinzu, unter null fließen sie ab. Kaufen die Großen, während die Kleinen verkaufen, gilt das als gutes Zeichen. Die Großen enthalten aber auch Börsen: Ziehen Kunden ihre Coins ab, sinkt deren Bestand, obwohl niemand verkauft.',
   },
   {
-    id: 'mvrv', area: 'valuation', heading: 'MVRV Ratio', source: 'btc-onchain', format: points, guides: [{ name: 'Einstandskurs', value: 1 }, { name: 'Overheated', value: 3 }], from: '2012-01-01',
+    id: 'mvrv', area: 'valuation', heading: 'MVRV Ratio', source: 'btc-onchain', format: points, guides: [{ name: 'Einstandskurs', value: 1 }, { name: 'überhitzt', value: 3 }], from: '2012-01-01',
     lines: single('MVRV', 'btc-mvrv'),
     help: 'Teilt den Marktwert aller Bitcoin durch den Wert, zu dem sie zuletzt bewegt wurden. Bei 1 stehen Anleger im Schnitt genau auf Null, darunter im Minus.',
   },

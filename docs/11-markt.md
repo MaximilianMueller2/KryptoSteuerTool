@@ -6,6 +6,8 @@ Krypto, Aktien und Rohstoffe, klar getrennt und jeweils mit eigener Marktlage. Z
 ## Aufbau
 
 - **Alle Märkte** (`/markt`, `market-overview`): je Anlageklasse eine Kachel (`class-card`) mit Lage, Verlauf und ihren Seiten als Knöpfe, darunter ein Vergleich über 30 Tage, 90 Tage oder ein Jahr in Euro. Die Lage einer Klasse ist das Mittel ihrer Märkte (`classScore`).
+- **Kennzahlen** tragen auf der Marktlage einen einfachen deutschen Namen, der übliche englische steht klein darunter (`plain-names.ts`). Eine neue Kennzahl bekommt dort einen Eintrag.
+- **Namen:** Auf den Seiten heißen die beiden Gruppen „Ältere Coins“ und „Neuere Coins“, weil „Altcoins“ im Deutschen nach alten Coins klingt. In Adressen, im Code und in dieser Doku stehen weiter OG-Coins und Altcoins.
 - **Krypto** (`/markt/krypto/lage`, `…/lage/og-coins`, `…/lage/altcoins`): Bitcoin (`market-page`) ausführlicher, weil es hier die meisten Daten gibt; OG-Coins und Altcoins (`world-page`) mit Barometer, einzelnen Coins und Umfeld. Coins führen zum Coin-Check.
 - **Aktien und Rohstoffe** (`/markt/aktien/lage`, `/markt/rohstoffe/lage`, `asset-page`): Barometer, Landkarte, Verlauf des gewählten Werts (`?wert=`), Umfeld und Rangliste. Siehe „Aktienmärkte und Rohstoffe“.
 - Alte Adressen (`/markt/bitcoin`, `/markt/og-coins`, `/markt/aktien`, `/markt/indikatoren`, `/markt/prognose`, `/coins` …) leiten weiter und behalten ihre Angaben.
@@ -18,7 +20,7 @@ Krypto, Aktien und Rohstoffe, klar getrennt und jeweils mit eigener Marktlage. Z
 - **Bereiche:** Je Bereich steht eine Zeile mit Frage, Skala und Lesart; ein Klick klappt Aussagen und Schaubilder darunter auf (`?ansicht=` öffnet einen direkt).
 - **Unzen:** Edelmetalle werden je Feinunze gehandelt. Die App schreibt „je Unze“ und nennt daneben den Preis je Gramm (`ounceNote`, 31,1034768 g).
 - **Je Bereich:** Karten mit Wert, Lesart und Skala. Das mittlere Drittel der Skala liegt zwischen den Grenzen aus der Tabelle unten, außerhalb geht es im selben Maßstab weiter bis zum Rand (`SignalScale`).
-  Namen sind die üblichen englischen Begriffe, Erklärungen deutsch. Ein Klick auf die Karte erklärt sie und sagt, was Bitcoin früher in ähnlicher Lage tat. Schaubilder öffnen sich auf Knopfdruck
+  Namen und Erklärungen sind deutsch, der übliche englische Name steht klein darunter. Ein Klick auf die Karte erklärt sie und sagt, was Bitcoin früher in ähnlicher Lage tat. Schaubilder öffnen sich auf Knopfdruck
   und lassen sich wie bei den Indikatoren filtern und zoomen.
 - **Meldungen** (`/markt?ansicht=meldungen`): Schlagzeilen in englischer Sprache und Beiträge.
 - Fehlen einem Schaubild die Daten, steht dort sein Name mit „Wird noch geladen“ oder „Quelle gerade nicht erreichbar“.
@@ -77,7 +79,7 @@ Krypto, Aktien und Rohstoffe, klar getrennt und jeweils mit eigener Marktlage. Z
 - **Welche:** `AssetCatalog` nennt 42 Aktienmärkte in fünf Gruppen und 14 Rohstoffe in vier Gruppen, dazu MSCI World und den Korb S&P GSCI für den ganzen Markt.
 - **Auswahl der Aktienmärkte nach fester Regel:** die bekannten breiten Indizes je Region und jedes Land mit mindestens 0,2 % Anteil am MSCI ACWI (Fondsdatei vom 24.12.2026; Mexiko lag bei 0,19 % und bleibt). Branchenindizes, etwa für Chips, gehören nicht dazu. Steht hinter einem Land ein MSCI-Index, sagt der Eintrag das und nennt den ähnlichen bekannten Index (CAC 40, SMI, AEX, FTSE MIB, IBEX 35, TOPIX); die Suche findet ihn darüber.
 - **Echte Indizes (`IsharesIndex`):** Für DAX, MDAX, TecDAX, EURO STOXX 50, STOXX Europe 600, FTSE 100, FTSE 250, Dow Jones, ATX und Nikkei 225 gibt es keine freie amtliche Reihe. Gemessen wird am deutschen iShares-Fonds auf genau diesen Index: Tageswerte seit Auflage (2000 bis 2006) mit wieder angelegten Ausschüttungen, nach Kosten. Der Punktestand des Index fehlt deshalb. Die Seite rechnet in der Währung des Fonds; gespeichert wird in US-Dollar mit dem EZB-Kurs desselben Tags, sodass die Rückrechnung in Euro genau aufgeht. Tage, für die der EZB-Kurs noch fehlt, warten auf ihn.
-- **`Extra`:** Die 18 neuen Einträge haben eigene Seiten, zählen aber nicht in gemeinsame Zahlen: Lage, „17 von 24 Märkten“, Track Record, Jahreslauf und die Verteilung der Kursprognose. DAX und Deutschland oder Dow Jones und S&P 500 sind großteils dieselben Firmen; doppelt gezählt sähe das nach mehr Belegen aus, als es gibt. So bleiben auch die gemessenen Tabellen in [20](20-indikatoren.md), [21](21-kursprognose.md) und [23](23-fach-indikatoren.md) gültig.
+- **`Extra`:** Die 18 neuen Einträge haben eigene Seiten, zählen aber nicht in gemeinsame Zahlen: Lage, „17 von 24 Märkten“, Trefferquote, Jahreslauf und die Verteilung der Kursprognose. DAX und Deutschland oder Dow Jones und S&P 500 sind großteils dieselben Firmen; doppelt gezählt sähe das nach mehr Belegen aus, als es gibt. So bleiben auch die gemessenen Tabellen in [20](20-indikatoren.md), [21](21-kursprognose.md) und [23](23-fach-indikatoren.md) gültig.
 - **In Euro** mit den Referenzkursen der EZB. Fehlen sie, stehen alle Zahlen in US-Dollar, und die Seite sagt das; gemischt wird nie.
 - **Mit Ausschüttungen (`FundReturns`):** Am Tag einer Ausschüttung fällt der Fondspreis um den ausgezahlten Betrag. Ohne Korrektur sah das wie ein Verlust aus: Taiwan stand am 28.12.2026 bei −11,7 % in 30 Tagen, richtig sind −2,4 %. Der Nasdaq 100 kommt als Kursindex von FRED und enthält keine Dividenden.
 - **Trend:** Abstand zum 200-Tage-Schnitt, bei Monatswerten zum Schnitt von zehn Monaten. „Vom Jahreshoch“ steht erst da, wenn es ein ganzes Jahr Geschichte gibt.
@@ -91,7 +93,7 @@ Krypto, Aktien und Rohstoffe, klar getrennt und jeweils mit eigener Marktlage. Z
 - **Zeiträume** zählen ab dem letzten Kurs des Werts selbst (30, 90, 365 Tage; bei Monatswerten Kalendermonate). Bis zum 28.12.2026 zählten sie ab dem jüngsten Tag des ganzen Markts; hing eine Quelle hinterher, war das „Jahr“ kürzer (Erdgas −10,1 % statt −19,2 %). Kurse, die über 45 Tage alt sind, gelten als Lücke.
 - **Drei Ansichten:** „Überblick“ (Lage, Treiber, Landkarte), „Ein Markt genau“ oder „Ein Rohstoff genau“ (`?ansicht=genau&wert=japan`) und „Vergleich“.
 - **Verlauf:** `GET /api/market/assets/{id}/history` liefert Wert und ganzen Markt in Euro.
-- **Black-Swan-Barometer** (Tacho, Rechenweg, eigene Reihen und Quellen): [22-black-swan.md](22-black-swan.md).
+- **Krisen-Barometer** (Tacho, Rechenweg, eigene Reihen und Quellen): [22-black-swan.md](22-black-swan.md).
 - **Indikatoren** zu jedem Wert samt Zeugnis: [20-indikatoren.md](20-indikatoren.md). **Kursprognose:** [21-kursprognose.md](21-kursprognose.md).
 - Nichts davon geht an die KI.
 

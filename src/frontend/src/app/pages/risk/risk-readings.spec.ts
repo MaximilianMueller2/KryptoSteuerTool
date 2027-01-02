@@ -1,7 +1,7 @@
 import { crashResult, riskReview, riskView } from './testing';
 import { crashRow, dialPosition, headline, limits, percent, recordText, reviewText, weightOf } from './risk-readings';
 
-describe('Worte des Black-Swan-Barometers', () => {
+describe('Worte des Krisen-Barometers', () => {
   it('teilt den Tacho nach Vielfachen des Üblichen und bleibt am Anschlag stehen', () => {
     expect(dialPosition(0, 0.07)).toBe(0);
     expect(dialPosition(0.035, 0.07)).toBeCloseTo(0.25);

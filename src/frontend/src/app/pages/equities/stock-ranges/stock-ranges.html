@@ -5,11 +5,11 @@
       <mat-button-toggle value="app" i18n="@@ol.appOnly">App</mat-button-toggle>
     </mat-button-toggle-group>
   }
-  @if (withAi()) { <p class="muted" i18n="@@stock.withAi">Die Spannen der App, höchstens zur Hälfte um die Einschätzung der KI korrigiert. Der Track Record gilt nur für die App.</p> }
+  @if (withAi()) { <p class="muted" i18n="@@stock.withAi">Die Spannen der App, höchstens zur Hälfte um die Einschätzung der KI korrigiert. Die Trefferquote gilt nur für die App.</p> }
   @else { <p class="muted" i18n="@@stock.noDirection">Ob der Kurs steigt oder fällt, sagt die Spanne nicht. Sie zeigt nur, wie weit er üblicherweise läuft.</p> }
   @if (ahead(); as a) { <p class="ahead" data-testid="results-ahead"><mat-icon aria-hidden="true">event</mat-icon><span>{{ a }}</span></p> }
   <details class="more" data-testid="stock-record">
-    <summary i18n="@@stock.record">Track Record: Wie oft stimmte das?</summary>
+    <summary i18n="@@stock.record">Trefferquote: Wie oft stimmte das?</summary>
     <div class="table-wrap"><table class="data">
       <thead><tr><th scope="col" i18n="@@stock.when">Zeitraum</th><th scope="col" class="num" i18n="@@stock.outer">im weiten Bereich (Ziel 80 %)</th><th scope="col" class="num" i18n="@@stock.inner">im engen (Ziel 50 %)</th><th scope="col" class="num" i18n="@@stock.periods">getrennte Zeiträume</th></tr></thead>
       <tbody>@for (r of records(); track r.name) { <tr><th scope="row">{{ r.name }}</th><td class="num">{{ r.outer }}</td><td class="num">{{ r.inner }}</td><td class="num">{{ r.periods }}</td></tr> }</tbody>

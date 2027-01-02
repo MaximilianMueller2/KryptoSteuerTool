@@ -1,5 +1,6 @@
 import { Evidence, MarketArea, MarketSignal, SeriesView } from '../../core/api/market-api';
 import { formatPercent } from '../../core/charts/scales';
+import { plainName } from './plain-names';
 
 export { verdict } from '../../core/navigation/tone';
 
@@ -10,7 +11,7 @@ export const AREAS: { id: MarketArea; title: string; intro: string }[] = [
   { id: 'money', title: 'Geld und Zinsen', intro: 'Wie viel Geld ist im Umlauf, und was kostet es? Entscheidend sind die USA.' },
   { id: 'economy', title: 'Wirtschaft', intro: 'Wo steht die US-Wirtschaft im Konjunkturzyklus?' },
   { id: 'stocks', title: 'Aktienmarkt', intro: 'Wie läuft es bei Aktien weltweit und bei den Technologiewerten?' },
-  { id: 'altcoins', title: 'Altcoins', intro: 'Fließt Geld eher in Bitcoin oder in andere Coins?' },
+  { id: 'altcoins', title: 'Andere Coins', intro: 'Fließt Geld eher in Bitcoin oder in andere Coins?' },
 ];
 
 /** Verteilt die Werte auf Tagesplätze. Mit `hold` gilt ein Wert bis zum nächsten, höchstens aber bis zum letzten bekannten Tag. */
@@ -83,6 +84,6 @@ export const contradicts = (s: MarketSignal): boolean =>
 /** Was gerade am stärksten hilft und bremst, höchstens drei Kennzahlen je Seite. */
 export function drivers(signals: MarketSignal[]): { helps: string[]; hurts: string[] } {
   const sorted = signals.filter((s) => s.tone).sort((a, b) => Math.abs(b.scale!.position) - Math.abs(a.scale!.position));
-  const names = (tone: number) => sorted.filter((s) => s.tone === tone).slice(0, 3).map((s) => s.name);
+  const names = (tone: number) => sorted.filter((s) => s.tone === tone).slice(0, 3).map(plainName);
   return { helps: names(1), hurts: names(-1) };
 }

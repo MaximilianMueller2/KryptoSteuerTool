@@ -7,6 +7,11 @@ Format nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ### Neu
 
+- **Marktlage in einfachen Worten:** Was gerade hilft und bremst, steht jetzt auf Deutsch da, zum Beispiel „Bewertung“ und „US-Leitzins“. Der übliche Name der Kennzahl steht klein darunter.
+- **Kursprognose:** Statt „Primär“ und „Sekundär“ heißen die Wege „Am wahrscheinlichsten“ und „Auch möglich“.
+- **Verständliche Wörter:** Statt „Black-Swan-Barometer“ heißt es „Krisen-Barometer“, statt „Track Record“ „Trefferquote“, statt „OG-Coins“ und „Altcoins“ „Ältere Coins“ und „Neuere Coins“. Auch die Ansichten und Einstufungen der Indikatoren sind deutsch. Die alten Namen findest du weiter über die Suche.
+- **Begriffe einfach erklärt:** Eine neue Seite erklärt rund 45 Fachwörter in je einem oder zwei Sätzen, von Haltefrist bis VIX. Du erreichst sie unten auf jeder Seite und über die Suche.
+- **Aktien und Fonds übersichtlicher:** Jeder Verkauf ist eine Zeile. Aus welchen Käufen er stammt, klappst du bei Bedarf auf.
 - **Steuererklärung mit weniger Klicks:** Statt vieler einzelner Ja-Nein-Fragen tippst du je Kapitel einmal an, was auf dich zutrifft. Nur danach fragt die App genauer.
 - **Direkt ans Finanzamt senden** ist vorbereitet, aber noch gesperrt: Die Finanzverwaltung muss die App erst als Steuersoftware zulassen. Bis dahin gibst du über Mein ELSTER ab.
 - **Nur ein Job, keine Coins?** Die Steuer-Übersicht sagt jetzt, dass du die Konten dann überspringen kannst.

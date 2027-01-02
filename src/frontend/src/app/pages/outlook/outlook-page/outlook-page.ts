@@ -79,7 +79,7 @@ export class OutlookPage {
       { id: 'spannen', label: 'Wo könnte der Kurs wann stehen?' },
       { id: 'chart', label: 'Chartanalyse', question: 'Wo liegen Support und Resistance, und welche Muster laufen gerade?' },
       { id: 'gruende', label: 'Einflüsse', question: 'Was steckt in der Rechnung, und was half früher nicht?' },
-      { id: 'bilanz', label: 'Track Record', question: 'Wie oft stimmte das früher?' },
+      { id: 'bilanz', label: 'Trefferquote', question: 'Wie oft stimmte das früher?' },
     ]),
     { id: 'kaufen', label: 'Günstige Zonen', question: 'Welche Kurse waren gemessen an der Geschichte selten so günstig?' },
   ]);
@@ -92,7 +92,7 @@ export class OutlookPage {
   protected readonly corrected = computed(() => !!this.view()?.ai?.horizons?.length);
   protected readonly picked = signal<'app' | 'ai'>('ai');
   protected readonly withAi = computed(() => this.corrected() && this.picked() === 'ai');
-  /** Was die Ansichten zeigen: mit frischer Korrektur der KI oder nur die Rechnung der App. Einflüsse und Track Record gelten immer für die App. */
+  /** Was die Ansichten zeigen: mit frischer Korrektur der KI oder nur die Rechnung der App. Einflüsse und Trefferquote gelten immer für die App. */
   protected readonly used = computed(() => (this.withAi() ? withAi(this.view()!) : this.view()!));
   protected readonly tiles = computed(() => tilesOf(this.used()));
   protected readonly ranges = computed(() => rangesOf(this.used()));

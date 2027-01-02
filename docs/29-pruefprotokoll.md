@@ -8,6 +8,22 @@ So sieht ein Eintrag aus: Datum, Aufgabe mit Nummer, Zahl der Tests je Suite, Li
 
 ## Einträge
 
+### 02.01.2027: Rundgang als neuer Nutzer, Marktlage in einfachen Worten, Pakete (#194)
+
+- **Anlass:** Ausdrücklicher Wunsch: die App mit den Augen eines Menschen prüfen, der sie noch nie gesehen hat.
+- **Geprüft:** 29 Seiten mit erfundenen Daten auf 1280 und 320 px: kein Überlauf, keine Fehler in der Konsole, auf jeder Seite genau eine Hauptüberschrift. Gesucht wurde außerdem nach unerklärten englischen Wörtern und zu kleinen Klickflächen.
+- **Gefunden und behoben:** englische Kennzahlen an der wichtigsten Stelle der Marktlage, „Primär“ und „Sekundär“ in der Prognose, „Schwellenländ-er“ falsch getrennt, zwei Arten von Knöpfen unter 40 px.
+- **Pakete:** material-symbols 0.51. Angular Material und CDK 22.3.6, angular-eslint 22.9.1 und typescript-eslint 8.79 sind jünger als eine Woche und warten deshalb. Bewusst nicht: TypeScript 7 (Angular 22 erlaubt es nicht), Roboto 6 und die neuen Hauptversionen von .NET 11 (keine LTS), PostgreSQL 17 bleibt, weil ein Wechsel die Datenbank des Nutzers umziehen müsste.
+- **Nicht geprüft:** mit einem echten Menschen ohne Vorwissen.
+
+### 02.01.2027: Verständliche Wörter, Begriffe einfach erklärt (#193)
+
+- **Anlass:** Ausdrücklicher Wunsch: Begriffe wie „Black Swan“ sagen den meisten Menschen nichts.
+- **Gebaut:** deutsche Namen für Ansichten, Überschriften und Einstufungen, neue Seite `/begriffe` mit Einträgen in der Suche, Umleitung der alten Adresse, Verkäufe von Wertpapieren je Verkauf zusammengefasst.
+- **Gefunden:** Auf einem 320 px breiten Handy war die Spalte „Gewinn“ bei den Verkäufen abgeschnitten, jetzt passt sie.
+- **Geprüft:** 1.010 Frontend-Tests, Lint und Build, alle Backend-Tests. Neue und geänderte Seiten im Browser auf 1280, 390 und 320 px, hell und dunkel, mit erfundenen Konten.
+- **Nicht geprüft:** Die Erklärungen sind selbst geschrieben und von niemandem ohne Vorwissen gegengelesen.
+
 ### 02.01.2027: Steuererklärung mit Sammelfragen, direktes Senden vorbereitet (#192)
 
 - **Anlass:** Ausdrücklicher Wunsch: leicht erfassen ohne große Geduld, direktes Absenden prüfen und vorbereiten.

@@ -60,7 +60,7 @@ export interface RiskAi { providers: AiProvider[]; running: boolean; error: stri
 /** `chance`: Stand des Tachos samt KI; `app`: nur die Rechnung der App. */
 export interface RiskView { chance: number | null; level: RiskLevel | null; app: CrashResult | null; ai: RiskAi; refreshing: boolean }
 
-/** Black-Swan-Barometer: Chance eines Absturzes der Aktienmärkte. */
+/** Krisen-Barometer: Chance eines Absturzes der Aktienmärkte. */
 @Injectable({ providedIn: 'root' })
 export class RiskApi {
   private readonly http = inject(HttpClient);

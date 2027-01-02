@@ -50,7 +50,7 @@ const DEFS: (Def & { id: FactorId })[] = [
     help: 'Wie viele Unzen Silber eine Unze Gold kostet. Über 80 gilt Silber gegenüber Gold als günstig, unter 50 als teuer. Das sagt nur etwas über den Vergleich der beiden, nicht darüber, ob beide steigen oder fallen.',
   },
   {
-    id: 'mood', heading: 'Sentiment', ids: ['mood'], days: 10 * YEAR, source: { provider: 'eigene Berechnung aus VIX, Credit Spread und US-Aktien', website: 'https://fred.stlouisfed.org/series/VIXCLS' }, note: us, domain: [0, 100], guides: [{ name: 'Angst', value: 20 }, { name: 'Gier', value: 80 }],
+    id: 'mood', heading: 'Stimmung', ids: ['mood'], days: 10 * YEAR, source: { provider: 'eigene Berechnung aus VIX, Credit Spread und US-Aktien', website: 'https://fred.stlouisfed.org/series/VIXCLS' }, note: us, domain: [0, 100], guides: [{ name: 'Angst', value: 20 }, { name: 'Gier', value: 80 }],
     help: 'Mittel aus drei Vergleichen mit den letzten zehn Jahren: Wie viel Schwankung erwarten Anleger (VIX), wie teuer ist es für Unternehmen, sich Geld zu leihen (Credit Spread), und wie weit liegen US-Aktien über ihrem 200-Day MA? 0 heißt größte Angst, 100 größte Gier. Der bekannte Index von CNN ist nicht frei nutzbar, deshalb rechnet die App einen eigenen.',
   },
   {

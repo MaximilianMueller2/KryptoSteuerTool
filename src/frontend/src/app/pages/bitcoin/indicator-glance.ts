@@ -5,7 +5,7 @@ import { allTimeHigh, balancedPosition, cycleYears, fearLabel, lastIndex, lastPr
 import { balancePhases } from './fed-readings';
 
 export type Tone = 'good' | 'bad' | 'neutral';
-/** Ein Indikator in einer Zeile. `meter`: 0 ist Cold, 100 Overheated. */
+/** Ein Indikator in einer Zeile. `meter`: 0 ist kalt, 100 überhitzt. */
 export interface Glance { name: string; value: string; note?: string; meter?: number; arrow?: 'up' | 'down' | 'flat'; tone?: Tone }
 /** Alles, was eine Ansicht zeigt, auf eine Karte gekürzt. */
 export interface GlanceGroup { id: string; rows: Glance[] }
@@ -16,8 +16,8 @@ function cycle(v: BitcoinView): Glance[] {
   const ath = allTimeHigh(v);
   const halving = v.halvings[v.halvings.length - 1];
   return [
-    { name: 'Distance to ATH', value: ath.drop > -0.05 ? 'At ATH' : signed(ath.drop), note: `${formatUsd(ath.price)} am ${formatDay(ath.index === lastIndex(v) ? today(v) : addDays(v.start!, ath.index))}` },
-    { name: 'Days since Halving', value: formatNumber(daysBetween(halving, today(v))), note: `nächstes etwa ${v.theory.nextHalving.slice(0, 4)}` },
+    { name: 'Abstand zum Höchststand', value: ath.drop > -0.05 ? 'am Höchststand' : signed(ath.drop), note: `${formatUsd(ath.price)} am ${formatDay(ath.index === lastIndex(v) ? today(v) : addDays(v.start!, ath.index))}` },
+    { name: 'Tage seit dem Halving', value: formatNumber(daysBetween(halving, today(v))), note: `nächstes etwa ${v.theory.nextHalving.slice(0, 4)}` },
   ];
 }
 
@@ -46,7 +46,7 @@ function trend(v: BitcoinView): Glance[] {
     rows.push({ name: 'Bull Market Support Band', value: ['darunter', 'darin', 'darüber'][place + 1], arrow: (['down', 'flat', 'up'] as const)[place + 1], tone: (['bad', 'neutral', 'good'] as const)[place + 1] });
   }
   const strength = at(v.lines.strength);
-  if (strength !== null) rows.push({ name: 'Momentum', value: strengthLabel(strength), arrow: strength > 0.25 ? 'up' : strength < -0.25 ? 'down' : 'flat', tone: strength > 0.25 ? 'good' : strength < -0.25 ? 'bad' : 'neutral' });
+  if (strength !== null) rows.push({ name: 'Richtung', value: strengthLabel(strength), arrow: strength > 0.25 ? 'up' : strength < -0.25 ? 'down' : 'flat', tone: strength > 0.25 ? 'good' : strength < -0.25 ? 'bad' : 'neutral' });
   const [fast, slow] = [at(v.lines.pi111), at(v.lines.pi350x2)];
   if (fast && slow) rows.push({ name: 'Pi Cycle Top', value: fast >= slow ? 'Top-Signal' : 'kein Signal', meter: Math.min(100, (fast / slow) * 100) });
   return rows;
@@ -73,6 +73,6 @@ export const glances = (v: BitcoinView): GlanceGroup[] =>
 
 /** Die vier Jahre des Zyklus in ihrer Reihenfolge ab dem Halving. */
 export function cyclePhases(v: BitcoinView): { name: string; current: boolean }[] {
-  const [top, bear, recovery, halving] = cycleYears(v).map((y) => ({ name: y.title.replace(' Year', ''), current: y.current }));
+  const [top, bear, recovery, halving] = cycleYears(v).map((y, i) => ({ name: ['Hoch', 'Abstieg', 'Erholung', 'Halving'][i], current: y.current }));
   return [halving, top, bear, recovery];
 }

@@ -2,6 +2,7 @@ import { Component, computed, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MarketSignal } from '../../../core/api/market-api';
 import { ToneScale } from '../tone-scale/tone-scale';
+import { knownName, plainName } from '../plain-names';
 import { TONES, contradicts, evidenceText, toneOf } from '../market-readings';
 
 /** Aussagen eines Bereichs: übliche Lesart, was gerade gilt, und aufklappbar, warum und was die Geschichte sagt. */
@@ -16,6 +17,6 @@ export class SignalList {
 
   protected readonly rows = computed(() => this.signals().map((s) => {
     const tone = toneOf(s.tone);
-    return { ...s, toneName: tone, ...TONES[tone], history: s.evidence ? evidenceText(s.evidence) : null, against: contradicts(s) };
+    return { ...s, name: plainName(s), known: knownName(s), toneName: tone, ...TONES[tone], history: s.evidence ? evidenceText(s.evidence) : null, against: contradicts(s) };
   }));
 }
